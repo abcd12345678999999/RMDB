@@ -128,8 +128,7 @@ void RmFileHandle::update_record(const Rid& rid, char* buf, Context* context) {
     }
     RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);
     if (!Bitmap::is_set(rm_page_handle.bitmap, rid.slot_no)) {
-        insert_record(rid, buf);
-        return ;
+        throw RecordNotFoundError(rid.page_no, rid.slot_no);
     }
     memcpy(rm_page_handle.get_slot(rid.slot_no), buf,
            rm_page_handle.file_hdr->record_size);
