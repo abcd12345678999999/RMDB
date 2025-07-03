@@ -16,7 +16,6 @@ See the Mulan PSL v2 for more details. */
 #include <unistd.h>    // for lseek
 
 #include "defs.h"
-#include "disk_manager.h"
 
 DiskManager::DiskManager() : fd2pageno_{} {}
 // DiskManager::DiskManager() : fd2pageno_{}{};
