@@ -127,6 +127,10 @@ void RmFileHandle::update_record(const Rid& rid, char* buf, Context* context) {
         throw PageNotExistError("RmFileHandle::update_record", rid.page_no);
     }
     RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);
+    if (!Bitmap::is_set(rm_page_handle.bitmap, rid.slot_no)) {
+        insert_record(rid, buf);
+        return ;
+    }
     memcpy(rm_page_handle.get_slot(rid.slot_no), buf,
            rm_page_handle.file_hdr->record_size);
 }
@@ -204,4 +208,7 @@ void RmFileHandle::release_page_handle(RmPageHandle& page_handle) {
     // 当page从已满变成未满，考虑如何更新：
     // 1. page_handle.page_hdr->next_free_page_no
     // 2. file_hdr_.first_free_page_no
+    page_handle.page_hdr->next_free_page_no = file_hdr_.first_free_page_no;
+    file_hdr_.first_free_page_no = page_handle.page->get_page_id().page_no;
+    return ;
 }
