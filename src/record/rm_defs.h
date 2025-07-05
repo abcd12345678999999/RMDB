@@ -18,17 +18,6 @@ constexpr int RM_FILE_HDR_PAGE = 0;
 constexpr int RM_FIRST_RECORD_PAGE = 1;
 constexpr int RM_MAX_RECORD_SIZE = 512;
 
-struct TupleMeta {
-    timestamp_t ts_;
-    bool is_deleted_;
-
-    friend auto operator==(const TupleMeta &a, const TupleMeta &b) {
-        return a.ts_ == b.ts_ && a.is_deleted_ == b.is_deleted_;
-    }
-
-    friend auto operator!=(const TupleMeta &a, const TupleMeta &b) { return !(a == b); }
-};
-
 /* 文件头，记录表数据文件的元信息，写入磁盘中文件的第0号页面 */
 struct RmFileHdr {
     int record_size;            // 表中每条记录的大小，由于不包含变长字段，因此当前字段初始化后保持不变
@@ -58,7 +47,6 @@ struct RmRecord {
         memcpy(data, other.data, size);
         allocated_ = true;
     };
-
 
     RmRecord &operator=(const RmRecord& other) {
         size = other.size;

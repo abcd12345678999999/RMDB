@@ -26,7 +26,6 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     // 2. 如果为空指针，创建新事务
     // 3. 把开始事务加入到全局事务表中
     // 4. 返回当前事务指针
-    // 如果需要支持MVCC请在上述过程中添加代码
     
     return nullptr;
 }
@@ -43,7 +42,6 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     // 3. 释放事务相关资源，eg.锁集
     // 4. 把事务日志刷入磁盘中
     // 5. 更新事务状态
-    // 如果需要支持MVCC请在上述过程中添加代码
 
 }
 
@@ -59,6 +57,5 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
     // 3. 清空事务相关资源，eg.锁集
     // 4. 把事务日志刷入磁盘中
     // 5. 更新事务状态
-    // 如果需要支持MVCC请在上述过程中添加代码
     
 }
