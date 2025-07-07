@@ -55,7 +55,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         check_clause(query->tables, query->conds);
     } else if (auto x = std::dynamic_pointer_cast<ast::UpdateStmt>(parse)) {
         /** TODO: */
-        // set_clause(x->tab_name, x->set_clauses, query->set_clauses);
+        set_clause(x->tab_name, x->set_clauses, query->set_clauses);
         //处理where条件
         get_clause(x->conds, query->conds);
         check_clause({x->tab_name}, query->conds);
@@ -94,15 +94,17 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
         target.tab_name = tab_name;
     } else {
         /** TODO: Make sure target column exists */
-        bool is_found = false;
-
-        for (auto &col: all_cols) {
-            if (col.tab_name == target.tab_name && col.name == target.col_name) {
-                is_found = true;
+        int count = 0;
+        for (auto& col : all_cols) {  // 遍历查找是否存在以及是否重复
+            if (col.name == target.col_name &&
+                col.tab_name == target.tab_name) {
+                count++;
+                if (count > 1) {
+                    throw AmbiguousColumnError(target.col_name);
+                }
             }
         }
-
-        if (!is_found) {
+        if (count == 0) {  // 如果未能找到
             throw ColumnNotFoundError(target.col_name);
         }
     }
@@ -134,6 +136,19 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
     }
 }
 
+void Analyze::set_clause(
+    const std::string& tab_name,
+    const std::vector<std::shared_ptr<ast::SetClause>>& sv_conds,
+    std::vector<SetClause>& conds) {
+    conds.clear();
+    for (auto& expr : sv_conds) {
+        SetClause cond;
+        cond.op = OP_SET;
+        cond.lhs = {.tab_name = tab_name, .col_name = expr->col_name};
+        cond.rhs = convert_sv_value(expr->val);
+        conds.push_back(cond);
+    }
+}
 
 
 void Analyze::check_clause(const std::vector<std::string> &tab_names, std::vector<Condition> &conds) {

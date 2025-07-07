@@ -62,3 +62,11 @@ public:
 
     virtual Rid rid() const = 0;
 };
+
+enum class AggregateType {
+    NONE,
+    COUNT,
+    SUM,
+    MAX,
+    MIN
+};

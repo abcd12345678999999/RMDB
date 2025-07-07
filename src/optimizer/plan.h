@@ -32,10 +32,12 @@ typedef enum PlanTag{
     T_Update,
     T_Delete,
     T_select,
+    T_ShowIndex,
     T_Transaction_begin,
     T_Transaction_commit,
     T_Transaction_abort,
     T_Transaction_rollback,
+    T_SetKnob,
     T_SeqScan,
     T_IndexScan,
     T_NestLoop,
@@ -130,6 +132,18 @@ class SortPlan : public Plan
         TabCol sel_col_;
         bool is_desc_;
         
+};
+
+// Set Knob Plan
+class SetKnobPlan : public Plan {
+   public:
+    SetKnobPlan(ast::SetKnobType knob_type, bool bool_value) {
+        Plan::tag = T_SetKnob;
+        set_knob_type_ = knob_type;
+        bool_value_ = bool_value;
+    }
+    ast::SetKnobType set_knob_type_;
+    bool bool_value_;
 };
 
 // dml语句，包括insert; delete; update; select语句　

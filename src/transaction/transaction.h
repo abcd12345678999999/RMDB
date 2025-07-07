@@ -62,6 +62,10 @@ class Transaction {
 
     inline std::shared_ptr<std::unordered_set<LockDataId>> get_lock_set() { return lock_set_; }
 
+    inline WriteRecord* get_last_write_record() { return write_set_->back(); }
+
+    inline void delete_write_record() { write_set_->pop_back(); }
+
    private:
     bool txn_mode_;                   // 用于标识当前事务为显式事务还是单条SQL语句的隐式事务
     TransactionState state_;          // 事务状态

@@ -19,15 +19,17 @@ class UpdateExecutor : public AbstractExecutor {
    private:
     TabMeta tab_;
     std::vector<Condition> conds_;
-    RmFileHandle *fh_;
+    RmFileHandle* fh_;
     std::vector<Rid> rids_;
     std::string tab_name_;
     std::vector<SetClause> set_clauses_;
-    SmManager *sm_manager_;
+    SmManager* sm_manager_;
 
    public:
-    UpdateExecutor(SmManager *sm_manager, const std::string &tab_name, std::vector<SetClause> set_clauses,
-                   std::vector<Condition> conds, std::vector<Rid> rids, Context *context) {
+    UpdateExecutor(SmManager* sm_manager, const std::string& tab_name,
+                   std::vector<SetClause> set_clauses,
+                   std::vector<Condition> conds, std::vector<Rid> rids,
+                   Context* context) {
         sm_manager_ = sm_manager;
         tab_name_ = tab_name;
         set_clauses_ = set_clauses;
@@ -37,10 +39,48 @@ class UpdateExecutor : public AbstractExecutor {
         rids_ = rids;
         context_ = context;
     }
+
     std::unique_ptr<RmRecord> Next() override {
-        
+        std::map<TabCol, ColMeta> mp;
+        for (const auto& i : set_clauses_) {
+            ColMeta col = *get_col(tab_.cols, i.lhs);
+            mp[i.lhs] = col;
+        }
+        for (auto rid : rids_) {
+            auto rec = fh_->get_record(rid, context_);
+            auto old_rec = fh_->get_record(rid, context_);
+            for (const auto& i : set_clauses_) {
+                auto col = mp[i.lhs];
+                auto value = i.rhs;
+                if (value.type != col.type) {
+                    Value b = {.type = col.type};
+                    convert(value, b);
+                    if (value.type != col.type) {
+                        throw IncompatibleTypeError(coltype2str(col.type),
+                                                    coltype2str(value.type));
+                    }
+                }
+                // char* rec_buf = rec->data + col.offset;
+                // if (col.type == TYPE_INT) {
+                //     auto old_val = *(int*)rec_buf;
+                //     value.int_val -= old_val;
+                // } else if (col.type == TYPE_FLOAT) {
+                //     auto old_val = *(double*)rec_buf;
+                //     value.float_val -= old_val;
+                // } else if (col.type == TYPE_STRING) {
+                //     //do nothing
+                // }
+                value.init_raw(col.len);
+                //更新记录数据
+                memcpy(rec->data + col.offset, value.raw->data, col.len);
+            }
+            //更新记录
+            fh_->update_record(rid, rec->data, context_);
+        }
         return nullptr;
     }
 
-    Rid &rid() override { return _abstract_rid; }
+    Rid& rid() override { return _abstract_rid; }
+
+    ExecutorType getType() const override { return ExecutorType::UPDATE; }
 };

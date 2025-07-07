@@ -9,6 +9,8 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
 #pragma once
 
+#include "defs.h"
+
 #include <vector>
 #include <string>
 #include <memory>
@@ -23,7 +25,13 @@ enum SvType {
 };
 
 enum SvCompOp {
-    SV_OP_EQ, SV_OP_NE, SV_OP_LT, SV_OP_GT, SV_OP_LE, SV_OP_GE
+    SV_OP_EQ,
+    SV_OP_NE,
+    SV_OP_LT,
+    SV_OP_GT,
+    SV_OP_LE,
+    SV_OP_GE,
+    SV_OP_IN
 };
 
 enum OrderByDir {
@@ -31,6 +39,10 @@ enum OrderByDir {
     OrderBy_ASC,
     OrderBy_DESC
 };
+
+enum SvSetOp { SV_OP_SET, SV_OP_ADD, SV_OP_SUB};
+
+enum SetKnobType { EnableNestLoop, EnableSortMerge };
 
 // Base class for tree nodes
 struct TreeNode {
@@ -133,18 +145,35 @@ struct StringLit : public Value {
     StringLit(std::string val_) : val(std::move(val_)) {}
 };
 
+struct ShowIndex : public TreeNode {
+    std::string tab_name;
+
+    ShowIndex(std::string tab_name_) : tab_name(std::move(tab_name_)) {}
+};
+
 struct Col : public Expr {
     std::string tab_name;
     std::string col_name;
+    std::string as_name;
+    AggregateType aggregate;
 
-    Col(std::string tab_name_, std::string col_name_) :
-            tab_name(std::move(tab_name_)), col_name(std::move(col_name_)) {}
+    Col(std::string tab_name_, std::string col_name_)
+        : tab_name(std::move(tab_name_)), col_name(std::move(col_name_)) {
+        aggregate = AggregateType::NONE;
+    };
+
+    Col(std::string tab_name_, std::string col_name_, std::string as_name_)
+        : tab_name(std::move(tab_name_)),
+          col_name(std::move(col_name_)),
+          as_name(std::move(as_name_)) {
+        aggregate = AggregateType::NONE;
+    };
 };
 
 struct SetClause : public TreeNode {
     std::string col_name;
     std::shared_ptr<Value> val;
-
+    SvSetOp setOp;
     SetClause(std::string col_name_, std::shared_ptr<Value> val_) :
             col_name(std::move(col_name_)), val(std::move(val_)) {}
 };
@@ -153,9 +182,26 @@ struct BinaryExpr : public TreeNode {
     std::shared_ptr<Col> lhs;
     SvCompOp op;
     std::shared_ptr<Expr> rhs;
+    std::shared_ptr<TreeNode> subquery;
+    std::vector<std::shared_ptr<Value>> vals;
 
-    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_, std::shared_ptr<Expr> rhs_) :
-            lhs(std::move(lhs_)), op(op_), rhs(std::move(rhs_)) {}
+    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_,
+               std::shared_ptr<Expr> rhs_)
+        : lhs(std::move(lhs_)), op(op_), rhs(std::move(rhs_)) {
+        subquery = nullptr;
+    }
+
+    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_,
+               std::shared_ptr<TreeNode> subquery_)
+        : lhs(std::move(lhs_)), op(op_), subquery(std::move(subquery_)) {
+        rhs = nullptr;
+    }
+
+    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_,
+               std::vector<std::shared_ptr<Value>> vals_)
+        : lhs(std::move(lhs_)), op(op_), vals(std::move(vals_)) {
+        rhs = nullptr;
+    }
 };
 
 struct OrderBy : public TreeNode
@@ -189,8 +235,10 @@ struct UpdateStmt : public TreeNode {
 
     UpdateStmt(std::string tab_name_,
                std::vector<std::shared_ptr<SetClause>> set_clauses_,
-               std::vector<std::shared_ptr<BinaryExpr>> conds_) :
-            tab_name(std::move(tab_name_)), set_clauses(std::move(set_clauses_)), conds(std::move(conds_)) {}
+               std::vector<std::shared_ptr<BinaryExpr>> conds_)
+        : tab_name(std::move(tab_name_)),
+          set_clauses(std::move(set_clauses_)),
+          conds(std::move(conds_)) {}
 };
 
 struct JoinExpr : public TreeNode {
@@ -223,6 +271,15 @@ struct SelectStmt : public TreeNode {
             order(std::move(order_)) {
                 has_sort = (bool)order;
             }
+};
+
+// set enable_nestloop
+struct SetStmt : public TreeNode {
+    SetKnobType set_knob_type_;
+    bool bool_val_;
+
+    SetStmt(SetKnobType& type, bool bool_value)
+        : set_knob_type_(type), bool_val_(bool_value) {}
 };
 
 // Semantic value
