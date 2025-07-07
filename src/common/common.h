@@ -55,9 +55,19 @@ struct Value {
         int_val = int_val_;
     }
 
+    void set_float(double float_val_) {
+        type = TYPE_FLOAT;
+        float_val = float_val_;
+    }
+
     void set_float(float float_val_) {
         type = TYPE_FLOAT;
         float_val = float_val_;
+    }
+
+    void set_float(int int_val_) {
+        type = TYPE_FLOAT;
+        float_val = (float) int_val_;
     }
 
     void set_str(std::string str_val_) {
