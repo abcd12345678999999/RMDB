@@ -143,7 +143,20 @@ void Analyze::set_clause(
     conds.clear();
     for (auto& expr : sv_conds) {
         SetClause cond;
-        cond.op = OP_SET;
+        switch (expr->setOp) {
+            case ast::SvSetOp::SV_OP_SET: {
+                cond.op = OP_SET;
+                break;
+            }
+            case ast::SvSetOp::SV_OP_ADD: {
+                cond.op = OP_ADD;
+                break;
+            }
+            case ast::SvSetOp::SV_OP_SUB: {
+                cond.op = OP_SUB;
+                break;
+            }
+        }
         cond.lhs = {.tab_name = tab_name, .col_name = expr->col_name};
         cond.rhs = convert_sv_value(expr->val);
         conds.push_back(cond);
@@ -167,8 +180,14 @@ void Analyze::check_clause(const std::vector<std::string> &tab_names, std::vecto
         ColType lhs_type = lhs_col->type;
         ColType rhs_type;
         if (cond.is_rhs_val) {
-            cond.rhs_val.init_raw(lhs_col->len);
             rhs_type = cond.rhs_val.type;
+            if (rhs_type == TYPE_FLOAT) {
+                cond.rhs_val.init_raw(sizeof(float));
+            } else if (rhs_type == TYPE_INT) {
+                cond.rhs_val.init_raw(sizeof(int));
+            } else {
+                cond.rhs_val.init_raw(lhs_col->len);
+            }
         } else {
             TabMeta &rhs_tab = sm_manager_->db_.get_table(cond.rhs_col.tab_name);
             auto rhs_col = rhs_tab.get_col(cond.rhs_col.col_name);
