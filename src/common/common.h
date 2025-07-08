@@ -92,6 +92,20 @@ struct Value {
             memcpy(raw->data, str_val.c_str(), str_val.size());
         }
     }
+
+    void init_raw() {
+        assert(raw == nullptr);
+        if (type == TYPE_INT) {
+            raw = std::make_shared<RmRecord>(sizeof(int));
+            *(int*)(raw->data) = int_val;
+        } else if (type == TYPE_FLOAT) {
+            raw = std::make_shared<RmRecord>(sizeof(float));
+            *(float*)(raw->data) = float_val;
+        } else if (type == TYPE_STRING) {
+            raw = std::make_shared<RmRecord>(str_val.size());
+            memcpy(raw->data, str_val.c_str(), str_val.size());
+        }
+    }
 };
 
 enum CompOp { OP_EQ, OP_NE, OP_LT, OP_GT, OP_LE, OP_GE, OP_IN };

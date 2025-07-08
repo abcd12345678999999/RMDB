@@ -16,49 +16,51 @@ See the Mulan PSL v2 for more details. */
 #include <string>
 #include <vector>
 
-#include "parser/parser.h"
-#include "system/sm.h"
 #include "common/common.h"
+#include "optimizer/optimizer.h"
+#include "parser/parser.h"
+#include "portal.h"
+#include "system/sm.h"
+class Analyze {
+   private:
+    SmManager* sm_manager_;
+    Optimizer* optimizer_;
+    QlManager* ql_manager_;
+    Portal* portal_;
 
-// class Query{
-//     public:
-//     std::shared_ptr<ast::TreeNode> parse;
-//     // TODO jointree
-//     // where条件
-//     std::vector<Condition> conds;
-//     // 投影列
-//     std::vector<TabCol> cols;
-//     // 表名
-//     std::vector<std::string> tables;
-//     // update 的set 值
-//     std::vector<SetClause> set_clauses;
-//     //insert 的values值
-//     std::vector<Value> values;
+   public:
+    Analyze(SmManager* sm_manager, Optimizer* optimizer, QlManager* ql_manager,
+            Portal* portal)
+        : sm_manager_(sm_manager),
+          optimizer_(optimizer),
+          ql_manager_(ql_manager),
+          portal_(portal) {}
+    ~Analyze() {}
+    std::shared_ptr<Query> do_analyze(std::shared_ptr<ast::TreeNode> root,
+                                      Context* context);
 
-//     Query(){}
-
-// };
-
-class Analyze
-{
-private:
-    SmManager *sm_manager_;
-public:
-    Analyze(SmManager *sm_manager) : sm_manager_(sm_manager){}
-    ~Analyze(){}
-
-    std::shared_ptr<Query> do_analyze(std::shared_ptr<ast::TreeNode> root);
-
-private:
-    TabCol check_column(const std::vector<ColMeta> &all_cols, TabCol target);
-    void get_all_cols(const std::vector<std::string> &tab_names, std::vector<ColMeta> &all_cols);
-    void get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv_conds, std::vector<Condition> &conds);
+   private:
+    TabCol check_column(const std::vector<ColMeta>& all_cols, TabCol target);
+    void get_all_cols(const std::vector<std::string>& tab_names,
+                      std::vector<ColMeta>& all_cols);
+    void get_clause(
+        const std::vector<std::shared_ptr<ast::BinaryExpr>>& sv_conds,
+        std::vector<Condition>& conds, Context* context);
     void set_clause(
         const std::string& tab_name,
         const std::vector<std::shared_ptr<ast::SetClause>>& sv_conds,
         std::vector<SetClause>& conds);
-    void check_clause(const std::vector<std::string> &tab_names, std::vector<Condition> &conds);
-    Value convert_sv_value(const std::shared_ptr<ast::Value> &sv_val);
+    void check_clause(const std::vector<std::string>& tab_names,
+                      std::vector<Condition>& conds);
+    void check_col_group_and_aggr(const std::vector<TabCol>& cols,
+                                  const std::vector<TabCol>& group_cols);
+    void check_conds_with_aggregate(const std::vector<Condition>& conds);
+    void check_having_conds(const std::vector<Condition>& having_conds,
+                            const std::vector<TabCol>& group_cols);
+    void check_group(const std::vector<TabCol>& group_cols,
+                     const std::vector<std::string>& tab_names);
+    void check_without_group(const std::vector<TabCol>& group_cols,
+                             const std::vector<Condition>& having_conds);
+    Value convert_sv_value(const std::shared_ptr<ast::Value>& sv_val);
     CompOp convert_sv_comp_op(ast::SvCompOp op);
 };
-

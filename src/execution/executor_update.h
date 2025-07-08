@@ -40,85 +40,15 @@ class UpdateExecutor : public AbstractExecutor {
         context_ = context;
     }
 
-    void delete_index(RmRecord* rec, Rid rid_) {
-        // 删除索引
-        for (auto& index : tab_.indexes) {
-            auto ix_name = sm_manager_->get_ix_manager()->get_index_name(
-                tab_name_, index.cols);
-            auto ih = sm_manager_->ihs_.at(ix_name).get();
-            char* key = new char[index.col_tot_len];
-            int offset = 0;
-            for (int j = 0; j < index.col_num; ++j) {
-                memcpy(key + offset, rec->data + index.cols[j].offset,
-                       index.cols[j].len);
-                offset += index.cols[j].len;
-            }
-
-            ih->delete_entry(key, context_->txn_);
-            delete[] key;
-        }
-    }
-
-    bool insert_index(RmRecord* rec, Rid rid_) {
-        // 插入索引
-        int fail_p = -1;
-        for (int i = 0; i < (int)tab_.indexes.size(); i++) {
-            auto& index = tab_.indexes[i];
-            auto ix_name = sm_manager_->get_ix_manager()->get_index_name(
-                tab_name_, index.cols);
-            auto ih = sm_manager_->ihs_.at(ix_name).get();
-            char* key = new char[index.col_tot_len];
-            int offset = 0;
-            for (int j = 0; j < index.col_num; ++j) {
-                memcpy(key + offset, rec->data + index.cols[j].offset,
-                       index.cols[j].len);
-                offset += index.cols[j].len;
-            }
-
-            auto result = ih->insert_entry(key, rid_, context_->txn_);
-            delete[] key;
-            if (result == -1) {
-                fail_p = i;
-                break;
-            }
-        }
-        if (fail_p != -1) {
-            //说明插入失败，需要rollback
-            //删掉已插入索引
-            for (int i = 0; i < fail_p; i++) {
-                auto& index = tab_.indexes[i];
-                auto ix_name = sm_manager_->get_ix_manager()->get_index_name(
-                    tab_name_, index.cols);
-                auto ih = sm_manager_->ihs_.at(ix_name).get();
-                char* key = new char[index.col_tot_len];
-                int offset = 0;
-                for (int j = 0; j < index.col_num; ++j) {
-                    memcpy(key + offset, rec->data + index.cols[j].offset,
-                           index.cols[j].len);
-                    offset += index.cols[j].len;
-                }
-
-                ih->delete_entry(key, context_->txn_);
-                delete[] key;
-            }
-            return false;
-        }
-        return true;
-    }
-
     std::unique_ptr<RmRecord> Next() override {
         std::map<TabCol, ColMeta> mp;
         for (const auto& i : set_clauses_) {
             ColMeta col = *get_col(tab_.cols, i.lhs);
             mp[i.lhs] = col;
         }
-        bool is_fail = false;
-        int upd_cnt = 0;
         for (auto rid : rids_) {
             auto rec = fh_->get_record(rid, context_);
             auto old_rec = fh_->get_record(rid, context_);
-            delete_index(rec.get(), rid);
-            upd_cnt++;
             for (const auto& i : set_clauses_) {
                 auto col = mp[i.lhs];
                 auto value = i.rhs;
@@ -148,33 +78,8 @@ class UpdateExecutor : public AbstractExecutor {
                 //更新记录数据
                 memcpy(rec->data + col.offset, value.raw->data, col.len);
             }
-            if (!insert_index(rec.get(), rid)) {
-                is_fail = true;
-                insert_index(old_rec.get(), rid);
-                upd_cnt--;
-                break;
-            }
             //更新记录
             fh_->update_record(rid, rec->data, context_);
-        }
-
-        if (is_fail) {
-            //插入失败
-            while (upd_cnt--) {
-                auto last = context_->txn_->get_last_write_record();
-                auto type = last->GetWriteType();
-                assert(type == WType::UPDATE_TUPLE);
-                auto rid_ = last->GetRid();
-                auto tab_name = last->GetTableName();
-                auto rec_ = last->GetRecord();
-                auto now_rec = fh_->get_record(rid_, context_);
-                delete_index(now_rec.get(), rid_);
-                insert_index(&rec_, rid_);
-
-                fh_->update_record(rid_, rec_.data, context_);
-                context_->txn_->delete_write_record();
-            }
-            throw RMDBError("Update Error");
         }
         return nullptr;
     }
