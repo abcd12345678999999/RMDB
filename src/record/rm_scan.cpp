@@ -32,8 +32,7 @@ void RmScan::next() {
          page_no < file_handle_->file_hdr_.num_pages; page_no++) {
         RmPageHandle rm_page_handle = file_handle_->fetch_page_handle(page_no);
         int max_n = file_handle_->file_hdr_.num_records_per_page;
-        int slot_no =
-            Bitmap::next_bit(true, rm_page_handle.bitmap, max_n, rid_.slot_no);
+        int slot_no = Bitmap::next_bit(true, rm_page_handle.bitmap, max_n, rid_.slot_no);
         if (slot_no < max_n) {
             rid_ = {page_no, slot_no};
             return;

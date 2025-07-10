@@ -64,8 +64,7 @@ void LRUReplacer::unpin(frame_id_t frame_id) {
     //  选择一个frame取消固定
     std::scoped_lock lock{latch_};
     if (!LRUhash_.count(frame_id)) {
-        if (Size() >= max_size_)
-            return;
+        if (Size() >= max_size_) return;
         LRUlist_.push_front(frame_id);
         LRUhash_[frame_id] = LRUlist_.begin();
     }

@@ -61,6 +61,8 @@ class Portal
         // 这里可以将select进行拆分，例如：一个select，带有return的select等
         if (auto x = std::dynamic_pointer_cast<OtherPlan>(plan)) {
             return std::make_shared<PortalStmt>(PORTAL_CMD_UTILITY, std::vector<TabCol>(), std::unique_ptr<AbstractExecutor>(),plan);
+        } else if(auto x = std::dynamic_pointer_cast<SetKnobPlan>(plan)) {
+            return std::make_shared<PortalStmt>(PORTAL_CMD_UTILITY, std::vector<TabCol>(), std::unique_ptr<AbstractExecutor>(), plan); 
         } else if (auto x = std::dynamic_pointer_cast<DDLPlan>(plan)) {
             return std::make_shared<PortalStmt>(PORTAL_MULTI_QUERY, std::vector<TabCol>(), std::unique_ptr<AbstractExecutor>(),plan);
         } else if (auto x = std::dynamic_pointer_cast<DMLPlan>(plan)) {
@@ -85,7 +87,7 @@ class Portal
                 }
                 case T_Delete:
                 {
-                    std::unique_ptr<AbstractExecutor> scan= convert_plan_executor(x->subplan_, context);
+                    std::unique_ptr<AbstractExecutor> scan = convert_plan_executor(x->subplan_, context);
                     std::vector<Rid> rids;
                     for (scan->beginTuple(); !scan->is_end(); scan->nextTuple()) {
                         rids.push_back(scan->rid());
@@ -139,19 +141,6 @@ class Portal
             {
                 ql->run_cmd_utility(portal->plan, txn_id, context);
                 break;
-            }
-            default:
-            {
-                throw InternalError("Unexpected field type");
-            }
-        }
-    }
-
-    SelectResult run_and_get_result(std::shared_ptr<PortalStmt> portal, QlManager* ql, Context *context){
-        switch(portal->tag) {
-            case PORTAL_ONE_SELECT:
-            {
-                return ql->select_from_and_get_return(std::move(portal->root), std::move(portal->sel_cols), context);
             }
             default:
             {

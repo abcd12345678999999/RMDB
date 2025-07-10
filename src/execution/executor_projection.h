@@ -20,8 +20,7 @@ class ProjectionExecutor : public AbstractExecutor {
     std::unique_ptr<AbstractExecutor> prev_;        // 投影节点的儿子节点
     std::vector<ColMeta> cols_;                     // 需要投影的字段
     size_t len_;                                    // 字段总长度
-    std::vector<size_t> sel_idxs_;     
-    bool prev_is_aggr_ = false;             
+    std::vector<size_t> sel_idxs_;             
 
    public:
     ProjectionExecutor(std::unique_ptr<AbstractExecutor> prev, const std::vector<TabCol> &sel_cols) {
@@ -52,14 +51,11 @@ class ProjectionExecutor : public AbstractExecutor {
         auto rec = std::make_unique<RmRecord>(len_);
         auto& prev_cols = prev_->cols();
         auto prev_rec = prev_->Next();
-        for (size_t i = 0; i < sel_idxs_.size();
-             i++) {  // 从prev_rec中取出需要的字段
+        for (size_t i = 0; i < sel_idxs_.size(); i++) {  // 从prev_rec中取出需要的字段
             auto idx = sel_idxs_[i];
-            if (prev_is_aggr_) {
-                idx = i;
-            }
-            auto col = cols_[i];
             auto prev_col = prev_cols[idx];
+
+            auto col = cols_[i];
             auto prev_val = prev_rec->data + prev_col.offset;
             auto val = rec->data + col.offset;
             memcpy(val, prev_val, col.len);
@@ -71,5 +67,4 @@ class ProjectionExecutor : public AbstractExecutor {
 
     Rid& rid() override { return _abstract_rid; }
 
-    ExecutorType getType() const override { return ExecutorType::PROJECTION; }
 };

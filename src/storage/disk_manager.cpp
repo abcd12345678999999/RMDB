@@ -62,8 +62,7 @@ void DiskManager::read_page(int fd, page_id_t page_no, char* offset,
     if (ret < 0) {
         throw UnixError();
     }
-    size_t read_size = read(fd, offset, num_bytes);
-    if (read_size != static_cast<size_t>(num_bytes)) {
+    if (read(fd, offset, num_bytes) != static_cast<size_t>(num_bytes)) {
         throw InternalError("DiskManager::read_page Error");
     }
 }
@@ -165,8 +164,6 @@ int DiskManager::open_file(const std::string& path) {
     }
     int fd = open(path.c_str(), O_RDWR);
     if (fd < 0) {
-        printf("%s\n", path.c_str());
-        printf("errno: %s\n", strerror(errno));
         throw UnixError();
     }
     path2fd_[path] = fd;
@@ -189,22 +186,6 @@ void DiskManager::close_file(int fd) {
         throw UnixError();
     }
     std::string path = fd2path_[fd];
-    fd2path_.erase(fd);
-    path2fd_.erase(path);
-}
-
-/**
- * @description:用于关闭指定路径文件 
- * @param {string} path 打开的文件的路径
- */
-void DiskManager::close_file(const std::string& path) {
-    int fd = path2fd_[path];
-    if (close(fd) < 0) {
-        throw UnixError();
-    }
-    if (!fd2path_.count(fd)) {
-        throw FileNotOpenError(fd);
-    }
     fd2path_.erase(fd);
     path2fd_.erase(path);
 }

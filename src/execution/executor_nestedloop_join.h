@@ -100,8 +100,4 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         }
         is_end_ = true;
     }
-
-    ExecutorType getType() const override {
-        return ExecutorType::NESTED_LOOP_JOIN;
-    }
 };
