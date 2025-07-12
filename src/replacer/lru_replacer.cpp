@@ -11,7 +11,7 @@ See the Mulan PSL v2 for more details. */
 #include "lru_replacer.h"
 
 LRUReplacer::LRUReplacer(size_t num_pages) {
-    max_size_ = num_pages;
+    max_size_ = num_pages;//LRU替换器最多可管理的页面数量
 }
 
 LRUReplacer::~LRUReplacer() = default;
@@ -32,9 +32,9 @@ bool LRUReplacer::victim(frame_id_t* frame_id) {
     if (Size() == 0) {
         return false;
     }
-    int back_frame_id = LRUlist_.back();
+    int back_frame_id = LRUlist_.back();//获取最久未用的帧id
     *frame_id = back_frame_id;
-    LRUhash_.erase(back_frame_id);
+    LRUhash_.erase(back_frame_id);//删除记录
     LRUlist_.pop_back();
     return true;
 }
@@ -48,8 +48,8 @@ void LRUReplacer::pin(frame_id_t frame_id) {
     // Todo:
     // 固定指定id的frame
     // 在数据结构中移除该frame
-    if (LRUhash_.count(frame_id)) {
-        LRUlist_.erase(LRUhash_[frame_id]);
+    if (LRUhash_.count(frame_id)) {//在hash的集合里
+        LRUlist_.erase(LRUhash_[frame_id]);//在LRU中删除
         LRUhash_.erase(frame_id);
     }
 }
@@ -63,9 +63,9 @@ void LRUReplacer::unpin(frame_id_t frame_id) {
     //  支持并发锁
     //  选择一个frame取消固定
     std::scoped_lock lock{latch_};
-    if (!LRUhash_.count(frame_id)) {
+    if (!LRUhash_.count(frame_id)) {//不在原来的队列中
         if (Size() >= max_size_) return;
-        LRUlist_.push_front(frame_id);
+        LRUlist_.push_front(frame_id);//加可淘汰列
         LRUhash_[frame_id] = LRUlist_.begin();
     }
 }

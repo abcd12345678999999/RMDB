@@ -28,17 +28,20 @@ RmScan::RmScan(const RmFileHandle* file_handle) : file_handle_(file_handle) {
 void RmScan::next() {
     // Todo:
     // 找到文件中下一个存放了记录的非空闲位置，用rid_来指向这个位置
-    for (int page_no = rid_.page_no;
-         page_no < file_handle_->file_hdr_.num_pages; page_no++) {
+    for (int page_no = rid_.page_no;page_no < file_handle_->file_hdr_.num_pages; page_no++) {
         RmPageHandle rm_page_handle = file_handle_->fetch_page_handle(page_no);
         int max_n = file_handle_->file_hdr_.num_records_per_page;
+        //查找当前页面中，从 rid_.slot_no 之后的第一个有效记录槽位（slot_no）
         int slot_no = Bitmap::next_bit(true, rm_page_handle.bitmap, max_n, rid_.slot_no);
-        if (slot_no < max_n) {
-            rid_ = {page_no, slot_no};
+        if (slot_no < max_n) {//找到有效槽位
+            rid_ = {page_no, slot_no};//更新rid为当前记录的位置并退出
             return;
         }
+        //若当前页面从 rid_.slot_no 之后无有效记录，
+        //重置 rid_.slot_no 为 RM_NO_PAGE（表示当前页面已扫描完毕），继续遍历下一个页面
         rid_.slot_no = RM_NO_PAGE;
     }
+    //若所有页面均已遍历且未找到有效记录，将rid_.page_no 设为 RM_NO_PAGE（表示扫描结束，无更多记录）
     rid_.page_no = RM_NO_PAGE;
 }
 

@@ -20,10 +20,10 @@ bool BufferPoolManager::find_victim_page(frame_id_t* frame_id) {
     // 1 使用BufferPoolManager::free_list_判断缓冲池是否已满需要淘汰页面
     // 1.1 未满获得frame
     // 1.2 已满使用lru_replacer中的方法选择淘汰页面
-    if (free_list_.empty()) {
-        return replacer_->victim(frame_id);
+    if (free_list_.empty()) {//判断是否有空闲帧
+        return replacer_->victim(frame_id);//如果没有空闲帧，淘汰一个页面
     }
-    *frame_id = free_list_.front();
+    *frame_id = free_list_.front();//获取一个空闲帧
     free_list_.pop_front();
     return true;
 }
@@ -40,17 +40,17 @@ void BufferPoolManager::update_page(Page* page, PageId new_page_id,
     // 1 如果是脏页，写回磁盘，并且把dirty置为false
     // 2 更新page table
     // 3 重置page的data，更新page id
-    if (page->is_dirty()) {
+    if (page->is_dirty()) {//判断是否为脏页
         disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_,
-                                  PAGE_SIZE);
-        page->is_dirty_ = false;
+                                  PAGE_SIZE);//将数据写入磁盘
+        page->is_dirty_ = false;//取消脏页标记
     }
     PageId old_page = page->id_;
-    page_table_.erase(old_page);
+    page_table_.erase(old_page);//删除旧页面
 
-    page_table_[new_page_id] = new_frame_id;
-    page->reset_memory();
-    page->id_ = new_page_id;
+    page_table_[new_page_id] = new_frame_id;//更新新页面
+    page->reset_memory();//重置页面数据，清除旧数据
+    page->id_ = new_page_id;//更新页面id
 }
 
 /**
@@ -70,22 +70,23 @@ Page* BufferPoolManager::fetch_page(PageId page_id) {
     // 4.     固定目标页，更新pin_count_
     // 5.     返回目标页
     std::scoped_lock lock{latch_};
-    if (page_table_.count(page_id)) {
-        frame_id_t fid = page_table_[page_id];
-        replacer_->pin(fid);
-        pages_[fid].pin_count_++;
-        return &pages_[fid];
+    if (page_table_.count(page_id)) {//判断缓冲池中有无该页面
+        frame_id_t fid = page_table_[page_id];//获取帧id
+        replacer_->pin(fid);//固定帧
+        pages_[fid].pin_count_++;//页面引用数加一
+        return &pages_[fid];//返回目标页
     }
     frame_id_t frame_id = -1;
-    bool ok = find_victim_page(&frame_id);
+    bool ok = find_victim_page(&frame_id);//寻找一个可用的帧，此时frame_id为一个可用的帧id
     if (!ok || frame_id == -1) return nullptr;
-    update_page(&pages_[frame_id], page_id, frame_id);
+    update_page(&pages_[frame_id], page_id, frame_id);//更新页面数据
 
+    //将数据从磁盘读入缓冲池
     disk_manager_->read_page(page_id.fd, page_id.page_no, pages_[frame_id].data_, PAGE_SIZE);
     
-    pages_[frame_id].pin_count_ = 1;
-    replacer_->pin(frame_id);
-    return &pages_[frame_id];
+    pages_[frame_id].pin_count_ = 1;//更新页面引用数
+    replacer_->pin(frame_id);//固定该页面，防止淘汰
+    return &pages_[frame_id];//返回该页面
 }
 
 /**
@@ -105,13 +106,13 @@ bool BufferPoolManager::unpin_page(PageId page_id, bool is_dirty) {
     // 2.2.1 若自减后等于0，则调用replacer_的Unpin
     // 3 根据参数is_dirty，更改P的is_dirty_
     std::scoped_lock lock{latch_};
-    if (!page_table_.count(page_id)) return false;
-    frame_id_t frame_id = page_table_[page_id];
-    Page* P = pages_ + frame_id;
-    if (P->pin_count_ <= 0) return false;
-    P->pin_count_--;
-    P->is_dirty_ |= is_dirty;
-    if (P->pin_count_ == 0) {
+    if (!page_table_.count(page_id)) return false;//不在缓冲池中
+    frame_id_t frame_id = page_table_[page_id];//获取帧id
+    Page* P = pages_ + frame_id;//就是&pages_[frame_id],获取该页面
+    if (P->pin_count_ <= 0) return false;//已经取消固定了
+    P->pin_count_--;//页面引用计数减一
+    P->is_dirty_ |= is_dirty;//更新页面的脏页情况
+    if (P->pin_count_ == 0) {//若pin_count为0，说明当前没有引用该页面的，应取消固定
         replacer_->unpin(frame_id);
     }
     return true;
@@ -122,7 +123,7 @@ bool BufferPoolManager::unpin_page(PageId page_id, bool is_dirty) {
  * @return {bool} 成功则返回true，否则返回false(只有page_table_中没有目标页时)
  * @param {PageId} page_id 目标页的page_id，不能为INVALID_PAGE_ID
  */
-bool BufferPoolManager::flush_page(PageId page_id) {
+bool BufferPoolManager::flush_page(PageId page_id) {//强制写回磁盘，无论是否为脏页
     // Todo:
     // 0. lock latch
     // 1. 查找页表,尝试获取目标页P
@@ -132,10 +133,11 @@ bool BufferPoolManager::flush_page(PageId page_id) {
     std::scoped_lock lock{latch_};
     if (!page_table_.count(page_id))
         return false;
-    Page* page = pages_ + page_table_[page_id];
+    Page* page = pages_ + page_table_[page_id];//获取id对应的页面
 
+    //将页面从缓冲池写入磁盘
     disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_, PAGE_SIZE);
-    page->is_dirty_ = false;
+    page->is_dirty_ = false;//取消脏页标志
     return true;
 }
 
@@ -152,12 +154,12 @@ Page* BufferPoolManager::new_page(PageId* page_id) {
     // 5.   返回获得的page
     std::scoped_lock lock{latch_};
     frame_id_t frame_id = -1;
-    bool ok = find_victim_page(&frame_id);
+    bool ok = find_victim_page(&frame_id);//获取一个可用的帧id
     if (!ok || frame_id == -1) return nullptr;
-    Page* page = pages_ + (frame_id);
-    page_id->page_no = disk_manager_->allocate_page(page_id->fd);
-    update_page(page, *page_id, frame_id);
-    replacer_->pin(frame_id);
+    Page* page = pages_ + (frame_id);//获取帧对应的页面
+    page_id->page_no = disk_manager_->allocate_page(page_id->fd);//在对应文件获取一个新页面
+    update_page(page, *page_id, frame_id);//处理淘汰的页面，更新页表映射。
+    replacer_->pin(frame_id);//固定该帧
     page->pin_count_ = 1;
     return page;
 }
@@ -172,17 +174,17 @@ bool BufferPoolManager::delete_page(PageId page_id) {
     // 2.   若目标页的pin_count不为0，则返回false
     // 3.   将目标页数据写回磁盘，从页表中删除目标页，重置其元数据，将其加入free_list_，返回true
     std::scoped_lock lock{latch_};
-    if (!page_table_.count(page_id)) return true;
-    frame_id_t frame_id = page_table_[page_id];
-    Page* page = pages_ + frame_id;
-    if (page->pin_count_ != 0) return false;
+    if (!page_table_.count(page_id)) return true;//没有在缓冲池中找到目标页
+    frame_id_t frame_id = page_table_[page_id];//获取该页号对应的帧号
+    Page* page = pages_ + frame_id;//帧对应的页
+    if (page->pin_count_ != 0) return false;//该页还在被引用
 
-    disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_, PAGE_SIZE);
+    disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_, PAGE_SIZE);//将数据写回磁盘
     page->is_dirty_ = false;
     
-    page_table_.erase(page_id);
-    page->reset_memory();
-    free_list_.push_back(frame_id);
+    page_table_.erase(page_id);//删除缓冲池映射
+    page->reset_memory();//重置页面
+    free_list_.push_back(frame_id);//加入空闲帧
     return true;
 }
 
@@ -194,7 +196,7 @@ void BufferPoolManager::flush_all_pages(int fd) {
     std::scoped_lock lock{latch_};
     for (size_t i = 0; i < pool_size_; i++) {
         Page* page = pages_ + i;
-        if (page->id_.fd == fd && page->id_.page_no != INVALID_PAGE_ID) {
+        if (page->id_.fd == fd && page->id_.page_no != INVALID_PAGE_ID) {//判断是否为目标文件且是有效页面id
             disk_manager_->write_page(fd, page->id_.page_no, page->data_,
                                       PAGE_SIZE);
             page->is_dirty_ = false;

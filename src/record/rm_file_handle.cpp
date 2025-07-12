@@ -23,8 +23,8 @@ std::unique_ptr<RmRecord> RmFileHandle::get_record(const Rid& rid,
     // 2. 初始化一个指向RmRecord的指针（赋值其内部的data和size）
     if (context != nullptr) context->lock_mgr_->lock_shared_on_record(context->txn_, rid, fd_);
 
-    RmPageHandle rph = fetch_page_handle(rid.page_no);
-    char* data = rph.get_slot(rid.slot_no);
+    RmPageHandle rph = fetch_page_handle(rid.page_no);//获取该页面的句柄
+    char* data = rph.get_slot(rid.slot_no);//定位记录在页面中的具体地址
 
     std::unique_ptr<RmRecord> ret = std::make_unique<RmRecord>(rph.file_hdr->record_size, data);
 
@@ -46,16 +46,18 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
     // 注意考虑插入一条记录后页面已满的情况，需要更新file_hdr_.first_free_page_no
     if (context != nullptr) context->lock_mgr_->lock_exclusive_on_table(context->txn_, fd_);
 
-    RmPageHandle new_rm_page_handle = create_page_handle();
+    RmPageHandle new_rm_page_handle = create_page_handle();//获取空闲页
 
+    //获取第一个空槽
     int slot_no = Bitmap::first_bit(false, new_rm_page_handle.bitmap, file_hdr_.num_records_per_page);
 
+    //将缓冲区 buf 中的数据复制到页面的指定槽位
     memcpy(new_rm_page_handle.get_slot(slot_no), buf, new_rm_page_handle.file_hdr->record_size);
 
-    Bitmap::set(new_rm_page_handle.bitmap, slot_no);
-    new_rm_page_handle.page_hdr->num_records++;
+    Bitmap::set(new_rm_page_handle.bitmap, slot_no);//标记该槽位已使用
+    new_rm_page_handle.page_hdr->num_records++;//页面记录数增加
     if (new_rm_page_handle.page_hdr->num_records ==
-        new_rm_page_handle.file_hdr->num_records_per_page) {
+        new_rm_page_handle.file_hdr->num_records_per_page) {//如果该页已经满了，更新文件头的first_free_page_no指向下一个空闲页面
         file_hdr_.first_free_page_no =
             new_rm_page_handle.page_hdr->next_free_page_no;
     }
@@ -71,14 +73,14 @@ void RmFileHandle::insert_record(const Rid& rid, char* buf) {
     if (rid.page_no >= file_hdr_.num_pages) {
         throw PageNotExistError("RmFileHandle::insert_record ", rid.page_no);
     }
-    RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);
+    RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);//获取当前页的页面句柄
     memcpy(rm_page_handle.get_slot(rid.slot_no), buf, rm_page_handle.file_hdr->record_size);
 
-    if (!Bitmap::is_set(rm_page_handle.bitmap, rid.slot_no)) {
-        Bitmap::set(rm_page_handle.bitmap, rid.slot_no);
-        rm_page_handle.page_hdr->num_records++;
+    if (!Bitmap::is_set(rm_page_handle.bitmap, rid.slot_no)) {//如果该槽位没有使用
+        Bitmap::set(rm_page_handle.bitmap, rid.slot_no);//标记该槽
+        rm_page_handle.page_hdr->num_records++;//页面储存记录数加一
         if (rm_page_handle.page_hdr->num_records ==
-            rm_page_handle.file_hdr->num_records_per_page) {
+            rm_page_handle.file_hdr->num_records_per_page) {//若已满更新文件头指向第一个空闲页
             file_hdr_.first_free_page_no =
                 rm_page_handle.page_hdr->next_free_page_no;
         }
@@ -99,11 +101,11 @@ void RmFileHandle::delete_record(const Rid& rid, Context* context) {
     if (rid.page_no >= file_hdr_.num_pages) {
         throw PageNotExistError("RmFileHandle::delete_record ", rid.page_no);
     }
-    RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);
-    Bitmap::reset(rm_page_handle.bitmap, rid.slot_no);
-    rm_page_handle.page_hdr->num_records--;
+    RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);//获取页面的句柄
+    Bitmap::reset(rm_page_handle.bitmap, rid.slot_no);//取消该槽位标记
+    rm_page_handle.page_hdr->num_records--;//页面记录数减一
     if (rm_page_handle.page_hdr->num_records + 1 >=
-        rm_page_handle.file_hdr->num_records_per_page) {
+        rm_page_handle.file_hdr->num_records_per_page) {//从非空闲页变成空闲页
         release_page_handle(rm_page_handle);
     }
 }
@@ -124,7 +126,7 @@ void RmFileHandle::update_record(const Rid& rid, char* buf, Context* context) {
         throw PageNotExistError("RmFileHandle::update_record", rid.page_no);
     }
     RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);
-    if (!Bitmap::is_set(rm_page_handle.bitmap, rid.slot_no)) {
+    if (!Bitmap::is_set(rm_page_handle.bitmap, rid.slot_no)) {//该位置没有记录
         throw RecordNotFoundError(rid.page_no, rid.slot_no);
     }
     memcpy(rm_page_handle.get_slot(rid.slot_no), buf, rm_page_handle.file_hdr->record_size);
@@ -163,7 +165,7 @@ RmPageHandle RmFileHandle::create_new_page_handle() {
     PageId pageid = PageId{fd_, file_hdr_.num_pages + 1};
     Page* page = buffer_pool_manager_->new_page(&pageid);
 
-    RmPageHandle new_page_handle = RmPageHandle(&file_hdr_, page);
+    RmPageHandle new_page_handle = RmPageHandle(&file_hdr_, page);//新页面的页面句柄
 
     new_page_handle.page_hdr->next_free_page_no = file_hdr_.first_free_page_no;
     new_page_handle.page_hdr->num_records = 0;

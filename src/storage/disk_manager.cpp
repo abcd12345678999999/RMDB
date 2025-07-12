@@ -34,11 +34,12 @@ void DiskManager::write_page(int fd, page_id_t page_no, const char* offset,
     // 2.调用write()函数
     // 注意write返回值与num_bytes不等时 throw InternalError("DiskManager::write_page Error");
     // 
-    off_t file_offset = lseek(fd, page_no * num_bytes, SEEK_SET); 
+    
+    off_t file_offset = lseek(fd, page_no * num_bytes, SEEK_SET); //将文件指针定位到目标页面的起始位置
     if (file_offset < 0) {
         throw UnixError();
     }
-    if (write(fd, offset, num_bytes) != num_bytes) {
+    if (write(fd, offset, num_bytes) != num_bytes) {//将数据写入文件，并比较写入文件的大小与目标大小是否一致
         throw InternalError("DiskManager::write_page Error");
     }
 }
@@ -58,11 +59,11 @@ void DiskManager::read_page(int fd, page_id_t page_no, char* offset,
     // 1.lseek()定位到文件头，通过(fd,page_no)可以定位指定页面及其在磁盘文件中的偏移量
     // 2.调用read()函数
     // 注意read返回值与num_bytes不等时，throw InternalError("DiskManager::read_page Error");
-    off_t ret = lseek(fd, page_no * num_bytes, SEEK_SET);
+    off_t ret = lseek(fd, page_no * num_bytes, SEEK_SET);//将文件指针定位到目标页面的起始位置
     if (ret < 0) {
         throw UnixError();
     }
-    if (read(fd, offset, num_bytes) != static_cast<size_t>(num_bytes)) {
+    if (read(fd, offset, num_bytes) != static_cast<size_t>(num_bytes)) {//读取数据并比较读取数据大小与目标大小是否一致
         throw InternalError("DiskManager::read_page Error");
     }
 }
@@ -74,8 +75,8 @@ void DiskManager::read_page(int fd, page_id_t page_no, char* offset,
  */
 page_id_t DiskManager::allocate_page(int fd) {
     // 简单的自增分配策略，指定文件的页面编号加1
-    assert(fd >= 0 && fd < MAX_FD);
-    return fd2pageno_[fd]++;
+    assert(fd >= 0 && fd < MAX_FD);//保证文件描述符在范围内
+    return fd2pageno_[fd]++;//当前文件的页面数加一
 }
 
 void DiskManager::deallocate_page(__attribute__((unused)) page_id_t page_id) {}
@@ -83,11 +84,12 @@ void DiskManager::deallocate_page(__attribute__((unused)) page_id_t page_id) {}
 bool DiskManager::is_dir(const std::string& path) {
     struct stat st;
     return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+    //S_ISDIR 是一个宏，用于判断 st_mode 是否表示目录
 }
 
 void DiskManager::create_dir(const std::string& path) {
     // Create a subdirectory
-    std::string cmd = "mkdir " + path;
+    std::string cmd = "mkdir " + path;//构建系统命令
     if (system(cmd.c_str()) < 0) {  // 创建一个名为path的目录
         throw UnixError();
     }
@@ -109,6 +111,9 @@ bool DiskManager::is_file(const std::string& path) {
     // 用struct stat获取文件信息
     struct stat st = {0};
     return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+    //stat 函数通过文件路径获取文件的元数据，并将结果填充到 st 结构体中
+    //st_mode 字段存储文件的类型和权限信息。
+    //S_ISREG 是一个宏，用于判断 st_mode 是否表示常规文件
 }
 
 /**
@@ -135,13 +140,13 @@ void DiskManager::destroy_file(const std::string& path) {
     // Todo:
     // 调用unlink()函数
     // 注意不能删除未关闭的文件
-    if (path2fd_.count(path)) {
+    if (path2fd_.count(path)) {//判断是否为未关闭文件
         throw FileNotClosedError(path);
     }
-    if (!is_file(path)) {
+    if (!is_file(path)) {//判断是否为有效文件
         throw FileNotFoundError(path);
     }
-    int res = unlink(path.c_str());
+    int res = unlink(path.c_str());//是 POSIX 系统调用，用于删除文件或目录链接
     if (res < 0) {
         throw UnixError();
     }
@@ -156,17 +161,17 @@ int DiskManager::open_file(const std::string& path) {
     // Todo:
     // 调用open()函数，使用O_RDWR模式
     // 注意不能重复打开相同文件，并且需要更新文件打开列表
-    if (!is_file(path)) {
+    if (!is_file(path)) {//判断是否为有效文件
         throw FileNotFoundError(path);
     }
-    if (path2fd_.count(path)) {
+    if (path2fd_.count(path)) {//判断是否已经打开
         throw FileNotClosedError(path);
     }
-    int fd = open(path.c_str(), O_RDWR);
+    int fd = open(path.c_str(), O_RDWR);//打开文件
     if (fd < 0) {
         throw UnixError();
     }
-    path2fd_[path] = fd;
+    path2fd_[path] = fd;//更新映射表
     fd2path_[fd] = path;
     return fd;
 }
@@ -179,13 +184,13 @@ void DiskManager::close_file(int fd) {
     // Todo:
     // 调用close()函数
     // 注意不能关闭未打开的文件，并且需要更新文件打开列表
-    if (!fd2path_.count(fd)) {
+    if (!fd2path_.count(fd)) {//判断是否为未打开文件
         throw FileNotOpenError(fd);
     }
-    if (close(fd) < 0) {
+    if (close(fd) < 0) {//关闭文件
         throw UnixError();
     }
-    std::string path = fd2path_[fd];
+    std::string path = fd2path_[fd];//删除映射关系
     fd2path_.erase(fd);
     path2fd_.erase(path);
 }
@@ -207,7 +212,7 @@ int DiskManager::get_file_size(const std::string& file_name) {
  * @param {int} fd 文件句柄
  */
 std::string DiskManager::get_file_name(int fd) {
-    if (!fd2path_.count(fd)) {
+    if (!fd2path_.count(fd)) {//文件未打开
         throw FileNotOpenError(fd);
     }
     return fd2path_[fd];
@@ -234,20 +239,20 @@ int DiskManager::get_file_fd(const std::string& file_name) {
  */
 int DiskManager::read_log(char* log_data, int size, int offset) {
     // read log file from the previous end
-    if (log_fd_ == -1) {
+    if (log_fd_ == -1) {//文件未打开，则打开文件
         log_fd_ = open_file(LOG_FILE_NAME);
     }
-    int file_size = get_file_size(LOG_FILE_NAME);
-    if (offset > file_size) {
+    int file_size = get_file_size(LOG_FILE_NAME);//获取文件大小
+    if (offset > file_size) {//若偏移量超过文件大小，返回 -1 表示错误。
         return -1;
     }
 
-    size = std::min(size, file_size - offset);
+    size = std::min(size, file_size - offset);//调整读取大小，确保不会读取超过文件末尾的数据
     if (size == 0)
         return 0;
-    lseek(log_fd_, offset, SEEK_SET);
-    ssize_t bytes_read = read(log_fd_, log_data, size);
-    assert(bytes_read == size);
+    lseek(log_fd_, offset, SEEK_SET);//文件指针移动到指定偏移量
+    ssize_t bytes_read = read(log_fd_, log_data, size);//从磁盘读取数据
+    assert(bytes_read == size);//判断读取大小是否正确
     return bytes_read;
 }
 

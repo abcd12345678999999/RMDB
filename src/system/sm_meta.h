@@ -184,6 +184,7 @@ class DbMeta {
     }
 
     // 重载操作符 <<
+    //写入磁盘文件
     friend std::ostream &operator<<(std::ostream &os, const DbMeta &db_meta) {
         os << db_meta.name_ << '\n' << db_meta.tabs_.size() << '\n';
         for (auto &entry : db_meta.tabs_) {
@@ -191,7 +192,7 @@ class DbMeta {
         }
         return os;
     }
-
+    //从磁盘文件中读取
     friend std::istream &operator>>(std::istream &is, DbMeta &db_meta) {
         size_t n;
         is >> db_meta.name_ >> n;
