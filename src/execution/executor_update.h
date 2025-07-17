@@ -41,11 +41,14 @@ class UpdateExecutor : public AbstractExecutor {
     }
 
     std::unique_ptr<RmRecord> Next() override {
+        // 实现update的next接口。
+        // 首先预处理出set语句中操作符左边对应的列的元数据，后面就可以O(1)的时间获取，加快速度。
         std::map<TabCol, ColMeta> mp;
         for (const auto& i : set_clauses_) {
             ColMeta col = *get_col(tab_.cols, i.lhs);
             mp[i.lhs] = col;
         }
+        // 枚举rids_中每一条rid，并且更新对应位置的数据。
         for (auto rid : rids_) {
             auto rec = fh_->get_record(rid, context_);
             for (const auto& i : set_clauses_) {
@@ -55,11 +58,12 @@ class UpdateExecutor : public AbstractExecutor {
                     throw IncompatibleTypeError(coltype2str(col.type),
                                                     coltype2str(value.type));
                 }
+                // 初始化value中的记录数据，并赋值到rec中的对应位置。
                 value.init_raw(col.len);
                 //更新记录数据
                 memcpy(rec->data + col.offset, value.raw->data, col.len);
             }
-            //更新记录
+            // 通过文件句柄调用update_record进行更新记录
             fh_->update_record(rid, rec->data, context_);
         }
         return nullptr;

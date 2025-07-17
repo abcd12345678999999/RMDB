@@ -21,7 +21,7 @@ bool BufferPoolManager::find_victim_page(frame_id_t* frame_id) {
     // 1.1 未满获得frame
     // 1.2 已满使用lru_replacer中的方法选择淘汰页面
     if (free_list_.empty()) {//判断是否有空闲帧
-        return replacer_->victim(frame_id);//如果没有空闲帧，淘汰一个页面
+        return replacer_->victim(frame_id);//如果没有空闲帧，就从缓冲池中淘汰一个页面
     }
     *frame_id = free_list_.front();//获取一个空闲帧
     free_list_.pop_front();
@@ -81,7 +81,7 @@ Page* BufferPoolManager::fetch_page(PageId page_id) {
     if (!ok || frame_id == -1) return nullptr;
     update_page(&pages_[frame_id], page_id, frame_id);//更新页面数据
 
-    //将数据从磁盘读入缓冲池
+    //将数据从磁盘读入缓冲池，把磁盘上对应的页面读进这个帧中。
     disk_manager_->read_page(page_id.fd, page_id.page_no, pages_[frame_id].data_, PAGE_SIZE);
     
     pages_[frame_id].pin_count_ = 1;//更新页面引用数

@@ -45,8 +45,9 @@ const char *help_info = "Supported SQL syntax:\n"
                    "  {* | column [, column ...]}\n";
 
 // 主要负责执行DDL语句
+// Plan 是查询计划的基类，不同类型的查询（如 DDL、DML）会有对应的子类，是查询优化后生成的最优访问计划。
 void QlManager::run_mutli_query(std::shared_ptr<Plan> plan, Context *context){
-    if (auto x = std::dynamic_pointer_cast<DDLPlan>(plan)) {
+    if (auto x = std::dynamic_pointer_cast<DDLPlan>(plan)) { // 将基类指针plan动态转换为 DDLPlan 子类指针
         switch(x->tag) {
             case T_CreateTable:
             {
@@ -81,6 +82,7 @@ void QlManager::run_cmd_utility(std::shared_ptr<Plan> plan, txn_id_t *txn_id, Co
         switch(x->tag) {
             case T_Help:
             {
+                //将预设的帮助信息（help_info）复制到上下文的发送缓冲区（data_send_）中。
                 memcpy(context->data_send_ + *(context->offset_), help_info, strlen(help_info));
                 *(context->offset_) = strlen(help_info);
                 break;
@@ -144,12 +146,13 @@ void QlManager::run_cmd_utility(std::shared_ptr<Plan> plan, txn_id_t *txn_id, Co
 }
 
 // 执行select语句，select语句的输出除了需要返回客户端外，还需要写入output.txt文件中
+// executorTreeRoot是将查询执行计划转化为对应的算子树后的根节点（executor_projection）
 void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, std::vector<TabCol> sel_cols, 
                             Context *context) {
     std::vector<std::string> captions;
-    captions.reserve(sel_cols.size());
+    captions.reserve(sel_cols.size()); // 预分配内存
     for (auto &sel_col : sel_cols) {
-        captions.push_back(sel_col.col_name);
+        captions.push_back(sel_col.col_name); // 将sel_cols中每列的列名加入到captions
     }
 
     // Print header into buffer
@@ -169,19 +172,22 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
     // Print records
     size_t num_rec = 0;
     // 执行query_plan
+    // 调用beginTuple()，找到第一条有效的记录位置，然后依次找到下一条有效的记录位置。
     for (executorTreeRoot->beginTuple(); !executorTreeRoot->is_end(); executorTreeRoot->nextTuple()) {
-        auto Tuple = executorTreeRoot->Next();
+        auto Tuple = executorTreeRoot->Next(); // 获取当前合法记录Tuple。
         std::vector<std::string> columns;
+        // 枚举需要投影的字段
         for (auto &col : executorTreeRoot->cols()) {
             std::string col_str;
-            char *rec_buf = Tuple->data + col.offset;
+            char *rec_buf = Tuple->data + col.offset; // 获取当前列的记录数据。
+            // 将数据转为字符串
             if (col.type == TYPE_INT) {
                 col_str = std::to_string(*(int *)rec_buf);
             } else if (col.type == TYPE_FLOAT) {
                 col_str = std::to_string(*(float *)rec_buf);
             } else if (col.type == TYPE_STRING) {
-                col_str = std::string((char *)rec_buf, col.len);
-                col_str.resize(strlen(col_str.c_str()));
+                col_str = std::string((char *)rec_buf, col.len); // 截取对应长度的字符串
+                col_str.resize(strlen(col_str.c_str())); // 去除字符串末尾的空字符
             }
             columns.push_back(col_str);
         }
@@ -193,7 +199,7 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
             outfile << " " << columns[i] << " |";
         }
         outfile << "\n";
-        num_rec++;
+        num_rec++; // 统计记录总数加一
     }
     outfile.close();
     // Print footer into buffer
@@ -204,5 +210,6 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
 
 // 执行DML语句
 void QlManager::run_dml(std::unique_ptr<AbstractExecutor> exec){
+    // 返回对应的算子接口
     exec->Next();
 }

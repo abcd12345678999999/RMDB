@@ -33,7 +33,6 @@ void DiskManager::write_page(int fd, page_id_t page_no, const char* offset,
     // 1.lseek()定位到文件头，通过(fd,page_no)可以定位指定页面及其在磁盘文件中的偏移量
     // 2.调用write()函数
     // 注意write返回值与num_bytes不等时 throw InternalError("DiskManager::write_page Error");
-    // 
     
     off_t file_offset = lseek(fd, page_no * num_bytes, SEEK_SET); //将文件指针定位到目标页面的起始位置
     if (file_offset < 0) {
@@ -84,7 +83,7 @@ void DiskManager::deallocate_page(__attribute__((unused)) page_id_t page_id) {}
 bool DiskManager::is_dir(const std::string& path) {
     struct stat st;
     return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
-    //S_ISDIR 是一个宏，用于判断 st_mode 是否表示目录
+    //stat用来获取数据元信息并存储到st中。S_ISDIR 是一个宏，用于判断 st_mode 是否表示目录
 }
 
 void DiskManager::create_dir(const std::string& path) {
@@ -125,11 +124,15 @@ void DiskManager::create_file(const std::string& path) {
     // Todo:
     // 调用open()函数，使用O_CREAT模式
     // 注意不能重复创建相同文件
-    int fd = open(path.c_str(), O_CREAT | O_EXCL | O_RDWR, S_IRUSR | S_IWUSR);
+    int fd = open(path.c_str(), O_CREAT | O_EXCL | O_RDWR, S_IRUSR | S_IWUSR); // 使用O_create模式进行操作，
+    // O_create表示创建文件，O_excl用于报错处理，比如创建文件时已存在，O_rdwr表示文件的类型，支持读和写的操作。
+    // s_irusr是定义文件的限权，表示可以从目录中读取文件，S_iwusr就是可以写入当前文件到目录中。
+
     if (fd == -1) {
         throw FileExistsError("DiskManager::create_file Error");
     }
-    close(fd);
+    
+    close(fd); // 创建之后默认是打开的，创建完之后需要关闭文件。
 }
 
 /**
@@ -140,13 +143,13 @@ void DiskManager::destroy_file(const std::string& path) {
     // Todo:
     // 调用unlink()函数
     // 注意不能删除未关闭的文件
-    if (path2fd_.count(path)) {//判断是否为未关闭文件
+    if (path2fd_.count(path)) { //判断是否为已经打开的文件
         throw FileNotClosedError(path);
     }
-    if (!is_file(path)) {//判断是否为有效文件
+    if (!is_file(path)) { //判断文件是否存在
         throw FileNotFoundError(path);
     }
-    int res = unlink(path.c_str());//是 POSIX 系统调用，用于删除文件或目录链接
+    int res = unlink(path.c_str());//是 POSIX 系统调用，用于删除文件或目录链接，如果失败返回值就是-1。
     if (res < 0) {
         throw UnixError();
     }
@@ -161,13 +164,13 @@ int DiskManager::open_file(const std::string& path) {
     // Todo:
     // 调用open()函数，使用O_RDWR模式
     // 注意不能重复打开相同文件，并且需要更新文件打开列表
-    if (!is_file(path)) {//判断是否为有效文件
+    if (!is_file(path)) { //判断文件是否存在
         throw FileNotFoundError(path);
     }
-    if (path2fd_.count(path)) {//判断是否已经打开
+    if (path2fd_.count(path)) { //判断是否为已经打开的文件
         throw FileNotClosedError(path);
     }
-    int fd = open(path.c_str(), O_RDWR);//打开文件
+    int fd = open(path.c_str(), O_RDWR); //打开文件，并给予文件的属性：O_RDWR，表示可读可写，如果失败返回-1.
     if (fd < 0) {
         throw UnixError();
     }
@@ -184,10 +187,10 @@ void DiskManager::close_file(int fd) {
     // Todo:
     // 调用close()函数
     // 注意不能关闭未打开的文件，并且需要更新文件打开列表
-    if (!fd2path_.count(fd)) {//判断是否为未打开文件
+    if (!fd2path_.count(fd)) {//判断文件是否已关闭。
         throw FileNotOpenError(fd);
     }
-    if (close(fd) < 0) {//关闭文件
+    if (close(fd) < 0) {//关闭文件，若失败返回-1.
         throw UnixError();
     }
     std::string path = fd2path_[fd];//删除映射关系
@@ -212,7 +215,7 @@ int DiskManager::get_file_size(const std::string& file_name) {
  * @param {int} fd 文件句柄
  */
 std::string DiskManager::get_file_name(int fd) {
-    if (!fd2path_.count(fd)) {//文件未打开
+    if (!fd2path_.count(fd)) {//判断文件是否已关闭。
         throw FileNotOpenError(fd);
     }
     return fd2path_[fd];

@@ -28,7 +28,7 @@ RmScan::RmScan(const RmFileHandle* file_handle) : file_handle_(file_handle) {
 void RmScan::next() {
     // Todo:
     // 找到文件中下一个存放了记录的非空闲位置，用rid_来指向这个位置
-    for (int page_no = rid_.page_no;page_no < file_handle_->file_hdr_.num_pages; page_no++) {
+    for (int page_no = rid_.page_no; page_no < file_handle_->file_hdr_.num_pages; page_no++) {
         RmPageHandle rm_page_handle = file_handle_->fetch_page_handle(page_no);
         int max_n = file_handle_->file_hdr_.num_records_per_page;
         //查找当前页面中，从 rid_.slot_no 之后的第一个有效记录槽位（slot_no）

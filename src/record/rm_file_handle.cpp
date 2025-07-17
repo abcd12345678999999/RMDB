@@ -70,9 +70,6 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
  * @param {char*} buf 要插入记录的数据
  */
 void RmFileHandle::insert_record(const Rid& rid, char* buf) {
-    if (rid.page_no >= file_hdr_.num_pages) {
-        throw PageNotExistError("RmFileHandle::insert_record ", rid.page_no);
-    }
     RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);//获取当前页的页面句柄
     memcpy(rm_page_handle.get_slot(rid.slot_no), buf, rm_page_handle.file_hdr->record_size);
 
@@ -98,9 +95,6 @@ void RmFileHandle::delete_record(const Rid& rid, Context* context) {
     // 2. 更新page_handle.page_hdr中的数据结构
     // 注意考虑删除一条记录后页面未满的情况，需要调用release_page_handle()
     if (context != nullptr) context->lock_mgr_->lock_exclusive_on_record(context->txn_, rid, fd_);
-    if (rid.page_no >= file_hdr_.num_pages) {
-        throw PageNotExistError("RmFileHandle::delete_record ", rid.page_no);
-    }
     RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);//获取页面的句柄
     Bitmap::reset(rm_page_handle.bitmap, rid.slot_no);//取消该槽位标记
     rm_page_handle.page_hdr->num_records--;//页面记录数减一
@@ -122,9 +116,6 @@ void RmFileHandle::update_record(const Rid& rid, char* buf, Context* context) {
     // 2. 更新记录
     if (context != nullptr)
         context->lock_mgr_->lock_exclusive_on_record(context->txn_, rid, fd_);
-    if (rid.page_no >= file_hdr_.num_pages) {
-        throw PageNotExistError("RmFileHandle::update_record", rid.page_no);
-    }
     RmPageHandle rm_page_handle = fetch_page_handle(rid.page_no);
     if (!Bitmap::is_set(rm_page_handle.bitmap, rid.slot_no)) {//该位置没有记录
         throw RecordNotFoundError(rid.page_no, rid.slot_no);
@@ -144,7 +135,7 @@ RmPageHandle RmFileHandle::fetch_page_handle(int page_no) const {
     // Todo:
     // 使用缓冲池获取指定页面，并生成page_handle返回给上层
     // if page_no is invalid, throw PageNotExistError exception
-    if (page_no < 0 || page_no >= file_hdr_.num_pages) {
+    if (page_no < 0 || page_no > file_hdr_.num_pages) {
         throw PageNotExistError("PageNotExistError exception", page_no);
     }
     PageId pgid = {fd_, page_no};
@@ -162,17 +153,17 @@ RmPageHandle RmFileHandle::create_new_page_handle() {
     // 1.使用缓冲池来创建一个新page
     // 2.更新page handle中的相关信息
     // 3.更新file_hdr_
-    PageId pageid = PageId{fd_, file_hdr_.num_pages + 1};
-    Page* page = buffer_pool_manager_->new_page(&pageid);
+    PageId pageid = PageId{fd_, file_hdr_.num_pages + 1}; // 构建一个pageid，页号需要保证之前不存在，给一个不存在的值即可。
+    Page* page = buffer_pool_manager_->new_page(&pageid); // 创建一个新页page。
 
     RmPageHandle new_page_handle = RmPageHandle(&file_hdr_, page);//新页面的页面句柄
 
-    new_page_handle.page_hdr->next_free_page_no = file_hdr_.first_free_page_no;
+    new_page_handle.page_hdr->next_free_page_no = file_hdr_.first_free_page_no; // 类似链表更新，下一个空闲页就是当前第一个空闲页。
     new_page_handle.page_hdr->num_records = 0;
     Bitmap::init(new_page_handle.bitmap, new_page_handle.file_hdr->bitmap_size);
 
     file_hdr_.num_pages++;
-    file_hdr_.first_free_page_no = page->get_page_id().page_no;
+    file_hdr_.first_free_page_no = page->get_page_id().page_no; // 当前第一个空闲页就是新页的page_no。
     return new_page_handle;
 }
 

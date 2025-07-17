@@ -67,7 +67,7 @@
 
 
 /* First part of user prologue.  */
-#line 1 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 1 "/home/tbl/桌面/db123/src/parser/yacc.y"
 
 #include "ast.h"
 #include "yacc.tab.h"
@@ -82,7 +82,7 @@ void yyerror(YYLTYPE *locp, const char* s) {
 
 using namespace ast;
 
-#line 86 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 86 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -1635,517 +1635,517 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* start: stmt ';'  */
-#line 59 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 59 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         parse_tree = (yyvsp[-1].sv_node);
         YYACCEPT;
     }
-#line 1644 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1644 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 3: /* start: HELP  */
-#line 64 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 64 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         parse_tree = std::make_shared<Help>();
         YYACCEPT;
     }
-#line 1653 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1653 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 4: /* start: EXIT  */
-#line 69 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 69 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         parse_tree = nullptr;
         YYACCEPT;
     }
-#line 1662 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1662 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 5: /* start: T_EOF  */
-#line 74 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 74 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         parse_tree = nullptr;
         YYACCEPT;
     }
-#line 1671 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1671 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 11: /* txnStmt: TXN_BEGIN  */
-#line 90 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 90 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<TxnBegin>();
     }
-#line 1679 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1679 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 12: /* txnStmt: TXN_COMMIT  */
-#line 94 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 94 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<TxnCommit>();
     }
-#line 1687 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1687 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 13: /* txnStmt: TXN_ABORT  */
-#line 98 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 98 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<TxnAbort>();
     }
-#line 1695 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1695 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 14: /* txnStmt: TXN_ROLLBACK  */
-#line 102 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 102 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<TxnRollback>();
     }
-#line 1703 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1703 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 15: /* dbStmt: SHOW TABLES  */
-#line 109 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 109 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<ShowTables>();
     }
-#line 1711 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1711 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 16: /* setStmt: SET set_knob_type '=' VALUE_BOOL  */
-#line 116 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 116 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<SetStmt>((yyvsp[-2].sv_setKnobType), (yyvsp[0].sv_bool));
     }
-#line 1719 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1719 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 17: /* ddl: CREATE TABLE tbName '(' fieldList ')'  */
-#line 123 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 123 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<CreateTable>((yyvsp[-3].sv_str), (yyvsp[-1].sv_fields));
     }
-#line 1727 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1727 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 18: /* ddl: DROP TABLE tbName  */
-#line 127 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 127 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<DropTable>((yyvsp[0].sv_str));
     }
-#line 1735 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1735 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 19: /* ddl: DESC tbName  */
-#line 131 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 131 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<DescTable>((yyvsp[0].sv_str));
     }
-#line 1743 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1743 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 20: /* ddl: CREATE INDEX tbName '(' colNameList ')'  */
-#line 135 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 135 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<CreateIndex>((yyvsp[-3].sv_str), (yyvsp[-1].sv_strs));
     }
-#line 1751 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1751 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 21: /* ddl: DROP INDEX tbName '(' colNameList ')'  */
-#line 139 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 139 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<DropIndex>((yyvsp[-3].sv_str), (yyvsp[-1].sv_strs));
     }
-#line 1759 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1759 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 22: /* dml: INSERT INTO tbName VALUES '(' valueList ')'  */
-#line 146 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 146 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<InsertStmt>((yyvsp[-4].sv_str), (yyvsp[-1].sv_vals));
     }
-#line 1767 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1767 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 23: /* dml: DELETE FROM tbName optWhereClause  */
-#line 150 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 150 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<DeleteStmt>((yyvsp[-1].sv_str), (yyvsp[0].sv_conds));
     }
-#line 1775 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1775 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 24: /* dml: UPDATE tbName SET setClauses optWhereClause  */
-#line 154 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 154 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<UpdateStmt>((yyvsp[-3].sv_str), (yyvsp[-1].sv_set_clauses), (yyvsp[0].sv_conds));
     }
-#line 1783 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1783 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 25: /* dml: SELECT selector FROM tableList optWhereClause opt_order_clause  */
-#line 158 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 158 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_node) = std::make_shared<SelectStmt>((yyvsp[-4].sv_cols), (yyvsp[-2].sv_strs), (yyvsp[-1].sv_conds), (yyvsp[0].sv_orderby));
     }
-#line 1791 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1791 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 26: /* fieldList: field  */
-#line 165 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 165 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_fields) = std::vector<std::shared_ptr<Field>>{(yyvsp[0].sv_field)};
     }
-#line 1799 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1799 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 27: /* fieldList: fieldList ',' field  */
-#line 169 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 169 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_fields).push_back((yyvsp[0].sv_field));
     }
-#line 1807 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1807 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 28: /* colNameList: colName  */
-#line 176 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 176 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_strs) = std::vector<std::string>{(yyvsp[0].sv_str)};
     }
-#line 1815 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1815 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 29: /* colNameList: colNameList ',' colName  */
-#line 180 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 180 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_strs).push_back((yyvsp[0].sv_str));
     }
-#line 1823 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1823 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 30: /* field: colName type  */
-#line 187 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 187 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_field) = std::make_shared<ColDef>((yyvsp[-1].sv_str), (yyvsp[0].sv_type_len));
     }
-#line 1831 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1831 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 31: /* type: INT  */
-#line 194 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 194 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_type_len) = std::make_shared<TypeLen>(SV_TYPE_INT, sizeof(int));
     }
-#line 1839 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1839 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 32: /* type: CHAR '(' VALUE_INT ')'  */
-#line 198 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 198 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_type_len) = std::make_shared<TypeLen>(SV_TYPE_STRING, (yyvsp[-1].sv_int));
     }
-#line 1847 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1847 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 33: /* type: FLOAT  */
-#line 202 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 202 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_type_len) = std::make_shared<TypeLen>(SV_TYPE_FLOAT, sizeof(float));
     }
-#line 1855 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1855 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 34: /* valueList: value  */
-#line 209 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 209 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_vals) = std::vector<std::shared_ptr<Value>>{(yyvsp[0].sv_val)};
     }
-#line 1863 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1863 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 35: /* valueList: valueList ',' value  */
-#line 213 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 213 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_vals).push_back((yyvsp[0].sv_val));
     }
-#line 1871 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1871 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 36: /* value: VALUE_INT  */
-#line 220 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 220 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_val) = std::make_shared<IntLit>((yyvsp[0].sv_int));
     }
-#line 1879 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1879 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 37: /* value: VALUE_FLOAT  */
-#line 224 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 224 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_val) = std::make_shared<FloatLit>((yyvsp[0].sv_float));
     }
-#line 1887 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1887 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 38: /* value: VALUE_STRING  */
-#line 228 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 228 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_val) = std::make_shared<StringLit>((yyvsp[0].sv_str));
     }
-#line 1895 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1895 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 39: /* value: VALUE_BOOL  */
-#line 232 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 232 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_val) = std::make_shared<BoolLit>((yyvsp[0].sv_bool));
     }
-#line 1903 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1903 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 40: /* condition: col op expr  */
-#line 239 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 239 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_cond) = std::make_shared<BinaryExpr>((yyvsp[-2].sv_col), (yyvsp[-1].sv_comp_op), (yyvsp[0].sv_expr));
     }
-#line 1911 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1911 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 41: /* optWhereClause: %empty  */
-#line 245 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 245 "/home/tbl/桌面/db123/src/parser/yacc.y"
                       { /* ignore*/ }
-#line 1917 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1917 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 42: /* optWhereClause: WHERE whereClause  */
-#line 247 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 247 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_conds) = (yyvsp[0].sv_conds);
     }
-#line 1925 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1925 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 43: /* whereClause: condition  */
-#line 254 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 254 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_conds) = std::vector<std::shared_ptr<BinaryExpr>>{(yyvsp[0].sv_cond)};
     }
-#line 1933 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1933 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 44: /* whereClause: whereClause AND condition  */
-#line 258 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 258 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_conds).push_back((yyvsp[0].sv_cond));
     }
-#line 1941 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1941 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 45: /* col: tbName '.' colName  */
-#line 265 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 265 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_col) = std::make_shared<Col>((yyvsp[-2].sv_str), (yyvsp[0].sv_str));
     }
-#line 1949 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1949 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 46: /* col: colName  */
-#line 269 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 269 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_col) = std::make_shared<Col>("", (yyvsp[0].sv_str));
     }
-#line 1957 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1957 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 47: /* colList: col  */
-#line 276 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 276 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_cols) = std::vector<std::shared_ptr<Col>>{(yyvsp[0].sv_col)};
     }
-#line 1965 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1965 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 48: /* colList: colList ',' col  */
-#line 280 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 280 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_cols).push_back((yyvsp[0].sv_col));
     }
-#line 1973 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1973 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 49: /* op: '='  */
-#line 287 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 287 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_EQ;
     }
-#line 1981 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1981 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 50: /* op: '<'  */
-#line 291 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 291 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_LT;
     }
-#line 1989 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1989 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 51: /* op: '>'  */
-#line 295 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 295 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_GT;
     }
-#line 1997 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 1997 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 52: /* op: NEQ  */
-#line 299 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 299 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_NE;
     }
-#line 2005 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2005 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 53: /* op: LEQ  */
-#line 303 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 303 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_LE;
     }
-#line 2013 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2013 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 54: /* op: GEQ  */
-#line 307 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 307 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_GE;
     }
-#line 2021 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2021 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 55: /* expr: value  */
-#line 314 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 314 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_expr) = std::static_pointer_cast<Expr>((yyvsp[0].sv_val));
     }
-#line 2029 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2029 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 56: /* expr: col  */
-#line 318 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 318 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_expr) = std::static_pointer_cast<Expr>((yyvsp[0].sv_col));
     }
-#line 2037 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2037 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 57: /* setClauses: setClause  */
-#line 325 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 325 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_set_clauses) = std::vector<std::shared_ptr<SetClause>>{(yyvsp[0].sv_set_clause)};
     }
-#line 2045 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2045 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 58: /* setClauses: setClauses ',' setClause  */
-#line 329 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 329 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_set_clauses).push_back((yyvsp[0].sv_set_clause));
     }
-#line 2053 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2053 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 59: /* setClause: colName '=' value  */
-#line 336 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 336 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_set_clause) = std::make_shared<SetClause>((yyvsp[-2].sv_str), (yyvsp[0].sv_val));
     }
-#line 2061 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2061 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 60: /* selector: '*'  */
-#line 343 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 343 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_cols) = {};
     }
-#line 2069 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2069 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 62: /* tableList: tbName  */
-#line 351 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 351 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_strs) = std::vector<std::string>{(yyvsp[0].sv_str)};
     }
-#line 2077 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2077 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 63: /* tableList: tableList ',' tbName  */
-#line 355 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 355 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_strs).push_back((yyvsp[0].sv_str));
     }
-#line 2085 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2085 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 64: /* tableList: tableList JOIN tbName  */
-#line 359 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 359 "/home/tbl/桌面/db123/src/parser/yacc.y"
     {
         (yyval.sv_strs).push_back((yyvsp[0].sv_str));
     }
-#line 2093 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2093 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 65: /* opt_order_clause: ORDER BY order_clause  */
-#line 366 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 366 "/home/tbl/桌面/db123/src/parser/yacc.y"
     { 
         (yyval.sv_orderby) = (yyvsp[0].sv_orderby); 
     }
-#line 2101 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2101 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 66: /* opt_order_clause: %empty  */
-#line 369 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 369 "/home/tbl/桌面/db123/src/parser/yacc.y"
                       { /* ignore*/ }
-#line 2107 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2107 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 67: /* order_clause: col opt_asc_desc  */
-#line 374 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 374 "/home/tbl/桌面/db123/src/parser/yacc.y"
     { 
         (yyval.sv_orderby) = std::make_shared<OrderBy>((yyvsp[-1].sv_col), (yyvsp[0].sv_orderby_dir));
     }
-#line 2115 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2115 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 68: /* opt_asc_desc: ASC  */
-#line 380 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 380 "/home/tbl/桌面/db123/src/parser/yacc.y"
                  { (yyval.sv_orderby_dir) = OrderBy_ASC;     }
-#line 2121 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2121 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 69: /* opt_asc_desc: DESC  */
-#line 381 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 381 "/home/tbl/桌面/db123/src/parser/yacc.y"
                  { (yyval.sv_orderby_dir) = OrderBy_DESC;    }
-#line 2127 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2127 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 70: /* opt_asc_desc: %empty  */
-#line 382 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 382 "/home/tbl/桌面/db123/src/parser/yacc.y"
             { (yyval.sv_orderby_dir) = OrderBy_DEFAULT; }
-#line 2133 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2133 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 71: /* set_knob_type: ENABLE_NESTLOOP  */
-#line 386 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 386 "/home/tbl/桌面/db123/src/parser/yacc.y"
                     { (yyval.sv_setKnobType) = EnableNestLoop; }
-#line 2139 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2139 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
   case 72: /* set_knob_type: ENABLE_SORTMERGE  */
-#line 387 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 387 "/home/tbl/桌面/db123/src/parser/yacc.y"
                          { (yyval.sv_setKnobType) = EnableSortMerge; }
-#line 2145 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2145 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
     break;
 
 
-#line 2149 "/home/psq/桌面/db123/src/parser/yacc.tab.cpp"
+#line 2149 "/home/tbl/桌面/db123/src/parser/yacc.tab.cpp"
 
       default: break;
     }
@@ -2374,5 +2374,5 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 393 "/home/psq/桌面/db123/src/parser/yacc.y"
+#line 393 "/home/tbl/桌面/db123/src/parser/yacc.y"
 

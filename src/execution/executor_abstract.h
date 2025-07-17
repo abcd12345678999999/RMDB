@@ -42,6 +42,7 @@ class AbstractExecutor {
 
     virtual ColMeta get_col_offset(const TabCol& target) { return ColMeta(); };
 
+    //在列元数据列表中查找目标列，找到返回目标列所在位置，找不到则抛出异常
     static std::vector<ColMeta>::const_iterator get_col(const std::vector<ColMeta> &rec_cols, const TabCol &target) {
         auto pos = std::find_if(rec_cols.begin(), rec_cols.end(), [&](const ColMeta &col) {
             return col.tab_name == target.tab_name && col.name == target.col_name;
@@ -51,95 +52,37 @@ class AbstractExecutor {
         }
         return pos;
     }
-
-    static Value get_value(ColType p, const char* a) {
-        Value res;
-        switch (p) {
-            case TYPE_INT: {
-                int ia = *(int*)a;
-                res.set_int(ia);
-                break;
-            }
-            case TYPE_FLOAT: {
-                float fa = *(float*)a;
-                res.set_float(fa);
-                break;
-            }
-            case TYPE_STRING:
-                std::string str = a;
-                res.set_str(str);
-                break;
-        }
-        return res;
-    }
-
-    static void convert(Value& a, Value& b) {
-        // 数值类型的转化(int, float)
-        // int -> float
-        if (a.type == b.type)
-            return;
-        if (a.type == TYPE_FLOAT) {
-            if (b.type == TYPE_INT) {
-                b.set_float((float)b.int_val);
-                return;
-            }
-        } else if (a.type == TYPE_INT) {
-            if (b.type == TYPE_FLOAT) {
-                a.set_float((float)a.int_val);
-                return;
-            }
-        }
-        throw InternalError("convert::Unexpected value type");
-    }
-
-    static inline int val_compare(Value& pa, Value& pb) {
-        convert(pa, pb);
-        switch (pa.type) {
-            case TYPE_FLOAT: {
-                float va = pa.float_val;
-                float vb = pb.float_val;
-                return (va < vb) ? -1 : ((va > vb) ? 1 : 0);
-            }
-            case TYPE_INT: {
-                int va = pa.int_val;
-                int vb = pb.int_val;
-                return (va < vb) ? -1 : ((va > vb) ? 1 : 0);
-            }
-            case TYPE_STRING: {
-                auto same_size_str = pb.str_val;
-                while (same_size_str.size() < pa.str_val.size()) {
-                    same_size_str += char(0);
-                }
-                return (pa.str_val < same_size_str)
-                           ? -1
-                           : ((pa.str_val > same_size_str) ? 1 : 0);
-            }
-        }
-        return 0;
-    }
-
+    // 判断一条记录（RmRecord）是否满足某个查询条件（Condition）
     static bool eval_cond(const std::vector<ColMeta>& rec_cols,
                           const Condition& cond, const RmRecord* rec) {
-        auto lhs_col = get_col(rec_cols, cond.lhs_col);
-        char* lhs = rec->data + lhs_col->offset;
+        auto lhs_col = get_col(rec_cols, cond.lhs_col);// 从当列元数据列表中获取左操作数所在的列元数据
+        char* lhs = rec->data + lhs_col->offset;// 获取左操作数在内存中的具体地址
+        ColType lhs_type = lhs_col->type; // 得到左操作数的类型。
+
         char* rhs;
-        ColType rhs_type, lhs_type = lhs_col->type;
-        if (cond.is_rhs_val) {
+        ColType rhs_type;
+        if (cond.is_rhs_val) {// 表示右操作数是值
+            // 获取值的类型和数据。
             rhs_type = cond.rhs_val.type;
             rhs = cond.rhs_val.raw->data;
-        } else {
-            auto rhs_col = get_col(rec_cols, cond.rhs_col);
-            rhs_type = rhs_col->type;
-            rhs = rec->data + rhs_col->offset;
+        } else {// 表示右操作数是一个列
+            auto rhs_col = get_col(rec_cols, cond.rhs_col);// 获取右操作数所在的列元数据
+            rhs_type = rhs_col->type;// 获取该列的类型
+            rhs = rec->data + rhs_col->offset;// 获取列的数据。
         }
+        
         int cmp;
+        // 如果类型一致，直接调用ix_compare进行比较（字符串比较必须要用memcmp）。
+        // 否则如果是int和float类型导致不一样，我们就全部转化为float进行比价。其他情况就不合法，抛出错误。
         if (rhs_type != lhs_type) {
-            Value ls = get_value(lhs_type, lhs);
-            Value rs = get_value(rhs_type, rhs);
-            cmp = val_compare(ls, rs);
-        } else {
-            cmp = ix_compare(lhs, rhs, rhs_type, lhs_col->len);
+            if (lhs_type == TYPE_STRING || rhs_type == TYPE_STRING) {
+                throw InternalError("convert::Unexpected value type");
+            }
+            if (rhs_type == TYPE_FLOAT) {
+                lhs_type = TYPE_FLOAT;
+            }
         }
+        cmp = ix_compare(lhs, rhs, lhs_type, lhs_col->len);
         if (cond.op == OP_EQ) {
             return cmp == 0;
         } else if (cond.op == OP_NE) {
@@ -157,28 +100,10 @@ class AbstractExecutor {
         }
     }
 
+    // 检查一条记录是否同时满足所有给定的条件
     static bool eval_conds(const std::vector<ColMeta>& rec_cols, const std::vector<Condition>& conds, const RmRecord* rec) {
         return std::all_of(conds.begin(), conds.end(), [&](const Condition& cond) {
             return eval_cond(rec_cols, cond, rec);
         });
-    }
-
-    static bool check_cond(Value left, Value right, CompOp op) {
-        int cmp = val_compare(left, right);
-        if (op == OP_EQ) {
-            return cmp == 0;
-        } else if (op == OP_NE) {
-            return cmp != 0;
-        } else if (op == OP_LT) {
-            return cmp < 0;
-        } else if (op == OP_GT) {
-            return cmp > 0;
-        } else if (op == OP_LE) {
-            return cmp <= 0;
-        } else if (op == OP_GE) {
-            return cmp >= 0;
-        } else {
-            throw InternalError("check_cond::Unexpected op type");
-        }
     }
 };
