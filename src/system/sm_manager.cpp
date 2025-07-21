@@ -18,7 +18,7 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "record/rm.h"
 #include "record_printer.h"
-//数据库为一个目录，里面有很多文件；一张表就对应一个文件
+
 /**
  * @description: 判断是否为一个文件夹
  * @return {bool} 返回是否为一个文件夹
@@ -39,14 +39,14 @@ void SmManager::create_db(const std::string& db_name) {
     }
     //为数据库创建一个子目录
     std::string cmd = "mkdir " + db_name;
-    if (system(cmd.c_str()) < 0) {  // 创建一个名为db_name的目录//执行该命令
+    if (system(cmd.c_str()) < 0) {  // 创建一个名为db_name的目录
         throw UnixError();
     }
     if (chdir(db_name.c_str()) < 0) {  // 进入名为db_name的目录
         throw UnixError();
     }
     //创建系统目录
-    DbMeta *new_db = new DbMeta();
+    DbMeta* new_db = new DbMeta();
     new_db->name_ = db_name;
 
     // 注意，此处ofstream会在当前目录创建(如果没有此文件先创建)和打开一个名为DB_META_NAME的文件
@@ -88,13 +88,19 @@ void SmManager::open_db(const std::string& db_name) {
     if (!is_dir(db_name)) {
         throw DatabaseNotFoundError(db_name);
     }
-    if (chdir(db_name.c_str()) < 0) {//当前工作目录切换到数据库目录
+    if (chdir(db_name.c_str()) < 0) {
         throw UnixError();
     }
-    std::ifstream ofs(DB_META_NAME);//获取数据库的基本信息
+    std::ifstream ofs(DB_META_NAME);
     ofs >> db_;
     for (auto& [tab_name, tab_info] : db_.tabs_) {
-        fhs_.emplace(tab_name, rm_manager_->open_file(tab_name));//储存已打开每个表的表名和表文件
+        fhs_.emplace(tab_name, rm_manager_->open_file(tab_name));
+        for (const auto& index : tab_info.indexes) {
+            std::string ix_name =
+                get_ix_manager()->get_index_name(tab_name, index.cols);
+            ihs_.emplace(ix_name,
+                         get_ix_manager()->open_index(tab_name, index.cols));
+        }
     }
 }
 
@@ -115,7 +121,6 @@ void SmManager::close_db() {
     for (auto& fh : fhs_) {  // 关闭所有的文件句柄
         rm_manager_->close_file(fh.second.get());
     }
-    //清理内存中的数据库信息（不会影响磁盘中的数据）
     db_.name_.clear();
     db_.tabs_.clear();
     fhs_.clear();
@@ -131,33 +136,19 @@ void SmManager::close_db() {
  */
 void SmManager::show_tables(Context* context) {
     std::fstream outfile;
-    //打开 output.txt 文件，以追加模式（std::ios::app）写入内容，确保不覆盖原有数据。
     outfile.open("output.txt", std::ios::out | std::ios::app);
-    //向文件写入表头 "| Tables |"。
-    //使用 RecordPrinter 类（用于格式化输出记录）创建一个包含 1 列的表格，打印分隔线和表头行 Tables。
     outfile << "| Tables |\n";
     RecordPrinter printer(1);
     printer.print_separator(context);
     printer.print_record({"Tables"}, context);
     printer.print_separator(context);
-    /*效果
-    +--------+
-    | Tables |
-    +--------+*/
-
-    for (auto &entry : db_.tabs_) {//遍历并输出所有表名
-        auto &tab = entry.second;
+    for (auto& entry : db_.tabs_) {
+        auto& tab = entry.second;
         printer.print_record({tab.name}, context);
         outfile << "| " << tab.name << " |\n";
     }
-    /*效果
-    | users  |
-    | orders |*/
-
-    printer.print_separator(context);//输出表尾分隔线
-    /*
-    +--------+ */
-    outfile.close();//关闭输出文件
+    printer.print_separator(context);
+    outfile.close();
 }
 
 /**
@@ -166,29 +157,21 @@ void SmManager::show_tables(Context* context) {
  * @param {Context*} context 
  */
 void SmManager::desc_table(const std::string& tab_name, Context* context) {
-    TabMeta &tab = db_.get_table(tab_name);//获取表的元数据
+    TabMeta& tab = db_.get_table(tab_name);
 
-    //创建包含三列标题的向量：字段名、数据类型、是否为主键
     std::vector<std::string> captions = {"Field", "Type", "Index"};
-    RecordPrinter printer(captions.size());//初始化RecordPrinter对象，指定列数为3
-
-    // Print header打印表头
+    RecordPrinter printer(captions.size());
+    // Print header
     printer.print_separator(context);
     printer.print_record(captions, context);
     printer.print_separator(context);
-
-
     // Print fields
-    for (auto &col : tab.cols) {
-        std::vector<std::string> field_info = {col.name, coltype2str(col.type), col.index ? "YES" : "NO"};
+    for (auto& col : tab.cols) {
+        std::vector<std::string> field_info = {col.name, coltype2str(col.type),
+                                               col.index ? "YES" : "NO"};
         printer.print_record(field_info, context);
     }
-    /*对表的每一列：
-    提取列名col.name。
-    通过coltype2str函数将列的数据类型（如INT、VARCHAR）转换为字符串。
-    根据col.index判断是否为主键，输出YES或NO。*/
-
-    // Print footer打印表尾分割线
+    // Print footer
     printer.print_separator(context);
 }
 
@@ -198,15 +181,17 @@ void SmManager::desc_table(const std::string& tab_name, Context* context) {
  * @param {vector<ColDef>&} col_defs 表的字段
  * @param {Context*} context 
  */
-void SmManager::create_table(const std::string& tab_name, const std::vector<ColDef>& col_defs, Context* context) {
-    if (db_.is_table(tab_name)) {//判断有无这个表
+void SmManager::create_table(const std::string& tab_name,
+                             const std::vector<ColDef>& col_defs,
+                             Context* context) {
+    if (db_.is_table(tab_name)) {
         throw TableExistsError(tab_name);
     }
     // Create table meta
     int curr_offset = 0;
     TabMeta tab;
     tab.name = tab_name;
-    for (auto &col_def : col_defs) {
+    for (auto& col_def : col_defs) {
         ColMeta col = {.tab_name = tab_name,
                        .name = col_def.name,
                        .type = col_def.type,
@@ -217,11 +202,12 @@ void SmManager::create_table(const std::string& tab_name, const std::vector<ColD
         tab.cols.push_back(col);
     }
     // Create & open record file
-    int record_size = curr_offset;  // record_size就是col meta所占的大小（表的元数据也是以记录的形式进行存储的）
+    int record_size =
+        curr_offset;  // record_size就是col meta所占的大小（表的元数据也是以记录的形式进行存储的）
     rm_manager_->create_file(tab_name, record_size);
     db_.tabs_[tab_name] = tab;
     // fhs_[tab_name] = rm_manager_->open_file(tab_name);
-    fhs_.emplace(tab_name, rm_manager_->open_file(tab_name));//打开文件并缓存文件句柄
+    fhs_.emplace(tab_name, rm_manager_->open_file(tab_name));
 
     flush_meta();
 }
@@ -236,12 +222,19 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
         throw TableNotFoundError(tab_name);
     }
     TabMeta& tab = db_.get_table(tab_name);  // 获取表的元数据
-    if (fhs_.count(tab_name)) {  // 如果表的文件句柄存在
-        rm_manager_->close_file(fhs_[tab_name].get());//关闭表数据文件
-        fhs_.erase(tab_name);//清除打开记录
+    for (const auto& index : tab.indexes) {  // 删除表的索引
+        std::vector<std::string> col_names;
+        for (const auto& name : index.cols) {
+            col_names.push_back(name.name);
+        }
+        drop_index(tab_name, col_names, context);
     }
-    rm_manager_->destroy_file(tab_name);//删除表的数据文件
-    db_.tabs_.erase(tab_name);//删去数据库中表记录
+    if (fhs_.count(tab_name)) {  // 如果表的文件句柄存在
+        rm_manager_->close_file(fhs_[tab_name].get());
+        fhs_.erase(tab_name);
+    }
+    rm_manager_->destroy_file(tab_name);
+    db_.tabs_.erase(tab_name);
 
     flush_meta();
 }
@@ -370,7 +363,6 @@ void SmManager::show_index(const std::string& tab_name, Context* context) {
     RecordPrinter printer(3);
 
     printer.print_separator(context);
-    
     TabMeta& tab = db_.get_table(tab_name);
     for (const auto& i : tab.indexes) {
         std::string col;
@@ -388,4 +380,17 @@ void SmManager::show_index(const std::string& tab_name, Context* context) {
     printer.print_separator(context);
 
     outfile.close();
+}
+
+bool SmManager::contains_table(const std::string& tab_name) const {
+    return db_.is_table(tab_name);
+}
+
+RmFileHandle* SmManager::get_file_handle(const std::string& tab_name) const {
+    return fhs_.at(tab_name).get();
+}
+
+IxIndexHandle* SmManager::get_index_handle(
+    const std::string& index_name) const {
+    return ihs_.at(index_name).get();
 }
