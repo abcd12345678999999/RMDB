@@ -40,6 +40,7 @@ void BufferPoolManager::update_page(Page* page, PageId new_page_id,
     // 1 如果是脏页，写回磁盘，并且把dirty置为false
     // 2 更新page table
     // 3 重置page的data，更新page id
+    // 更新页面数据， 将原先的页的数据清空，更新page元数据。
     if (page->is_dirty()) {//判断是否为脏页
         disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_,
                                   PAGE_SIZE);//将数据写入磁盘
