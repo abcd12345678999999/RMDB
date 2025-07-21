@@ -40,7 +40,6 @@ void BufferPoolManager::update_page(Page* page, PageId new_page_id,
     // 1 如果是脏页，写回磁盘，并且把dirty置为false
     // 2 更新page table
     // 3 重置page的data，更新page id
-    // 更新页面数据， 将原先的页的数据清空，更新page元数据。
     if (page->is_dirty()) {//判断是否为脏页
         disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_,
                                   PAGE_SIZE);//将数据写入磁盘
@@ -202,5 +201,33 @@ void BufferPoolManager::flush_all_pages(int fd) {
                                       PAGE_SIZE);
             page->is_dirty_ = false;
         }
+    }
+}
+
+/**
+ * @description: 删除文件fd对应的所有page
+ * @param {int} fd 文件句柄
+ */
+void BufferPoolManager::delete_all_pages(int fd) {
+    std::scoped_lock lock{latch_};
+    std::vector<PageId> to_be_deleted;
+    for (auto& [page_id, frame] : page_table_) {
+        if (page_id.fd == fd) {
+            to_be_deleted.push_back(page_id);
+        }
+    }
+
+    for (auto page_id : to_be_deleted) {
+        auto frame = page_table_[page_id];
+        // 如果该页面还没有unpin，则unpin
+        replacer_->unpin(frame);
+        // 从页表中删除该页面并添加到free_list中
+        Page* page = &(pages_[frame]);
+        page->reset_memory();
+        page->is_dirty_ = false;
+        page->pin_count_ = 0;
+
+        page_table_.erase(page_id);
+        free_list_.emplace_back(frame);
     }
 }

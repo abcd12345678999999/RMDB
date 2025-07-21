@@ -91,6 +91,12 @@ struct DropTable : public TreeNode {
     DropTable(std::string tab_name_) : tab_name(std::move(tab_name_)) {}
 };
 
+struct ShowIndex : public TreeNode {
+    std::string tab_name;
+
+    ShowIndex(std::string tab_name_) : tab_name(std::move(tab_name_)) {}
+};
+
 struct DescTable : public TreeNode {
     std::string tab_name;
 
