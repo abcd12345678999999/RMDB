@@ -292,8 +292,8 @@ void SmManager::create_index(const std::string& tab_name,
         drop_index(tab_name, col_names, context);
         return;
     }
+    // ix_manager_->close_index(ih);
     flush_meta();
-    ix_manager_->close_index(ih);
 }
 
 /**

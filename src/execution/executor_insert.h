@@ -17,65 +17,103 @@ See the Mulan PSL v2 for more details. */
 
 class InsertExecutor : public AbstractExecutor {
    private:
-    TabMeta tab_;                   // 表的元数据
-    std::vector<Value> values_;     // 需要插入的数据
-    RmFileHandle *fh_;              // 表的数据文件句柄
-    std::string tab_name_;          // 表名称
-    Rid rid_;                       // 插入的位置，由于系统默认插入时不指定位置，因此当前rid_在插入后才赋值
-    SmManager *sm_manager_;
+    TabMeta tab_;                // 表的元数据
+    std::vector<Value> values_;  // 需要插入的数据
+    RmFileHandle* fh_;           // 表的数据文件句柄
+    std::string tab_name_;       // 表名称
+    Rid rid_;  // 插入的位置，由于系统默认插入时不指定位置，因此当前rid_在插入后才赋值
+    SmManager* sm_manager_;
 
    public:
-    InsertExecutor(SmManager *sm_manager, const std::string &tab_name, std::vector<Value> values, Context *context) {
+    InsertExecutor(SmManager* sm_manager, const std::string& tab_name,
+                   std::vector<Value> values, Context* context) {
         sm_manager_ = sm_manager;
         tab_ = sm_manager_->db_.get_table(tab_name);
         values_ = values;
         tab_name_ = tab_name;
-        if (values.size() != tab_.cols.size()) { // 如果插入的元素个数和表中字段个数不一样，需要报错。
+        if (values.size() != tab_.cols.size()) {
             throw InvalidValueCountError();
         }
         fh_ = sm_manager_->fhs_.at(tab_name).get();
         context_ = context;
+        context_->lock_mgr_->lock_exclusive_on_table(
+            context->txn_, sm_manager_->fhs_[tab_name_]->GetFd());
     };
 
     std::unique_ptr<RmRecord> Next() override {
-        // 实现insert的next接口，插入一条数据并将返回值赋值给rid_。
-        // Make record buffer
-        // 创建一个文件记录rec，大家为记录的大小，可以通过文件头得到信息。
+        int fail_pos = -1;
         RmRecord rec(fh_->get_file_hdr().record_size);
-        // 枚举插入的值values_，全部赋值给rec文件，最后再进行插入。
+        //获取数据
         for (size_t i = 0; i < values_.size(); i++) {
-            auto &col = tab_.cols[i]; // 得到当前字段的元数据。
-            auto &val = values_[i]; // 得到当前的值Value。
-            // 如果col是float类型的，应该是可以插入int类型的，这里做一个处理。
-            // if (col.type == TYPE_FLOAT) {
-            //     if (val.type == TYPE_INT) {
-            //         val.set_float((float)val.int_val);
-            //     }
-            // }
-            // 类型不匹配需要抛出错误。
-            if (col.type != val.type) {
-                throw IncompatibleTypeError(coltype2str(col.type), coltype2str(val.type));
+            auto& col = tab_.cols[i];
+            auto& val = values_[i];
+            if (val.type != col.type) {
+                Value b = {.type = col.type};
+                convert(val, b);
+                if (val.type != col.type) {
+                    throw IncompatibleTypeError(coltype2str(col.type),
+                                                coltype2str(val.type));
+                }
             }
-            // 初始化val的记录数据，将val的数据拷贝到rec对应的数据中（需要加上偏移量），每次拷贝长度就为col.len.
             val.init_raw(col.len);
             memcpy(rec.data + col.offset, val.raw->data, col.len);
         }
-        // Insert into record file
+
+        // 插入记录, 获取rid
+        //实际插入
         rid_ = fh_->insert_record(rec.data, context_);
-        
-        // Insert into index
-        for(size_t i = 0; i < tab_.indexes.size(); ++i) {
+        // 更新索引
+        for (int i = 0; i < (int)tab_.indexes.size(); i++) {
             auto& index = tab_.indexes[i];
-            auto ih = sm_manager_->ihs_.at(sm_manager_->get_ix_manager()->get_index_name(tab_name_, index.cols)).get();
+            auto ix_name = sm_manager_->get_ix_manager()->get_index_name(
+                tab_name_, index.cols);
+            auto ih = sm_manager_->ihs_.at(ix_name).get();
             char* key = new char[index.col_tot_len];
             int offset = 0;
-            for(size_t i = 0; i < index.col_num; ++i) {
-                memcpy(key + offset, rec.data + index.cols[i].offset, index.cols[i].len);
-                offset += index.cols[i].len;
+            for (int j = 0; j < index.col_num; ++j) {
+                memcpy(key + offset, rec.data + index.cols[j].offset,
+                       index.cols[j].len);
+                offset += index.cols[j].len;
             }
-            ih->insert_entry(key, rid_, context_->txn_);
+
+            auto result = ih->insert_entry(key, rid_, context_->txn_);
+            delete[] key;
+            if (result == -1) {
+                //说明插入失败
+                fail_pos = i;
+                break;
+            }
         }
+
+        if (fail_pos != -1) {
+            //说明插入失败, 将之前插入的索引删除
+            for (int i = 0; i < fail_pos; i++) {
+                auto index = tab_.indexes[i];
+                auto ix_name = sm_manager_->get_ix_manager()->get_index_name(
+                    tab_name_, index.cols);
+                auto ih = sm_manager_->ihs_.at(ix_name).get();
+                char* key = new char[index.col_tot_len];
+                int offset = 0;
+                for (int j = 0; j < index.col_num; ++j) {
+                    memcpy(key + offset, rec.data + index.cols[j].offset,
+                           index.cols[j].len);
+                    offset += index.cols[j].len;
+                }
+
+                ih->delete_entry(key, context_->txn_);
+                delete[] key;
+            }
+            //实际删除
+            fh_->delete_record(rid_, context_);
+            throw RMDBError("Insert Error");
+        }
+
+        //更新事务
+        auto* wr = new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
+        context_->txn_->append_write_record(wr);
         return nullptr;
     }
-    Rid &rid() override { return rid_; }
+    Rid& rid() override { return rid_; }
+
+    // ExecutorType getType() const override { return ExecutorType::INSERT; }
 };

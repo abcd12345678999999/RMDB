@@ -52,6 +52,73 @@ class AbstractExecutor {
         }
         return pos;
     }
+
+    Value get_value(ColType p, const char* a) {
+        Value res;
+        switch (p) {
+            case TYPE_INT: {
+                int ia = *(int*)a;
+                res.set_int(ia);
+                break;
+            }
+            case TYPE_FLOAT: {
+                double fa = *(double*)a;
+                res.set_float(fa);
+                break;
+            }
+            case TYPE_STRING:
+                std::string str = a;
+                res.set_str(str);
+                break;
+        }
+        return res;
+    }
+
+    void convert(Value& a, Value& b) {
+        // 数值类型的转化(int, float)
+        // int -> float
+        if (a.type == b.type)
+            return;
+        if (a.type == TYPE_FLOAT) {
+            if (b.type == TYPE_INT) {
+                b.set_float((double)b.int_val);
+                return;
+            }
+        } else if (a.type == TYPE_INT) {
+            if (b.type == TYPE_FLOAT) {
+                a.set_float((double)a.int_val);
+                return;
+            }
+        }
+        throw InternalError("convert::Unexpected value type");
+    }
+
+    inline int val_compare(Value& pa, Value& pb) {
+        convert(pa, pb);
+        switch (pa.type) {
+            case TYPE_FLOAT: {
+                double va = pa.float_val;
+                double vb = pb.float_val;
+                return (va < vb) ? -1 : ((va > vb) ? 1 : 0);
+            }
+            case TYPE_INT: {
+                int va = pa.int_val;
+                int vb = pb.int_val;
+                return (va < vb) ? -1 : ((va > vb) ? 1 : 0);
+            }
+            case TYPE_STRING: {
+                auto same_size_str = pb.str_val;
+                while (same_size_str.size() < pa.str_val.size()) {
+                    same_size_str += char(0);
+                }
+                return (pa.str_val < same_size_str)
+                           ? -1
+                           : ((pa.str_val > same_size_str) ? 1 : 0);
+            }
+        }
+        return 0;
+    }
+
     // 判断一条记录（RmRecord）是否满足某个查询条件（Condition）
     static bool eval_cond(const std::vector<ColMeta>& rec_cols,
                           const Condition& cond, const RmRecord* rec) {
@@ -105,5 +172,24 @@ class AbstractExecutor {
         return std::all_of(conds.begin(), conds.end(), [&](const Condition& cond) {
             return eval_cond(rec_cols, cond, rec);
         });
+    }
+
+    bool check_cond(Value left, Value right, CompOp op) {
+        int cmp = val_compare(left, right);
+        if (op == OP_EQ) {
+            return cmp == 0;
+        } else if (op == OP_NE) {
+            return cmp != 0;
+        } else if (op == OP_LT) {
+            return cmp < 0;
+        } else if (op == OP_GT) {
+            return cmp > 0;
+        } else if (op == OP_LE) {
+            return cmp <= 0;
+        } else if (op == OP_GE) {
+            return cmp >= 0;
+        } else {
+            throw InternalError("check_cond::Unexpected op type");
+        }
     }
 };

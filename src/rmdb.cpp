@@ -28,6 +28,7 @@ See the Mulan PSL v2 for more details. */
 #define MAX_CONN_LIMIT 8
 
 static bool should_exit = false;
+int count_index_scan = 0;
 
 // 构建全局所需的管理器对象
 auto disk_manager = std::make_unique<DiskManager>();
