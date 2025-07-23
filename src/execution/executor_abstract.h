@@ -53,27 +53,6 @@ class AbstractExecutor {
         return pos;
     }
 
-    Value get_value(ColType p, const char* a) {
-        Value res;
-        switch (p) {
-            case TYPE_INT: {
-                int ia = *(int*)a;
-                res.set_int(ia);
-                break;
-            }
-            case TYPE_FLOAT: {
-                double fa = *(double*)a;
-                res.set_float(fa);
-                break;
-            }
-            case TYPE_STRING:
-                std::string str = a;
-                res.set_str(str);
-                break;
-        }
-        return res;
-    }
-
     void convert(Value& a, Value& b) {
         // 数值类型的转化(int, float)
         // int -> float
