@@ -47,7 +47,7 @@ int IxNodeHandle::upper_bound(const char *target) const {
     // Todo:
     // 查找当前节点中第一个大于target的key，并返回key的位置给上层
     // 提示: 可以采用多种查找方式：顺序遍历、二分查找等；使用ix_compare()函数进行比较
-    int left = -1, right = get_size();
+    int left = 0, right = get_size();
 
     while (left + 1 < right) {
         int mid = (right + left) / 2;
@@ -99,7 +99,7 @@ page_id_t IxNodeHandle::internal_lookup(const char* key) {
     // 1. 查找当前非叶子节点中目标key所在孩子节点（子树）的位置
     // 2. 获取该孩子节点（子树）所在页面的编号
     // 3. 返回页面编号
-    int key_idx = std::max(upper_bound(key) - 1, 0);
+    int key_idx = upper_bound(key) - 1;
     return value_at(key_idx);
 }
 
@@ -299,6 +299,9 @@ IxNodeHandle *IxIndexHandle::split(IxNodeHandle *node) {
         next_node->page_hdr->prev_leaf = new_node->get_page_no();
         buffer_pool_manager_->unpin_page(next_node->get_page_id(), true);
         delete next_node;
+    }else {
+        new_node->page_hdr->prev_leaf = IX_NO_PAGE;
+        new_node->page_hdr->next_leaf = IX_NO_PAGE;
     }
 
     int pos = node->page_hdr->num_key / 2;
@@ -385,7 +388,7 @@ page_id_t IxIndexHandle::insert_entry(const char* key, const Rid& value,
     }
     int old_size = leaf_node->get_size();
     int new_size = leaf_node->insert(key, value);
-
+    
     if (old_size == new_size) {
         buffer_pool_manager_->unpin_page(leaf_node->get_page_id(), false);
         return -1;
@@ -428,12 +431,7 @@ bool IxIndexHandle::delete_entry(const char* key, Transaction* transaction) {
         // delete leaf_node;
         return false;
     } else {
-        bool ok = coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
-        if (ok) {
-            buffer_pool_manager_->delete_page(leaf_node->get_page_id());
-        }
-        // delete leaf_node;
-        return true;
+        return coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
     }
     return false;
 }
@@ -786,6 +784,7 @@ void IxIndexHandle::erase_leaf(IxNodeHandle* leaf) {
  */
 void IxIndexHandle::release_node_handle(IxNodeHandle& node) {
     file_hdr_->num_pages_--;
+    buffer_pool_manager_->delete_page((&node)->get_page_id());
 }
 
 /**
