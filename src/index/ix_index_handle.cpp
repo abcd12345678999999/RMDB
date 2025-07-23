@@ -384,10 +384,10 @@ page_id_t IxIndexHandle::insert_entry(const char* key, const Rid& value,
     }
     int old_size = leaf_node->get_size();
     int new_size = leaf_node->insert(key, value);
-    maintain_parent(leaf_node);
+
     if (old_size == new_size) {
         buffer_pool_manager_->unpin_page(leaf_node->get_page_id(), false);
-        throw InternalError("Non-unique index!");
+        return -1;
     } else if (leaf_node->get_size() >= leaf_node->get_max_size()) {
         auto new_node = split(leaf_node);
         if (leaf_node->get_page_no() == file_hdr_->last_leaf_) {

@@ -76,7 +76,7 @@ class UpdateExecutor : public AbstractExecutor {
             auto result = ih->insert_entry(key, rid_, context_->txn_);
             delete[] key;
             if (result == -1) {
-                break;
+                return false;
             }
         }
         return true;
@@ -91,6 +91,7 @@ class UpdateExecutor : public AbstractExecutor {
         }
         // 枚举rids_中每一条rid，并且更新对应位置的数据。
         for (auto rid : rids_) {
+            auto old_rec = fh_->get_record(rid, context_);
             auto rec = fh_->get_record(rid, context_);
             delete_index(rec.get(), rid);
             for (const auto& i : set_clauses_) {
@@ -105,7 +106,11 @@ class UpdateExecutor : public AbstractExecutor {
                 //更新记录数据
                 memcpy(rec->data + col.offset, value.raw->data, col.len);
             }
-            insert_index(rec.get(), rid);
+            if (!insert_index(rec.get(), rid)) {
+                fh_->update_record(rid, old_rec->data, context_);
+                insert_index(old_rec.get(), rid);
+                throw InternalError("Index Error");
+            };
             // 通过文件句柄调用update_record进行更新记录
             fh_->update_record(rid, rec->data, context_);
         }
