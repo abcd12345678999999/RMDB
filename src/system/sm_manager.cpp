@@ -293,7 +293,6 @@ void SmManager::create_index(const std::string& tab_name,
         return;
     }
     flush_meta();
-    ix_manager_->close_index(ih);
 }
 
 /**
