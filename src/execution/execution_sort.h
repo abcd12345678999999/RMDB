@@ -36,7 +36,6 @@ class SortExecutor : public AbstractExecutor {
             cols_.push_back(*prev_->get_col(prev_->cols(), sel_col));
         }
         is_desc_ = std::move(is_desc);
-        is_desc_ = is_desc;
         tuple_num = 0;
         used_tuple.clear();
         current_tuple = nullptr;
@@ -50,7 +49,6 @@ class SortExecutor : public AbstractExecutor {
             sorted_tuples.push_back(std::move(tuple));
             prev_->nextTuple();
         }
-
         // 按照给定的列和顺序进行排序
         std::sort(sorted_tuples.begin(), sorted_tuples.end(),
                   [this](const std::unique_ptr<RmRecord> &a, const std::unique_ptr<RmRecord> &b) {
