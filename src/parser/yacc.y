@@ -21,7 +21,7 @@ using namespace ast;
 %define parse.error verbose
 
 // keywords
-%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER GROUP BY HAVING SUM COUNT MAX MIN AVG AS
+%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER GROUP BY HAVING SUM COUNT MAX MIN AVG AS LIMIT
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY GROUP_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ IN T_EOF
@@ -56,6 +56,7 @@ WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_CO
 %type <sv_groupbys> group_clauses opt_group_clause
 %type <sv_having_conds> having_conds opt_having_conds
 %type <sv_setKnobType> set_knob_type
+%type <sv_limit> opt_limit
 
 %%
 start:
@@ -169,6 +170,10 @@ dml:
     |   SELECT selector FROM tableList optWhereClause opt_group_clause opt_having_conds opt_order_clause
     {
         $$ = std::make_shared<SelectStmt>($2, $4, $5, $6, $7, $8);
+    }
+    |   SELECT selector FROM tableList optWhereClause opt_order_clause opt_limit
+    {
+        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6, $7);
     }
     ;
 
@@ -524,6 +529,17 @@ opt_asc_desc:
     |       { $$ = OrderBy_DEFAULT; }
     ;
 
+opt_limit:
+    LIMIT VALUE_INT
+    {
+        $$ = $2;
+    }
+    |
+    {
+        $$ = -1;
+    }
+    ;
+
 opt_group_clause:
     GROUP BY group_clauses
     {
@@ -567,6 +583,7 @@ having_conds:
 set_knob_type:
     ENABLE_NESTLOOP { $$ = EnableNestLoop; }
     |   ENABLE_SORTMERGE { $$ = EnableSortMerge; }
+    
     ;
 
 tbName: IDENTIFIER;

@@ -147,19 +147,23 @@ class GroupPlan : public Plan {
     std::vector<Condition> having_conds_;
 };
 
-class SortPlan : public Plan {
-   public:
-    SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan,
-             std::vector<TabCol> sel_col, std::vector<bool> is_desc) {
-        Plan::tag = tag;
-        subplan_ = std::move(subplan);
-        sel_col_ = std::move(sel_col);
-        is_desc_ = std::move(is_desc);
-    }
-    ~SortPlan() {}
-    std::shared_ptr<Plan> subplan_;
-    std::vector<TabCol> sel_col_;
-    std::vector<bool> is_desc_;
+class SortPlan : public Plan
+{
+    public:
+        SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols, 
+                    std::vector<bool> is_desc, int limit)
+        {
+            Plan::tag = tag;
+            subplan_ = std::move(subplan);
+            sel_col_ = sel_cols;
+            is_desc_ = is_desc;
+            limit_ = limit;
+        }
+        ~SortPlan(){}
+        std::shared_ptr<Plan> subplan_;
+        std::vector<TabCol> sel_col_;
+        std::vector<bool> is_desc_;
+        int limit_;
 };
 
 // dml语句，包括insert; delete; update; select语句　

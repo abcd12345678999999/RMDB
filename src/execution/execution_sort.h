@@ -26,17 +26,18 @@ class SortExecutor : public AbstractExecutor {
     std::unique_ptr<RmRecord> current_tuple;
     std::vector<std::unique_ptr<RmRecord>> sorted_tuples;
     size_t current_index;
-
+    int limit_;
    public:
     SortExecutor(std::unique_ptr<AbstractExecutor> prev,
                  const std::vector<TabCol>& sel_cols,
-                 std::vector<bool> is_desc) {
+                 std::vector<bool> is_desc, int limit) {
         prev_ = std::move(prev);
         for (const auto& sel_col : sel_cols) {
             cols_.push_back(*prev_->get_col(prev_->cols(), sel_col));
         }
         is_desc_ = std::move(is_desc);
         tuple_num = 0;
+        limit_ = limit;
         used_tuple.clear();
         current_tuple = nullptr;
     }
@@ -106,7 +107,7 @@ class SortExecutor : public AbstractExecutor {
     }
 
     bool is_end() const override {
-        return (current_index >= tuple_num);
+        return (current_index >= tuple_num) || (current_index >= limit_);
     }
 
     ExecutorType getType() const override { return ExecutorType::SORT; }

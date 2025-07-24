@@ -87,6 +87,7 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."|"+"|"-"
 "BY" {  return BY;  }
 "HAVING" { return HAVING; }
 "ASC" { return ASC; }
+"LIMIT" { return LIMIT; }
 "SUM" { return SUM; }
 "MAX" { return MAX; }
 "MIN" { return MIN; }

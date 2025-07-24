@@ -264,7 +264,7 @@ struct SelectStmt : public TreeNode {
     std::vector<std::string> tabs;
     std::vector<std::shared_ptr<BinaryExpr>> conds;
     std::vector<std::shared_ptr<JoinExpr>> jointree;
-
+    int limit;
     bool has_sort;
     std::vector<std::shared_ptr<GroupBy>> group;
     std::vector<std::shared_ptr<BinaryExpr>> having_conds;
@@ -297,6 +297,15 @@ struct SelectStmt : public TreeNode {
           order(std::move(order_)) {
         has_sort = !order.empty();
     }
+
+    SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
+               std::vector<std::string> tabs_,
+               std::vector<std::shared_ptr<BinaryExpr>> conds_,
+               std::vector<std::shared_ptr<OrderBy>> order_, int limit_) :
+            limit(std::move(limit_)), cols(std::move(cols_)), tabs(std::move(tabs_)), conds(std::move(conds_)), 
+            order(std::move(order_)) {
+                has_sort = (!order.empty());
+            }
 };
 
 // set enable_nestloop
@@ -349,6 +358,7 @@ struct SemValue {
     std::vector<std::shared_ptr<BinaryExpr>> sv_having_conds;
 
     SetKnobType sv_setKnobType;
+    int sv_limit;
 };
 
 extern std::shared_ptr<ast::TreeNode> parse_tree;
