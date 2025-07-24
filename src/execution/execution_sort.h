@@ -56,8 +56,11 @@ class SortExecutor : public AbstractExecutor {
                   [this](const std::unique_ptr<RmRecord> &a, const std::unique_ptr<RmRecord> &b) {
                       // 假设 sort_col_ 只是一个列的偏移量
                       // 如果需要支持多列排序，sort_col_ 应该是一个向量，需要对每列进行比较
-                      int cmp = compare(a.get(), b.get(), cols_[0]);
-                      return is_desc_[0] ? (cmp > 0) : (cmp < 0);
+                      for (int i = 0; i < is_desc_.size(); i++) {
+                        int cmp = compare(a.get(), b.get(), cols_[i]);
+                        if (cmp != 0) return is_desc_[i] ? (cmp > 0) : (cmp < 0);;
+                      }
+                      return true;
                   });
 
         current_index = 0;
