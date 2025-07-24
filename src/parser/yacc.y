@@ -21,7 +21,7 @@ using namespace ast;
 %define parse.error verbose
 
 // keywords
-%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER GROUP BY HAVING SUM COUNT MAX MIN AS
+%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER GROUP BY HAVING SUM COUNT MAX MIN AVG AS
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY GROUP_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ IN T_EOF
@@ -212,7 +212,7 @@ type:
     }
     |   FLOAT
     {
-        $$ = std::make_shared<TypeLen>(SV_TYPE_FLOAT, sizeof(double));
+        $$ = std::make_shared<TypeLen>(SV_TYPE_FLOAT, sizeof(float));
     }
     ;
 
@@ -337,6 +337,14 @@ col:
     {
         $$ = std::make_shared<Col>($3, $5, "count_" + $5, "COUNT");
     }
+    |   AVG '(' tbName '.' colName ')' AS colName
+    {
+        $$ = std::make_shared<Col>($3, $5, $8, "AVG");
+    }
+    |   AVG '(' tbName '.' colName ')'
+    {
+        $$ = std::make_shared<Col>($3, $5, "avg_" + $5, "AVG");
+    }
     |   SUM '(' colName ')' AS colName
     {
         $$ = std::make_shared<Col>("", $3, $6, "SUM");
@@ -368,6 +376,14 @@ col:
     |   COUNT '(' colName ')'
     {
         $$ = std::make_shared<Col>("", $3, "count" + $3, "COUNT");
+    }
+    |   AVG '(' colName ')' AS colName
+    {
+        $$ = std::make_shared<Col>("", $3, $6, "AVG");
+    }
+    |   AVG '(' colName ')'
+    {
+        $$ = std::make_shared<Col>("", $3, "avg_" + $3, "AVG");
     }
     ;
 

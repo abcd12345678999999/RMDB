@@ -91,6 +91,7 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."|"+"|"-"
 "MAX" { return MAX; }
 "MIN" { return MIN; }
 "COUNT" { return COUNT; }
+"AVG" { return AVG; }
 "AS" { return AS; }
 "IN" { return IN; }
 "ENABLE_NESTLOOP" { return ENABLE_NESTLOOP; }

@@ -44,7 +44,7 @@ struct Value {
     ColType type;  // type of value
     union {
         int int_val;       // int value
-        double float_val;  // float value
+        float float_val;  // float value
     };
     std::string str_val;  // string value
 
@@ -55,7 +55,7 @@ struct Value {
         int_val = int_val_;
     }
 
-    void set_float(double float_val_) {
+    void set_float(float float_val_) {
         type = TYPE_FLOAT;
         float_val = float_val_;
     }
@@ -72,8 +72,8 @@ struct Value {
             assert(len == sizeof(int));
             *(int*)(raw->data) = int_val;
         } else if (type == TYPE_FLOAT) {
-            assert(len == sizeof(double));
-            *(double*)(raw->data) = float_val;
+            assert(len == sizeof(float));
+            *(float*)(raw->data) = float_val;
         } else if (type == TYPE_STRING) {
             if (len < (int)str_val.size()) {
                 throw StringOverflowError();
@@ -89,8 +89,8 @@ struct Value {
             raw = std::make_shared<RmRecord>(sizeof(int));
             *(int*)(raw->data) = int_val;
         } else if (type == TYPE_FLOAT) {
-            raw = std::make_shared<RmRecord>(sizeof(double));
-            *(double*)(raw->data) = float_val;
+            raw = std::make_shared<RmRecord>(sizeof(float));
+            *(float*)(raw->data) = float_val;
         } else if (type == TYPE_STRING) {
             raw = std::make_shared<RmRecord>(str_val.size());
             memcpy(raw->data, str_val.c_str(), str_val.size());

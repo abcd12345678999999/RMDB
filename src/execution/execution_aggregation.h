@@ -45,11 +45,17 @@ class AggregateExecutor : public AbstractExecutor {
         if (agg_types[0] == AggregateType::COUNT) {
             output_cols_.front().type = TYPE_INT;
             output_cols_.front().len = sizeof(int);
+        }else if (agg_types[0] == AggregateType::AVG) {
+            output_cols_.front().type = TYPE_FLOAT;
+            output_cols_.front().len = sizeof(float);
         }
         for (size_t i = 1; i < output_cols_.size(); ++i) {
             if (agg_types[i] == AggregateType::COUNT) {
                 output_cols_[i].type = TYPE_INT;
                 output_cols_[i].len = sizeof(int);
+            } else if (agg_types[i] == AggregateType::AVG) {
+                output_cols_.front().type = TYPE_FLOAT;
+                output_cols_.front().len = sizeof(float);
             }
             output_cols_[i].offset =
                 output_cols_[i - 1].offset + output_cols_[i - 1].len;

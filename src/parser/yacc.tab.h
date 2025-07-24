@@ -35,8 +35,8 @@
    especially those whose name start with YY_ or yy_.  They are
    private implementation details that can be changed or removed.  */
 
-#ifndef YY_YY_HOME_FLEURS_GITHUB_RMDB_SRC_PARSER_YACC_TAB_H_INCLUDED
-# define YY_YY_HOME_FLEURS_GITHUB_RMDB_SRC_PARSER_YACC_TAB_H_INCLUDED
+#ifndef YY_YY_HOME_TBL_DB123_SRC_PARSER_YACC_TAB_H_INCLUDED
+# define YY_YY_HOME_TBL_DB123_SRC_PARSER_YACC_TAB_H_INCLUDED
 /* Debug traces.  */
 #ifndef YYDEBUG
 # define YYDEBUG 0
@@ -74,37 +74,38 @@ extern int yydebug;
     COUNT = 275,                   /* COUNT  */
     MAX = 276,                     /* MAX  */
     MIN = 277,                     /* MIN  */
-    AS = 278,                      /* AS  */
-    WHERE = 279,                   /* WHERE  */
-    UPDATE = 280,                  /* UPDATE  */
-    SET = 281,                     /* SET  */
-    SELECT = 282,                  /* SELECT  */
-    INT = 283,                     /* INT  */
-    CHAR = 284,                    /* CHAR  */
-    FLOAT = 285,                   /* FLOAT  */
-    INDEX = 286,                   /* INDEX  */
-    AND = 287,                     /* AND  */
-    JOIN = 288,                    /* JOIN  */
-    EXIT = 289,                    /* EXIT  */
-    HELP = 290,                    /* HELP  */
-    TXN_BEGIN = 291,               /* TXN_BEGIN  */
-    TXN_COMMIT = 292,              /* TXN_COMMIT  */
-    TXN_ABORT = 293,               /* TXN_ABORT  */
-    TXN_ROLLBACK = 294,            /* TXN_ROLLBACK  */
-    ORDER_BY = 295,                /* ORDER_BY  */
-    GROUP_BY = 296,                /* GROUP_BY  */
-    ENABLE_NESTLOOP = 297,         /* ENABLE_NESTLOOP  */
-    ENABLE_SORTMERGE = 298,        /* ENABLE_SORTMERGE  */
-    LEQ = 299,                     /* LEQ  */
-    NEQ = 300,                     /* NEQ  */
-    GEQ = 301,                     /* GEQ  */
-    IN = 302,                      /* IN  */
-    T_EOF = 303,                   /* T_EOF  */
-    IDENTIFIER = 304,              /* IDENTIFIER  */
-    VALUE_STRING = 305,            /* VALUE_STRING  */
-    VALUE_INT = 306,               /* VALUE_INT  */
-    VALUE_FLOAT = 307,             /* VALUE_FLOAT  */
-    VALUE_BOOL = 308               /* VALUE_BOOL  */
+    AVG = 278,                     /* AVG  */
+    AS = 279,                      /* AS  */
+    WHERE = 280,                   /* WHERE  */
+    UPDATE = 281,                  /* UPDATE  */
+    SET = 282,                     /* SET  */
+    SELECT = 283,                  /* SELECT  */
+    INT = 284,                     /* INT  */
+    CHAR = 285,                    /* CHAR  */
+    FLOAT = 286,                   /* FLOAT  */
+    INDEX = 287,                   /* INDEX  */
+    AND = 288,                     /* AND  */
+    JOIN = 289,                    /* JOIN  */
+    EXIT = 290,                    /* EXIT  */
+    HELP = 291,                    /* HELP  */
+    TXN_BEGIN = 292,               /* TXN_BEGIN  */
+    TXN_COMMIT = 293,              /* TXN_COMMIT  */
+    TXN_ABORT = 294,               /* TXN_ABORT  */
+    TXN_ROLLBACK = 295,            /* TXN_ROLLBACK  */
+    ORDER_BY = 296,                /* ORDER_BY  */
+    GROUP_BY = 297,                /* GROUP_BY  */
+    ENABLE_NESTLOOP = 298,         /* ENABLE_NESTLOOP  */
+    ENABLE_SORTMERGE = 299,        /* ENABLE_SORTMERGE  */
+    LEQ = 300,                     /* LEQ  */
+    NEQ = 301,                     /* NEQ  */
+    GEQ = 302,                     /* GEQ  */
+    IN = 303,                      /* IN  */
+    T_EOF = 304,                   /* T_EOF  */
+    IDENTIFIER = 305,              /* IDENTIFIER  */
+    VALUE_STRING = 306,            /* VALUE_STRING  */
+    VALUE_INT = 307,               /* VALUE_INT  */
+    VALUE_FLOAT = 308,             /* VALUE_FLOAT  */
+    VALUE_BOOL = 309               /* VALUE_BOOL  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -131,4 +132,4 @@ struct YYLTYPE
 int yyparse (void);
 
 
-#endif /* !YY_YY_HOME_FLEURS_GITHUB_RMDB_SRC_PARSER_YACC_TAB_H_INCLUDED  */
+#endif /* !YY_YY_HOME_TBL_DB123_SRC_PARSER_YACC_TAB_H_INCLUDED  */

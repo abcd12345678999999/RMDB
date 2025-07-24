@@ -58,7 +58,8 @@ enum class AggregateType {
     COUNT,
     SUM,
     MAX,
-    MIN
+    MIN,
+    AVG
 };
 
 inline std::string aggregate2str(AggregateType type) {
@@ -67,7 +68,8 @@ inline std::string aggregate2str(AggregateType type) {
             {AggregateType::COUNT, "COUNT"},
             {AggregateType::SUM,   "SUM"},
             {AggregateType::MAX,   "MAX"},
-            {AggregateType::MIN,   "MIN"}
+            {AggregateType::MIN,   "MIN"},
+            {AggregateType::AVG,   "AVG"}
     };
     return m.at(type);
 }
@@ -80,7 +82,8 @@ inline AggregateType str2aggregate(std::string str) {
             {"COUNT", AggregateType::COUNT},
             {"SUM", AggregateType::SUM},
             {"MAX", AggregateType::MAX},
-            {"MIN", AggregateType::MIN}
+            {"MIN", AggregateType::MIN},
+            {"AVG", AggregateType::AVG}
     };
     return m.at(str);
 }
