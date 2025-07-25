@@ -167,8 +167,9 @@ class IxManager {
     }
 
     void close_index(const IxIndexHandle *ih) {
-        char* data = new char[ih->file_hdr_->tot_len_];
-        ih->file_hdr_->serialize(data);
+        char* data = new char[ih->file_hdr_->tot_len_];//动态分配了一块大小为 tot_len_ 的字符数组（即索引文件头的总长度）
+        ih->file_hdr_->serialize(data);//将索引文件头信息转换为字节流存储在 data 中，以便后续写入磁盘。
+        //将文件头数据写回对应的索引文件中
         disk_manager_->write_page(ih->fd_, IX_FILE_HDR_PAGE, data, ih->file_hdr_->tot_len_);
         // 缓冲区的所有页刷到磁盘，注意这句话必须写在close_file前面
         buffer_pool_manager_->flush_all_pages(ih->fd_);

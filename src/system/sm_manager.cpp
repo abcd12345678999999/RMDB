@@ -256,8 +256,8 @@ void SmManager::create_index(const std::string& tab_name,
         cols.push_back(col);
         tot_len += col.len;
     }
-    ix_manager_->create_index(tab_name, cols);
-    auto ix_name = ix_manager_->get_index_name(tab_name, cols);
+    ix_manager_->create_index(tab_name, cols);//通过索引管理器创建实际的索引文件（如B+树文件）
+    auto ix_name = ix_manager_->get_index_name(tab_name, cols);//获取索引名
     IndexMeta im = {tab_name, tot_len, (int)col_names.size(), cols};
     tab.indexes.push_back(im);
     ihs_.emplace(ix_name, ix_manager_->open_index(tab_name, cols));
@@ -316,7 +316,7 @@ void SmManager::drop_index(const std::string& tab_name,
     TabMeta& tab = db_.tabs_[tab_name];
     for (auto col_name : col_names) {
         auto col = tab.get_col(col_name);
-        if (tab.is_col_to_index(col->name)) {
+        if (tab.is_col_to_index(col->name)) {//存在索引，将列的索引标记取消
             col->index = false;
         }
     }
