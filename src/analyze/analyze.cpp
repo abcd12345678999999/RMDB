@@ -112,14 +112,17 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
 
 TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
                              TabCol target) {
+    // 如果存在模糊匹配，我们这里我们就根据左表查询，暂时不考虑其他的因素。
+    // 比如select id from t1, t2. 我们就会按照左表进行返回查询，具体原因后面存在一个半连接的题目。
     if (target.tab_name.empty()) {
         // Table name not specified, infer table name from column name
         std::string tab_name;
+        
         for (auto& col : all_cols) {
             if (col.name == target.col_name) {
-                if (!tab_name.empty()) {
-                    throw AmbiguousColumnError(target.col_name);
-                }
+                // if (!tab_name.empty()) {
+                //     throw AmbiguousColumnError(target.col_name);
+                // }
                 tab_name = col.tab_name;
                 break;
             }
