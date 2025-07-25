@@ -15,24 +15,27 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "system/sm.h"
 
-class SemiJoinExecutor : public AbstractExecutor {
+class NestedLoopJoinExecutor : public AbstractExecutor {
    private:
     std::unique_ptr<AbstractExecutor> left_;  // 左儿子节点（需要join的表）
     std::unique_ptr<AbstractExecutor> right_;  // 右儿子节点（需要join的表）
     size_t len_;                 // join后获得的每条记录的长度
+    size_t len__;
     std::vector<ColMeta> cols_;  // join后获得的记录的字段
-
+    std::vector<ColMeta> cols__;  // join后获得的记录的字段
     std::vector<Condition> fed_conds_;  // join条件
     bool is_end_;
 
    public:
-    SemiJoinExecutor(std::unique_ptr<AbstractExecutor> left,
+    NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left,
                            std::unique_ptr<AbstractExecutor> right,
                            std::vector<Condition> conds) {
         left_ = std::move(left);
         right_ = std::move(right);
-        len_ = left_->tupleLen();
+        len_ = left_->tupleLen() + right_->tupleLen();
+        len__ = left_->tupleLen();
         cols_ = left_->cols();
+        cols__ = left_->cols();
         auto right_cols = right_->cols();
         for (auto& col : right_cols) {
             col.offset += left_->tupleLen();
@@ -41,9 +44,10 @@ class SemiJoinExecutor : public AbstractExecutor {
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
         is_end_ = false;
         fed_conds_ = std::move(conds);
+        std::cout << cols__.size() << "\t" << cols_.size() << std::endl;
     }
 
-    const std::vector<ColMeta>& cols() const override { return cols_; }
+    const std::vector<ColMeta>& cols() const override { return cols__; }
 
     void beginTuple() override {
         left_->beginTuple();
@@ -64,10 +68,11 @@ class SemiJoinExecutor : public AbstractExecutor {
     }
 
     std::unique_ptr<RmRecord> Next() override {
-        auto record = std::make_unique<RmRecord>(len_);
+        auto record = std::make_unique<RmRecord>(len__);
         auto left_record = left_->Next();
-        auto right_record = right_->Next();
+        // auto right_record = right_->Next();
         memcpy(record->data, left_record->data, left_->tupleLen());
+        // memcpy(record->data, right_record->data, right_->tupleLen());
         return record;
     }
 
