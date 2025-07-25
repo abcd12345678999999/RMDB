@@ -7,10 +7,12 @@ THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
+#include <algorithm>
 
 #include "ix_index_handle.h"
 
 #include "ix_scan.h"
+
 
 /**
  * @brief 在当前node中查找第一个>=target的key_idx
@@ -18,22 +20,21 @@ See the Mulan PSL v2 for more details. */
  * @return key_idx，范围为[0,num_key)，如果返回的key_idx=num_key，则表示target大于最后一个key
  * @note 返回key index（同时也是rid index），作为slot no
  */
-int IxNodeHandle::lower_bound(const char* target) const {
+int IxNodeHandle::lower_bound(const char *target) const {
     // Todo:
     // 查找当前节点中第一个大于等于target的key，并返回key的位置给上层
     // 提示: 可以采用多种查找方式，如顺序遍历、二分查找等；使用ix_compare()函数进行比较
-    int key_idx = 0, num_key = get_size() - 1;
-    while (key_idx <= num_key) {  // 二分查找
-        int now_idx = (key_idx + num_key) >> 1;
-        if (ix_compare(target, get_key(now_idx), file_hdr->col_types_,
-                       file_hdr->col_lens_) <=
-            0) {  // 如果target小于等于now_idx
-            num_key = now_idx - 1;
-        } else {
-            key_idx = now_idx + 1;
+    int left = -1, right = get_size();
+
+    while (left + 1 < right) {
+        int mid = (right + left) / 2;
+        if (ix_compare(get_key(mid), target, file_hdr->col_types_, file_hdr->col_lens_) >= 0) {
+            right = mid;
+        }else {
+            left = mid;
         }
     }
-    return key_idx;
+    return right;
 }
 
 /**
@@ -42,21 +43,21 @@ int IxNodeHandle::lower_bound(const char* target) const {
  * @return key_idx，范围为[1,num_key)，如果返回的key_idx=num_key，则表示target大于等于最后一个key
  * @note 注意此处的范围从1开始
  */
-int IxNodeHandle::upper_bound(const char* target) const {
+int IxNodeHandle::upper_bound(const char *target) const {
     // Todo:
     // 查找当前节点中第一个大于target的key，并返回key的位置给上层
     // 提示: 可以采用多种查找方式：顺序遍历、二分查找等；使用ix_compare()函数进行比较
-    int key_idx = 0, num_key = get_size() - 1;
-    while (key_idx <= num_key) {  // 二分查找
-        int now_idx = (key_idx + num_key) >> 1;
-        if (ix_compare(target, get_key(now_idx), file_hdr->col_types_,
-                       file_hdr->col_lens_) < 0) {  // 如果target小于now_idx
-            num_key = now_idx - 1;
-        } else {
-            key_idx = now_idx + 1;
+    int left = 0, right = get_size();
+
+    while (left + 1 < right) {
+        int mid = (right + left) / 2;
+        if (ix_compare(get_key(mid), target, file_hdr->col_types_, file_hdr->col_lens_) > 0) {
+            right = mid;
+        }else {
+            left = mid;
         }
     }
-    return key_idx;
+    return right;
 }
 
 /**
@@ -77,6 +78,7 @@ bool IxNodeHandle::leaf_lookup(const char* key, Rid** value) {
         throw std::runtime_error(
             "Error: leaf_lookup() is called on a non-leaf node");
     }
+
     int key_idx = lower_bound(key);
     if (key_idx == get_size() ||
         ix_compare(key, get_key(key_idx), file_hdr->col_types_,
@@ -97,7 +99,7 @@ page_id_t IxNodeHandle::internal_lookup(const char* key) {
     // 1. 查找当前非叶子节点中目标key所在孩子节点（子树）的位置
     // 2. 获取该孩子节点（子树）所在页面的编号
     // 3. 返回页面编号
-    int key_idx = std::max(upper_bound(key) - 1, 0);
+    int key_idx = upper_bound(key) - 1;
     return value_at(key_idx);
 }
 
@@ -115,27 +117,25 @@ page_id_t IxNodeHandle::internal_lookup(const char* key) {
  *       [0,pos)     [pos,pos+n)   [pos+n,num_key+n)
  *                      key           key_slot
  */
-void IxNodeHandle::insert_pairs(int pos, const char* key, const Rid* rid,
-                                int n) {
+void IxNodeHandle::insert_pairs(int pos, const char *key, const Rid *rid, int n) {
     // Todo:
     // 1. 判断pos的合法性
     // 2. 通过key获取n个连续键值对的key值，并把n个key值插入到pos位置
     // 3. 通过rid获取n个连续键值对的rid值，并把n个rid值插入到pos位置
     // 4. 更新当前节点的键数量
+
     if (pos < 0 || pos > get_size()) {
-        throw std::runtime_error("Error: insert_pairs() pos is out of range #" +
-                                 std::to_string(pos) + " " +
-                                 std::to_string(get_size()));
+        throw std::runtime_error("pos is not valid");
     }
-    auto pos_key = get_key(pos);
-    memmove(pos_key + n * file_hdr->col_tot_len_, pos_key,
-            (get_size() - pos) * file_hdr->col_tot_len_);
-    memcpy(pos_key, key, n * file_hdr->col_tot_len_);
-    auto pos_rid = (char*)get_rid(pos);
-    memmove(pos_rid + n * sizeof(Rid), pos_rid,
-            (get_size() - pos) * sizeof(Rid));
-    memcpy(pos_rid, rid, n * sizeof(Rid));
-    set_size(get_size() + n);
+    
+    auto key_pos = get_key(pos);
+    memmove(key_pos + n * file_hdr->col_tot_len_, key_pos, (get_size() - pos) * file_hdr->col_tot_len_);
+    memcpy(key_pos, key, n * file_hdr->col_tot_len_);
+    auto rid_pos = (char *)get_rid(pos);
+    memmove(rid_pos + n * sizeof(Rid), rid_pos, (get_size() - pos) * sizeof(Rid));
+    memcpy(rid_pos, rid, n * sizeof(Rid));
+    set_size(get_size() + n); 
+    return ;
 }
 
 /**
@@ -145,15 +145,15 @@ void IxNodeHandle::insert_pairs(int pos, const char* key, const Rid* rid,
  * @param (key, value) 要插入的键值对
  * @return int 键值对数量
  */
-int IxNodeHandle::insert(const char* key, const Rid& value) {
+int IxNodeHandle::insert(const char *key, const Rid &value) {
     // Todo:
     // 1. 查找要插入的键值对应该插入到当前节点的哪个位置
     // 2. 如果key重复则不插入
     // 3. 如果key不重复则插入键值对
     // 4. 返回完成插入操作之后的键值对数量
+
     int pos = lower_bound(key);
-    if (pos < get_size() && ix_compare(key, get_key(pos), file_hdr->col_types_,
-                                       file_hdr->col_lens_) == 0) {  // key重复
+    if (pos < get_size() && ix_compare (get_key(pos), key, file_hdr->col_types_, file_hdr->col_lens_) == 0) {
         return get_size();
     }
     insert_pairs(pos, key, &value, 1);
@@ -164,9 +164,8 @@ int IxNodeHandle::insert(const char* key, const Rid& value) {
  * @brief 用于在结点中的指定位置删除单个键值对
  *
  * @param pos 要删除键值对的位置
- * @note [0,pos)           [pos,num_key)
  */
-void IxNodeHandle::erase_pairs(int pos, int n) {
+void IxNodeHandle::erase_pair(int pos) {
     // Todo:
     // 1. 删除该位置的key
     // 2. 删除该位置的rid
@@ -174,13 +173,13 @@ void IxNodeHandle::erase_pairs(int pos, int n) {
     if (pos < 0 || pos >= get_size()) {
         throw std::runtime_error("Error: erase_pair() pos is out of range");
     }
-    auto pos_key = get_key(pos);
-    memmove(pos_key, pos_key + file_hdr->col_tot_len_,
-            (get_size() - pos - n) * file_hdr->col_tot_len_);
-    auto pos_rid = get_rid(pos);
-    memmove(pos_rid, pos_rid + n * sizeof(Rid),
-            (get_size() - pos - n) * sizeof(Rid));
-    set_size(get_size() - n);
+    auto key_pos = get_key(pos);
+    memmove(key_pos, key_pos + file_hdr->col_tot_len_, (get_size() - pos - 1) * file_hdr->col_tot_len_);
+
+    auto rid_pos = (char*)get_rid(pos);
+    memmove(rid_pos, rid_pos + sizeof(Rid), (get_size() - pos - 1) * sizeof(Rid));
+    set_size(get_size() - 1);
+    return ; 
 }
 
 /**
@@ -189,33 +188,30 @@ void IxNodeHandle::erase_pairs(int pos, int n) {
  * @param key 要删除的键值对key值
  * @return 完成删除操作后的键值对数量
  */
-int IxNodeHandle::remove(const char* key) {
+int IxNodeHandle::remove(const char *key) {
     // Todo:
     // 1. 查找要删除键值对的位置
     // 2. 如果要删除的键值对存在，删除键值对
     // 3. 返回完成删除操作后的键值对数量
+
     int pos = lower_bound(key);
-    if (pos != get_size() && ix_compare(key, get_key(pos), file_hdr->col_types_,
-                                        file_hdr->col_lens_) == 0) {
-        erase_pair(pos);
+    if (pos == get_size() || ix_compare(get_key(pos), key, file_hdr->col_types_, file_hdr->col_lens_) != 0) {
+        return get_size();
     }
+    erase_pair(pos);
     return get_size();
 }
 
-IxIndexHandle::IxIndexHandle(DiskManager* disk_manager,
-                             BufferPoolManager* buffer_pool_manager, int fd)
-    : disk_manager_(disk_manager),
-      buffer_pool_manager_(buffer_pool_manager),
-      fd_(fd) {
+IxIndexHandle::IxIndexHandle(DiskManager *disk_manager, BufferPoolManager *buffer_pool_manager, int fd)
+    : disk_manager_(disk_manager), buffer_pool_manager_(buffer_pool_manager), fd_(fd) {
     // init file_hdr_
-    disk_manager_->read_page(fd, IX_FILE_HDR_PAGE, (char*)&file_hdr_,
-                             sizeof(file_hdr_));
+    disk_manager_->read_page(fd, IX_FILE_HDR_PAGE, (char *)&file_hdr_, sizeof(file_hdr_));
     char* buf = new char[PAGE_SIZE];
     memset(buf, 0, PAGE_SIZE);
     disk_manager_->read_page(fd, IX_FILE_HDR_PAGE, buf, PAGE_SIZE);
     file_hdr_ = new IxFileHdr();
     file_hdr_->deserialize(buf);
-
+    
     // disk_manager管理的fd对应的文件中，设置从file_hdr_->num_pages开始分配page_no
     int now_page_no = disk_manager_->get_fd2pageno(fd);
     disk_manager_->set_fd2pageno(fd, now_page_no + 1);
@@ -230,23 +226,23 @@ IxIndexHandle::IxIndexHandle(DiskManager* disk_manager,
  * @note need to Unlatch and unpin the leaf node outside!
  * 注意：用了FindLeafPage之后一定要unlatch叶结点，否则下次latch该结点会堵塞！
  */
-std::pair<IxNodeHandle*, bool> IxIndexHandle::find_leaf_page(
-    const char* key, Operation operation, Transaction* transaction,
-    bool find_first) {
+std::pair<IxNodeHandle *, bool> IxIndexHandle::find_leaf_page(const char *key, Operation operation,
+                                                            Transaction *transaction, bool find_first) {
     // Todo:
     // 1. 获取根节点
     // 2. 从根节点开始不断向下查找目标key
     // 3. 找到包含该key值的叶子结点停止查找，并返回叶子节点
+    
     auto root_node = fetch_node(file_hdr_->root_page_);
-    auto cur_node = root_node;
-    while (!cur_node->is_leaf_page()) {
-        page_id_t next_page_no = cur_node->internal_lookup(key);
-        buffer_pool_manager_->unpin_page(cur_node->get_page_id(), false);
-        // delete cur_node;
-        auto next_node = fetch_node(next_page_no);
-        cur_node = next_node;
+    auto cur_root = root_node;
+    while (!cur_root->is_leaf_page()) {
+        auto child_page = cur_root->internal_lookup(key);
+        buffer_pool_manager_->unpin_page(cur_root->get_page_id(),false);
+        
+        auto child = fetch_node(child_page);
+        cur_root = child;
     }
-    return std::make_pair(cur_node, find_first);
+    return std::make_pair(cur_root, find_first);
 }
 
 /**
@@ -265,6 +261,7 @@ bool IxIndexHandle::get_value(const char* key, std::vector<Rid>* result,
     // 3. 把rid存入result参数中
     // 提示：使用完buffer_pool提供的page之后，记得unpin page；记得处理并发的上锁
     std::scoped_lock lock{root_latch_};
+
     auto [leaf_node, root_is_latched] =
         find_leaf_page(key, Operation::FIND, transaction);
     if (leaf_node == nullptr) {
@@ -287,34 +284,31 @@ bool IxIndexHandle::get_value(const char* key, std::vector<Rid>* result,
  * @note need to unpin the new node outside
  * 注意：本函数执行完毕后，原node和new node都需要在函数外面进行unpin
  */
-IxNodeHandle* IxIndexHandle::split(IxNodeHandle* node) {
-    // Todo:
-    // 1. 将原结点的键值对平均分配，右半部分分裂为新的右兄弟结点
-    //    需要初始化新节点的page_hdr内容
-    // 2. 如果新的右兄弟结点是叶子结点，更新新旧节点的prev_leaf和next_leaf指针
-    //    为新节点分配键值对，更新旧节点的键值对数记录
-    // 3. 如果新的右兄弟结点不是叶子结点，更新该结点的所有孩子结点的父节点信息(使用IxIndexHandle::maintain_child())
-    auto new_node = create_node();
-    // 初始化新结点
+IxNodeHandle *IxIndexHandle::split(IxNodeHandle *node) {
+    IxNodeHandle *new_node = create_node();
     new_node->page_hdr->num_key = 0;
     new_node->page_hdr->is_leaf = node->page_hdr->is_leaf;
     new_node->page_hdr->parent = node->get_parent_page_no();
-    new_node->page_hdr->next_free_page_no = node->page_hdr->next_free_page_no;
+    new_node->page_hdr->next_free_page_no = IX_NO_PAGE;
+
     if (new_node->is_leaf_page()) {
-        new_node->set_prev_leaf(node->get_page_no());
-        new_node->set_next_leaf(node->get_next_leaf());
-        node->set_next_leaf(new_node->get_page_no());
-
-        auto next_node = fetch_node(new_node->page_hdr->next_leaf);
-        next_node->set_prev_leaf(new_node->get_page_no());
+        new_node->page_hdr->prev_leaf = node->get_page_no();
+        new_node->page_hdr->next_leaf = node->get_next_leaf();
+        node->page_hdr->next_leaf = new_node->get_page_no();
+        IxNodeHandle *next_node = fetch_node(new_node->page_hdr->next_leaf);
+        next_node->page_hdr->prev_leaf = new_node->get_page_no();
         buffer_pool_manager_->unpin_page(next_node->get_page_id(), true);
-
-        // delete next_node;
+        delete next_node;
+    }else {
+        new_node->page_hdr->prev_leaf = IX_NO_PAGE;
+        new_node->page_hdr->next_leaf = IX_NO_PAGE;
     }
-    int pos = node->get_size() / 2;
+
+    int pos = node->page_hdr->num_key / 2;
     int num = node->get_size() - pos;
     new_node->insert_pairs(0, node->get_key(pos), node->get_rid(pos), num);
-    node->set_size(pos);
+    node->page_hdr->num_key = pos;
+
     for (int i = 0; i < num; i++) {
         maintain_child(new_node, i);
     }
@@ -334,47 +328,42 @@ IxNodeHandle* IxIndexHandle::split(IxNodeHandle* node) {
  * 右半部分的键值对分裂为新的右兄弟节点，在参数中称为new_node（参考Split函数来理解old_node和new_node）
  * @note 本函数执行完毕后，new node和old node都需要在函数外面进行unpin
  */
-void IxIndexHandle::insert_into_parent(IxNodeHandle* old_node, const char* key,
-                                       IxNodeHandle* new_node,
-                                       Transaction* transaction) {
-    // Todo:
-    // 1. 分裂前的结点（原结点, old_node）是否为根结点，如果为根结点需要分配新的root
-    // 2. 获取原结点（old_node）的父亲结点
-    // 3. 获取key对应的rid，并将(key, rid)插入到父亲结点
-    // 4. 如果父亲结点仍需要继续分裂，则进行递归插入
-    // 提示：记得unpin page
-    if (old_node->is_root_page()) {  // 如果old_node是根结点
-        auto new_root = create_node();
-        new_root->set_size(0);
+void IxIndexHandle::insert_into_parent(IxNodeHandle *old_node, const char *key, IxNodeHandle *new_node,
+                                       Transaction *transaction) {
+    if (old_node->is_root_page()) {
+        IxNodeHandle *new_root = create_node();
+        new_root->page_hdr->num_key = 0;
         new_root->page_hdr->is_leaf = false;
-        new_root->set_parent_page_no(INVALID_PAGE_ID);
+        new_root->page_hdr->parent = INVALID_PAGE_ID;
         new_root->page_hdr->next_free_page_no = IX_NO_PAGE;
+        new_root->page_hdr->prev_leaf = IX_NO_PAGE;
+        new_root->page_hdr->next_leaf = IX_NO_PAGE;
 
-        new_root->insert_pair(0, old_node->get_key(0),
-                              Rid{old_node->get_page_no(), -1});
-        new_root->insert_pair(1, key, Rid{new_node->get_page_no(), -1});
+        new_root->insert_pair(0, old_node->get_key(0), {old_node->get_page_no(), -1});
+        new_root->insert_pair(1, key, {new_node->get_page_no(), -1});
 
-        int new_root_page_no = new_root->get_page_no();
-
-        file_hdr_->root_page_ = new_root_page_no;
-
-        old_node->set_parent_page_no(new_root_page_no);
-        new_node->set_parent_page_no(new_root_page_no);
+        int new_root_page = new_root->get_page_no();
+        file_hdr_->root_page_ = new_root_page;
+        new_node->page_hdr->parent = new_root_page;
+        old_node->page_hdr->parent = new_root_page;
+        buffer_pool_manager_->unpin_page(new_root->get_page_id(), true);
 
         // delete new_root;
     } else {
-        auto parent = fetch_node(old_node->get_parent_page_no());
-        int pos = parent->find_child(old_node);
-        parent->insert_pair(pos + 1, key, {new_node->get_page_no(), -1});
-        if (parent->get_size() >= parent->get_max_size()) {
-            auto new_parent = split(parent);
-            insert_into_parent(parent, new_parent->get_key(0), new_parent,
-                               transaction);
+        IxNodeHandle *parent_node = fetch_node(old_node->get_parent_page_no());
+        int rid_idx = parent_node->find_child(old_node);
+        parent_node->insert_pair(rid_idx + 1, key, {new_node->get_page_id().page_no, -1});
+
+        if (parent_node->get_size() == parent_node->get_max_size()) {
+            IxNodeHandle *new_parent = split(parent_node);
+            insert_into_parent(parent_node, new_parent->get_key(0), new_parent, transaction);
             buffer_pool_manager_->unpin_page(new_parent->get_page_id(), true);
             // delete new_parent;
         }
-        buffer_pool_manager_->unpin_page(parent->get_page_id(), true);
-        // delete parent;
+
+        buffer_pool_manager_->unpin_page(parent_node->get_page_id(), true);
+
+        // delete parent_node;
     }
 }
 
@@ -384,6 +373,7 @@ void IxIndexHandle::insert_into_parent(IxNodeHandle* old_node, const char* key,
  * @param transaction 事务指针
  * @return page_id_t 插入到的叶结点的page_no
  */
+
 page_id_t IxIndexHandle::insert_entry(const char* key, const Rid& value,
                                       Transaction* transaction) {
     // Todo:
@@ -395,14 +385,13 @@ page_id_t IxIndexHandle::insert_entry(const char* key, const Rid& value,
         find_leaf_page(key, Operation::INSERT, transaction);
     if (!leaf_node) {
         throw IndexEntryNotFoundError();
-    } else if (leaf_node->exist_key(key)) {
-        return INVALID_PAGE_ID;
     }
     int old_size = leaf_node->get_size();
     int new_size = leaf_node->insert(key, value);
+    
     if (old_size == new_size) {
         buffer_pool_manager_->unpin_page(leaf_node->get_page_id(), false);
-        return INVALID_PAGE_ID;
+        return -1;
     } else if (leaf_node->get_size() >= leaf_node->get_max_size()) {
         auto new_node = split(leaf_node);
         if (leaf_node->get_page_no() == file_hdr_->last_leaf_) {
@@ -410,7 +399,7 @@ page_id_t IxIndexHandle::insert_entry(const char* key, const Rid& value,
         }
         insert_into_parent(leaf_node, new_node->get_key(0), new_node,
                            transaction);
-        buffer_pool_manager_->unpin_page(leaf_node->get_page_id(), true);
+        buffer_pool_manager_->unpin_page(new_node->get_page_id(), true);
         // delete new_node;
     }
     buffer_pool_manager_->unpin_page(leaf_node->get_page_id(), false);
@@ -419,11 +408,13 @@ page_id_t IxIndexHandle::insert_entry(const char* key, const Rid& value,
     return page_id;
 }
 
+
 /**
  * @brief 用于删除B+树中含有指定key的键值对
  * @param key 要删除的key值
  * @param transaction 事务指针
  */
+
 bool IxIndexHandle::delete_entry(const char* key, Transaction* transaction) {
     // Todo:
     // 1. 获取该键值对所在的叶子结点
@@ -440,10 +431,7 @@ bool IxIndexHandle::delete_entry(const char* key, Transaction* transaction) {
         // delete leaf_node;
         return false;
     } else {
-        coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
-        buffer_pool_manager_->unpin_page(leaf_node->get_page_id(), true);
-        // delete leaf_node;
-        return true;
+        return coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
     }
     return false;
 }
@@ -479,6 +467,7 @@ bool IxIndexHandle::coalesce_or_redistribute(IxNodeHandle* node,
     }
     auto parent = fetch_node(node->get_parent_page_no());
     int pos = parent->find_child(node);
+    
     auto neighbor_node = fetch_node((pos == 0) ? parent->value_at(1)
                                                : parent->value_at(pos - 1));
     if (node->get_size() + neighbor_node->get_size() >=
@@ -526,7 +515,7 @@ bool IxIndexHandle::adjust_root(IxNodeHandle* old_root_node) {
         file_hdr_->root_page_ = INVALID_PAGE_ID;
         return true;
     }
-    return false;
+    return false; 
 }
 
 /**
@@ -558,11 +547,9 @@ void IxIndexHandle::redistribute(IxNodeHandle* neighbor_node,
         maintain_parent(neighbor_node);
         maintain_child(node, node->get_size() - 1);
     } else {
-        node->insert_pair(
-            0, neighbor_node->get_key(neighbor_node->get_size() - 1),
-            *neighbor_node->get_rid(neighbor_node->get_size() - 1));
+        node->insert_pair(0, neighbor_node->get_key(neighbor_node->get_size() - 1), *neighbor_node->get_rid(neighbor_node->get_size() - 1));
         neighbor_node->erase_pair(neighbor_node->get_size() - 1);
-        maintain_child(node, node->get_size() - 1);
+        maintain_child(node, 0);// 更新node结点的孩子结点的父节点信息
         maintain_parent(node);
     }
 }
@@ -598,23 +585,16 @@ bool IxIndexHandle::coalesce(IxNodeHandle** neighbor_node, IxNodeHandle** node,
 
     for (int i = 0; i < (*node)->get_size(); i++) {
         (*neighbor_node)
-            ->insert_pair((*neighbor_node)->get_size(), (*node)->get_key(i),
-                          *(*node)->get_rid(i));
+            ->insert_pair((*neighbor_node)->get_size(), (*node)->get_key(i), *(*node)->get_rid(i));
         maintain_child(*neighbor_node, (*neighbor_node)->get_size() - 1);
     }
 
-    int old_size = (*neighbor_node)->get_size();
-    (*neighbor_node)
-        ->insert_pairs(old_size, (*node)->get_key(0), (*node)->get_rid(0),
-                       (*node)->get_size());
-    int new_size = (*neighbor_node)->get_size();
-    for (int i = old_size; i < new_size; i++) {
-        maintain_child(*neighbor_node, i);
-    }
     if ((*node)->get_page_no() == file_hdr_->last_leaf_) {
         file_hdr_->last_leaf_ = (*neighbor_node)->get_page_no();
     }
-    erase_leaf(*node);
+    if ((*node)->is_leaf_page()) {
+        erase_leaf(*node);
+    }
     release_node_handle(**node);
     (*parent)->erase_pair(index);
     return coalesce_or_redistribute(*parent, transaction, root_is_latched);
@@ -804,6 +784,7 @@ void IxIndexHandle::erase_leaf(IxNodeHandle* leaf) {
  */
 void IxIndexHandle::release_node_handle(IxNodeHandle& node) {
     file_hdr_->num_pages_--;
+    buffer_pool_manager_->delete_page((&node)->get_page_id());
 }
 
 /**
