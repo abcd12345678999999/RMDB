@@ -22,7 +22,7 @@ using namespace ast;
 
 // keywords
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER GROUP BY HAVING SUM COUNT MAX MIN AVG AS LIMIT
-WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY GROUP_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
+ON SEMI WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY GROUP_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ IN T_EOF
 
@@ -272,6 +272,10 @@ optWhereClause:
     {
         $$ = $2;
     }
+    |   ON whereClause
+    {
+        $$ = $2;
+    }
     ;
 
 whereClause:
@@ -495,6 +499,10 @@ tableList:
     |   tableList JOIN tbName
     {
         $$.push_back($3);
+    }
+    |   tableList SEMI JOIN tbName
+    {
+        $$.push_back($4);
     }
     ;
 
