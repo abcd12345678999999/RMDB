@@ -16,8 +16,11 @@ See the Mulan PSL v2 for more details. */
 #include <string>
 #include <vector>
 
-enum JoinType { INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN };
+enum JoinType { NONE, INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN };
+
 namespace ast {
+
+
 
 enum SvType { SV_TYPE_INT, SV_TYPE_FLOAT, SV_TYPE_STRING, SV_TYPE_BOOL };
 
@@ -183,7 +186,7 @@ struct BinaryExpr : public TreeNode {
     std::shared_ptr<Expr> rhs;
     std::shared_ptr<TreeNode> subquery;
     std::vector<std::shared_ptr<Value>> vals;
-
+    JoinType type;
     BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_,
                std::shared_ptr<Expr> rhs_)
         : lhs(std::move(lhs_)), op(op_), rhs(std::move(rhs_)) {
@@ -200,6 +203,12 @@ struct BinaryExpr : public TreeNode {
                std::vector<std::shared_ptr<Value>> vals_)
         : lhs(std::move(lhs_)), op(op_), vals(std::move(vals_)) {
         rhs = nullptr;
+    }
+
+    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_,
+               std::shared_ptr<Expr> rhs_, JoinType type_)
+        : lhs(std::move(lhs_)), op(op_), rhs(std::move(rhs_)), type(type_) {
+        subquery = nullptr;
     }
 };
 
@@ -257,6 +266,12 @@ struct JoinExpr : public TreeNode {
           right(std::move(right_)),
           conds(std::move(conds_)),
           type(type_) {}
+};
+
+struct tabs_and_join {
+    std::string left_tab_name;
+    JoinType jointype;
+    std::string right_tab_name;
 };
 
 struct SelectStmt : public TreeNode {
@@ -359,6 +374,7 @@ struct SemValue {
 
     SetKnobType sv_setKnobType;
     int sv_limit;
+    std::string sv_join;
 };
 
 extern std::shared_ptr<ast::TreeNode> parse_tree;

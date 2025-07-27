@@ -35,8 +35,8 @@
    especially those whose name start with YY_ or yy_.  They are
    private implementation details that can be changed or removed.  */
 
-#ifndef YY_YY_YACC_TAB_H_INCLUDED
-# define YY_YY_YACC_TAB_H_INCLUDED
+#ifndef YY_YY_HOME_TBL_TEST_CODE_SRC_PARSER_YACC_TAB_H_INCLUDED
+# define YY_YY_HOME_TBL_TEST_CODE_SRC_PARSER_YACC_TAB_H_INCLUDED
 /* Debug traces.  */
 #ifndef YYDEBUG
 # define YYDEBUG 0
@@ -77,38 +77,39 @@ extern int yydebug;
     AVG = 278,                     /* AVG  */
     AS = 279,                      /* AS  */
     LIMIT = 280,                   /* LIMIT  */
-    ON = 281,                      /* ON  */
-    SEMI = 282,                    /* SEMI  */
-    WHERE = 283,                   /* WHERE  */
-    UPDATE = 284,                  /* UPDATE  */
-    SET = 285,                     /* SET  */
-    SELECT = 286,                  /* SELECT  */
-    INT = 287,                     /* INT  */
-    CHAR = 288,                    /* CHAR  */
-    FLOAT = 289,                   /* FLOAT  */
-    INDEX = 290,                   /* INDEX  */
-    AND = 291,                     /* AND  */
-    JOIN = 292,                    /* JOIN  */
-    EXIT = 293,                    /* EXIT  */
-    HELP = 294,                    /* HELP  */
-    TXN_BEGIN = 295,               /* TXN_BEGIN  */
-    TXN_COMMIT = 296,              /* TXN_COMMIT  */
-    TXN_ABORT = 297,               /* TXN_ABORT  */
-    TXN_ROLLBACK = 298,            /* TXN_ROLLBACK  */
-    ORDER_BY = 299,                /* ORDER_BY  */
-    GROUP_BY = 300,                /* GROUP_BY  */
-    ENABLE_NESTLOOP = 301,         /* ENABLE_NESTLOOP  */
-    ENABLE_SORTMERGE = 302,        /* ENABLE_SORTMERGE  */
-    LEQ = 303,                     /* LEQ  */
-    NEQ = 304,                     /* NEQ  */
-    GEQ = 305,                     /* GEQ  */
-    IN = 306,                      /* IN  */
-    T_EOF = 307,                   /* T_EOF  */
-    IDENTIFIER = 308,              /* IDENTIFIER  */
-    VALUE_STRING = 309,            /* VALUE_STRING  */
-    VALUE_INT = 310,               /* VALUE_INT  */
-    VALUE_FLOAT = 311,             /* VALUE_FLOAT  */
-    VALUE_BOOL = 312               /* VALUE_BOOL  */
+    LEFT = 281,                    /* LEFT  */
+    ON = 282,                      /* ON  */
+    SEMI = 283,                    /* SEMI  */
+    WHERE = 284,                   /* WHERE  */
+    UPDATE = 285,                  /* UPDATE  */
+    SET = 286,                     /* SET  */
+    SELECT = 287,                  /* SELECT  */
+    INT = 288,                     /* INT  */
+    CHAR = 289,                    /* CHAR  */
+    FLOAT = 290,                   /* FLOAT  */
+    INDEX = 291,                   /* INDEX  */
+    AND = 292,                     /* AND  */
+    JOIN = 293,                    /* JOIN  */
+    EXIT = 294,                    /* EXIT  */
+    HELP = 295,                    /* HELP  */
+    TXN_BEGIN = 296,               /* TXN_BEGIN  */
+    TXN_COMMIT = 297,              /* TXN_COMMIT  */
+    TXN_ABORT = 298,               /* TXN_ABORT  */
+    TXN_ROLLBACK = 299,            /* TXN_ROLLBACK  */
+    ORDER_BY = 300,                /* ORDER_BY  */
+    GROUP_BY = 301,                /* GROUP_BY  */
+    ENABLE_NESTLOOP = 302,         /* ENABLE_NESTLOOP  */
+    ENABLE_SORTMERGE = 303,        /* ENABLE_SORTMERGE  */
+    LEQ = 304,                     /* LEQ  */
+    NEQ = 305,                     /* NEQ  */
+    GEQ = 306,                     /* GEQ  */
+    IN = 307,                      /* IN  */
+    T_EOF = 308,                   /* T_EOF  */
+    IDENTIFIER = 309,              /* IDENTIFIER  */
+    VALUE_STRING = 310,            /* VALUE_STRING  */
+    VALUE_INT = 311,               /* VALUE_INT  */
+    VALUE_FLOAT = 312,             /* VALUE_FLOAT  */
+    VALUE_BOOL = 313               /* VALUE_BOOL  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -135,4 +136,4 @@ struct YYLTYPE
 int yyparse (void);
 
 
-#endif /* !YY_YY_YACC_TAB_H_INCLUDED  */
+#endif /* !YY_YY_HOME_TBL_TEST_CODE_SRC_PARSER_YACC_TAB_H_INCLUDED  */

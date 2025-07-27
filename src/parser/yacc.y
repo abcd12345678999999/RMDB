@@ -22,7 +22,7 @@ using namespace ast;
 
 // keywords
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER GROUP BY HAVING SUM COUNT MAX MIN AVG AS LIMIT
-ON SEMI WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY GROUP_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
+LEFT ON SEMI WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY GROUP_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ IN T_EOF
 
@@ -57,7 +57,7 @@ ON SEMI WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGI
 %type <sv_having_conds> having_conds opt_having_conds
 %type <sv_setKnobType> set_knob_type
 %type <sv_limit> opt_limit
-
+%type <sv_join> joins_clause
 %%
 start:
         stmt ';'
@@ -490,19 +490,29 @@ selector:
 tableList:
         tbName
     {
-        $$ = std::vector<std::string>{$1};
+        $$ = std::vector<std::string>{$1, ""};
     }
-    |   tableList ',' tbName
+    |   tbName ',' tbName
     {
-        $$.push_back($3);
+        $$ = std::vector<std::string>{$1, $3, ""};
     }
-    |   tableList JOIN tbName
+    |   tbName joins_clause tbName
     {
-        $$.push_back($3);
+        $$ = std::vector<std::string>{$1, $3, $2};
     }
-    |   tableList SEMI JOIN tbName
+    ;
+
+joins_clause:
+    LEFT JOIN
     {
-        $$.push_back($4);
+        $$ = "LEFT_JOIN";
+    }
+    | SEMI JOIN
+    {
+        $$ = "SEMI_JOIN";
+    }
+    | JOIN {
+        $$ = "INNER_JOIN";
     }
     ;
 

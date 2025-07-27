@@ -20,14 +20,23 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
     std::shared_ptr<Query> query = std::make_shared<Query>();
     if (auto x = std::dynamic_pointer_cast<ast::SelectStmt>(parse)) {
         // 处理表名
-        query->tables = std::move(x->tabs);
+        query->tables = x->tabs;
+        std::string t = query->tables.back();
+        std::cout << t << std::endl;
+        if (t == "LEFT_JOIN") {
+            join_type = JoinType::LEFT_JOIN;
+        } else if (t == "INNER_JOIN") {
+            join_type = JoinType::INNER_JOIN;
+        }else if (t == "SEMI_JOIN") {
+            join_type = JoinType::LEFT_JOIN;
+        }
+        query->tables.pop_back();
         /** TODO: 检查表是否存在 */
         for (const auto& table : query->tables) {
             if (!sm_manager_->db_.is_table(table)) {
                 throw TableNotFoundError(table);
             }
         }
-
         std::vector<ColMeta> all_cols;
         get_all_cols(query->tables, all_cols);
 
@@ -171,10 +180,12 @@ void Analyze::get_clause(
     conds.clear();
     for (auto& expr : sv_conds) {
         Condition cond;
+        cond.jointype = join_type;
         cond.lhs_col = {.tab_name = expr->lhs->tab_name,
                         .col_name = expr->lhs->col_name,
                         .as_name = expr->lhs->as_name,
-                        .aggregate = expr->lhs->aggregate};
+                        .aggregate = expr->lhs->aggregate,
+                        .jointype = expr->type};
         cond.op = convert_sv_comp_op(expr->op);
         if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
             cond.is_rhs_val = true;
@@ -200,7 +211,9 @@ void Analyze::get_clause(
             cond.rhs_col = {.tab_name = rhs_col->tab_name,
                             .col_name = rhs_col->col_name,
                             .as_name = rhs_col->as_name,
-                            .aggregate = rhs_col->aggregate};
+                            .aggregate = rhs_col->aggregate,
+                            .jointype = expr->type};
+            
         } else if (!expr->vals.empty()) {
             cond.is_rhs_val = false;
             cond.is_rhs_list = true;

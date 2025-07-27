@@ -242,20 +242,35 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
             std::vector<Condition> join_conds{*it};
             //建立join
             // 判断使用哪种join方式
-            if (enable_nestedloop_join && enable_sortmerge_join) {
-                // 默认nested loop join
-                table_join_executors = std::make_shared<JoinPlan>(
-                    T_NestLoop, std::move(left), std::move(right), join_conds);
-            } else if (enable_nestedloop_join) {
-                table_join_executors = std::make_shared<JoinPlan>(
-                    T_NestLoop, std::move(left), std::move(right), join_conds);
-            } else if (enable_sortmerge_join) {
-                table_join_executors = std::make_shared<JoinPlan>(
-                    T_SortMerge, std::move(left), std::move(right), join_conds);
+            PlanTag join_plan_type;
+            if (it->jointype == JoinType::LEFT_JOIN) {
+                if (!enable_nestedloop_join && !enable_sortmerge_join) {
+                    throw RMDBError("No join executor selected!");
+                }
+                join_plan_type = (enable_nestedloop_join ? T_LeftJoin : T_SortMerge);
             } else {
-                // error
-                throw RMDBError("No join executor selected!");
+                if (!enable_nestedloop_join && !enable_sortmerge_join) {
+                    throw RMDBError("No join executor selected!");
+                }
+                join_plan_type = (enable_nestedloop_join ? T_NestLoop : T_SortMerge);
             }
+            table_join_executors = std::make_shared<JoinPlan>(
+                    join_plan_type, std::move(left), std::move(right), join_conds);
+
+            // if (enable_nestedloop_join && enable_sortmerge_join) {
+            //     // 默认nested loop join
+            //     table_join_executors = std::make_shared<JoinPlan>(
+            //         T_NestLoop, std::move(left), std::move(right), join_conds);
+            // } else if (enable_nestedloop_join) {
+            //     table_join_executors = std::make_shared<JoinPlan>(
+            //         T_NestLoop, std::move(left), std::move(right), join_conds);
+            // } else if (enable_sortmerge_join) {
+            //     table_join_executors = std::make_shared<JoinPlan>(
+            //         T_SortMerge, std::move(left), std::move(right), join_conds);
+            // } else {
+            //     // error
+            //     throw RMDBError("No join executor selected!");
+            // }
 
             // table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right), join_conds);
             it = conds.erase(it);
@@ -284,13 +299,22 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
             if (left_need_to_join_executors != nullptr &&
                 right_need_to_join_executors != nullptr) {
                 std::vector<Condition> join_conds{*it};
+                
+                PlanTag join_plan_tag;
+                if (it->jointype == JoinType::LEFT_JOIN) {
+                    join_plan_tag = T_LeftJoin;
+                }else {
+                    join_plan_tag = T_NestLoop;
+                }
                 std::shared_ptr<Plan> temp_join_executors =
                     std::make_shared<JoinPlan>(
-                        T_NestLoop, std::move(left_need_to_join_executors),
+                        join_plan_tag, std::move(left_need_to_join_executors),
                         std::move(right_need_to_join_executors), join_conds);
+
                 table_join_executors = std::make_shared<JoinPlan>(
-                    T_NestLoop, std::move(temp_join_executors),
+                    join_plan_tag, std::move(temp_join_executors),
                     std::move(table_join_executors), std::vector<Condition>());
+
             } else if (left_need_to_join_executors != nullptr ||
                        right_need_to_join_executors != nullptr) {
                 if (isneedreverse) {
@@ -304,8 +328,16 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                         std::move(right_need_to_join_executors);
                 }
                 std::vector<Condition> join_conds{*it};
+
+                PlanTag join_plan_tag;
+                if (it->jointype == JoinType::LEFT_JOIN) {
+                    join_plan_tag = T_LeftJoin;
+                }else {
+                    join_plan_tag = T_NestLoop;
+                }
+
                 table_join_executors = std::make_shared<JoinPlan>(
-                    T_NestLoop, std::move(left_need_to_join_executors),
+                    join_plan_tag, std::move(left_need_to_join_executors),
                     std::move(table_join_executors), join_conds);
             } else {
                 push_conds(std::move(&(*it)), table_join_executors);
@@ -349,6 +381,12 @@ std::shared_ptr<Plan> Planner::generate_aggregate_plan(
     return std::make_shared<AggregationPlan>(T_Aggregation, std::move(plan),
                                              query->cols, agg_types);
 }
+
+// std::shared_ptr<Plan> Planner::generate_Join_plan(
+//     std::shared_ptr<Query> query, std::shared_ptr<Plan> plan) {
+//     auto x = std::dynamic_pointer_cast<ast::JoinExpr>(query->parse);
+//     return std::make_shared<JoinPlan>(T_Join, x->left, x->right, x->conds, x->type);
+// }
 
 std::shared_ptr<Plan> Planner::generate_sort_plan(std::shared_ptr<Query> query,
                                                   std::shared_ptr<Plan> plan) {

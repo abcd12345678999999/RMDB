@@ -15,7 +15,7 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "system/sm.h"
 
-class NestedLoopJoinExecutor : public AbstractExecutor {
+class SemiJoinExecutor : public AbstractExecutor {
    private:
     std::unique_ptr<AbstractExecutor> left_;  // 左儿子节点（需要join的表）
     std::unique_ptr<AbstractExecutor> right_;  // 右儿子节点（需要join的表）
@@ -27,7 +27,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     bool is_end_;
 
    public:
-    NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left,
+    SemiJoinExecutor(std::unique_ptr<AbstractExecutor> left,
                            std::unique_ptr<AbstractExecutor> right,
                            std::vector<Condition> conds) {
         left_ = std::move(left);

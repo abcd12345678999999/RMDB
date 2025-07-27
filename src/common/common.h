@@ -28,6 +28,7 @@ struct TabCol {
 
     std::string as_name;
     AggregateType aggregate;
+    JoinType jointype;
 
     friend bool operator<(const TabCol& x, const TabCol& y) {
         return std::make_pair(x.tab_name, x.col_name) <
@@ -180,6 +181,7 @@ struct Condition {
     Value rhs_val;      // right-hand side value
     SelectResult rhs_query_res;       // right-hand side query
     std::vector<Value> rhs_val_list;  // right-hand side value list
+    JoinType jointype;
 };
 
 struct SetClause {
@@ -187,6 +189,13 @@ struct SetClause {
     Value rhs;
     SetOp op;
 };
+
+// struct JoinInfo {
+//     std::string left_table;
+//     std::string right_table;
+//     std::vector<Condition> conds;  // 连接条件
+//     JoinType jointype;                 // 连接类型（INNER/LEFT）
+// };
 
 class Query {
    public:

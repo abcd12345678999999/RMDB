@@ -57,6 +57,9 @@ class Planner {
     std::shared_ptr<Plan> generate_aggregate_plan(std::shared_ptr<Query> query,
                                                   std::shared_ptr<Plan> plan);
 
+    std::shared_ptr<Plan> generate_Join_plan(
+    std::shared_ptr<Query> query, std::shared_ptr<Plan> plan);
+
     std::shared_ptr<Plan> generate_sort_plan(std::shared_ptr<Query> query,
                                              std::shared_ptr<Plan> plan);
     std::shared_ptr<Plan> generate_group_plan(std::shared_ptr<Query> query,
@@ -64,6 +67,8 @@ class Planner {
 
     std::shared_ptr<Plan> generate_select_plan(std::shared_ptr<Query> query,
                                                Context* context);
+
+    
 
     // int get_indexNo(std::string tab_name, std::vector<Condition> curr_conds);
     bool get_index_cols(std::string tab_name, std::vector<Condition> curr_conds,

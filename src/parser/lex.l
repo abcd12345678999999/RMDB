@@ -69,6 +69,7 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."|"+"|"-"
 "INTO" { return INTO; }
 "VALUES" { return VALUES; }
 "DELETE" { return DELETE; }
+"LEFT" { return LEFT; }
 "FROM" { return FROM; }
 "WHERE" { return WHERE; }
 "UPDATE" { return UPDATE; }

@@ -42,6 +42,7 @@ typedef enum PlanTag {
     T_IndexScan,
     T_NestLoop,
     T_Aggregation,
+    T_LeftJoin,
     T_Group,
     T_SortMerge,  // sort merge join
     T_Sort,
@@ -88,6 +89,14 @@ class JoinPlan : public Plan {
         right_ = std::move(right);
         conds_ = std::move(conds);
         type = INNER_JOIN;
+    }
+    JoinPlan(PlanTag tag, std::shared_ptr<Plan> left,
+             std::shared_ptr<Plan> right, std::vector<Condition> conds, JoinType type_) {
+        Plan::tag = tag;
+        left_ = std::move(left);
+        right_ = std::move(right);
+        conds_ = std::move(conds);
+        type = type_;
     }
     ~JoinPlan() {}
     // 左节点

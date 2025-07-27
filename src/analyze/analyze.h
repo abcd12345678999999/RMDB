@@ -27,7 +27,7 @@ class Analyze {
     Optimizer* optimizer_;
     QlManager* ql_manager_;
     Portal* portal_;
-
+    JoinType join_type;
    public:
     Analyze(SmManager* sm_manager, Optimizer* optimizer, QlManager* ql_manager,
             Portal* portal)

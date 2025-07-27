@@ -25,6 +25,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution/execution_aggregation.h"
 #include "execution/execution_group.h"
 #include "execution/execution_sort.h"
+#include "execution/executor_semi_join.h"
 #include "common/common.h"
 
 typedef enum portalTag{
@@ -188,10 +189,19 @@ class Portal
             // std::cerr << "JoinPlan" << std::endl;
             std::unique_ptr<AbstractExecutor> left = convert_plan_executor(x->left_, context);
             std::unique_ptr<AbstractExecutor> right = convert_plan_executor(x->right_, context);
-            std::unique_ptr<AbstractExecutor> join = std::make_unique<NestedLoopJoinExecutor>(
+
+            if (x->tag == PlanTag::T_LeftJoin) {
+                std::cout << 3 << std::endl;
+                std::unique_ptr<AbstractExecutor> join = std::make_unique<SemiJoinExecutor>(
                                 std::move(left), 
                                 std::move(right), std::move(x->conds_));
-            return join;
+                                return join;
+            }else {
+                std::unique_ptr<AbstractExecutor> join = std::make_unique<NestedLoopJoinExecutor>(
+                                std::move(left), 
+                                std::move(right), std::move(x->conds_));
+                                return join;
+            }
         } else if (auto x = std::dynamic_pointer_cast<AggregationPlan>(plan)) {
             // std::cerr << "AggregationPlan" << std::endl;
             return std::make_unique<AggregateExecutor>(convert_plan_executor(x->subplan_, context), 

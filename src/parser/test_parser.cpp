@@ -33,6 +33,8 @@ int main() {
         "tb.a;",
         "select x.a, y.b from x, y where x.a = y.b and c = d;",
         "select x.a, y.b from x join y where x.a = y.b and c = d;",
+        "select id from x SEMi JOIN y on x.id = y.id;",
+        "select sum(id) from x;",
         "exit;",
         "help;",
         "",
