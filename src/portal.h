@@ -190,13 +190,17 @@ class Portal
             std::unique_ptr<AbstractExecutor> left = convert_plan_executor(x->left_, context);
             std::unique_ptr<AbstractExecutor> right = convert_plan_executor(x->right_, context);
 
-            if (x->tag == PlanTag::T_LeftJoin) {
-                std::cout << 3 << std::endl;
+            if (x->tag == PlanTag::T_SemiJoin) {
                 std::unique_ptr<AbstractExecutor> join = std::make_unique<SemiJoinExecutor>(
                                 std::move(left), 
                                 std::move(right), std::move(x->conds_));
                                 return join;
-            }else {
+            }else if (x->tag == PlanTag::T_NestLoop) {
+                std::unique_ptr<AbstractExecutor> join = std::make_unique<NestedLoopJoinExecutor>(
+                                std::move(left), 
+                                std::move(right), std::move(x->conds_));
+                                return join;
+            }else if (x->tag == PlanTag::T_LeftJoin) {
                 std::unique_ptr<AbstractExecutor> join = std::make_unique<NestedLoopJoinExecutor>(
                                 std::move(left), 
                                 std::move(right), std::move(x->conds_));

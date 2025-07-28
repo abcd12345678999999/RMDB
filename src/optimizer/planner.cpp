@@ -243,16 +243,21 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
             //建立join
             // 判断使用哪种join方式
             PlanTag join_plan_type;
-            if (it->jointype == JoinType::LEFT_JOIN) {
+            if (it->jointype == JoinType::SEMI_JOIN) {
                 if (!enable_nestedloop_join && !enable_sortmerge_join) {
                     throw RMDBError("No join executor selected!");
                 }
-                join_plan_type = (enable_nestedloop_join ? T_LeftJoin : T_SortMerge);
-            } else {
+                join_plan_type = (enable_nestedloop_join ? T_SemiJoin : T_SortMerge);
+            } else if (it->jointype == JoinType::INNER_JOIN) {
                 if (!enable_nestedloop_join && !enable_sortmerge_join) {
                     throw RMDBError("No join executor selected!");
                 }
                 join_plan_type = (enable_nestedloop_join ? T_NestLoop : T_SortMerge);
+            }else if (it->jointype == JoinType::LEFT_JOIN) {
+                if (!enable_nestedloop_join && !enable_sortmerge_join) {
+                    throw RMDBError("No join executor selected!");
+                }
+                join_plan_type = (enable_nestedloop_join ? T_LeftJoin : T_SortMerge);
             }
             table_join_executors = std::make_shared<JoinPlan>(
                     join_plan_type, std::move(left), std::move(right), join_conds);
@@ -301,10 +306,12 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 std::vector<Condition> join_conds{*it};
                 
                 PlanTag join_plan_tag;
-                if (it->jointype == JoinType::LEFT_JOIN) {
-                    join_plan_tag = T_LeftJoin;
-                }else {
+                if (it->jointype == JoinType::SEMI_JOIN) {
+                    join_plan_tag = T_SemiJoin;
+                }else if (it->jointype == JoinType::INNER_JOIN) {
                     join_plan_tag = T_NestLoop;
+                }else if (it->jointype == JoinType::LEFT_JOIN) {
+                    join_plan_tag = T_LeftJoin;
                 }
                 std::shared_ptr<Plan> temp_join_executors =
                     std::make_shared<JoinPlan>(
@@ -331,7 +338,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
 
                 PlanTag join_plan_tag;
                 if (it->jointype == JoinType::LEFT_JOIN) {
-                    join_plan_tag = T_LeftJoin;
+                    join_plan_tag = T_SemiJoin;
                 }else {
                     join_plan_tag = T_NestLoop;
                 }

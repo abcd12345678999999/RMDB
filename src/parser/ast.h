@@ -16,7 +16,7 @@ See the Mulan PSL v2 for more details. */
 #include <string>
 #include <vector>
 
-enum JoinType { NONE, INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN };
+enum JoinType { SEMI_JOIN, INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN };
 
 namespace ast {
 

@@ -41,8 +41,9 @@ typedef enum PlanTag {
     T_SeqScan,
     T_IndexScan,
     T_NestLoop,
-    T_Aggregation,
     T_LeftJoin,
+    T_Aggregation,
+    T_SemiJoin,
     T_Group,
     T_SortMerge,  // sort merge join
     T_Sort,

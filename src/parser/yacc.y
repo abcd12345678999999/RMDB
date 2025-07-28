@@ -492,10 +492,6 @@ tableList:
     {
         $$ = std::vector<std::string>{$1, ""};
     }
-    |   tbName ',' tbName
-    {
-        $$ = std::vector<std::string>{$1, $3, ""};
-    }
     |   tbName joins_clause tbName
     {
         $$ = std::vector<std::string>{$1, $3, $2};
@@ -503,7 +499,11 @@ tableList:
     ;
 
 joins_clause:
-    LEFT JOIN
+    ',' 
+    {
+        $$ = "";
+    }
+    | LEFT JOIN
     {
         $$ = "LEFT_JOIN";
     }
