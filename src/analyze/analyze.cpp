@@ -130,11 +130,13 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
         
         for (auto& col : all_cols) {
             if (col.name == target.col_name) {
-                // if (!tab_name.empty()) {
-                //     throw AmbiguousColumnError(target.col_name);
-                // }
+                if (!tab_name.empty()) {
+                    throw AmbiguousColumnError(target.col_name);
+                }
                 tab_name = col.tab_name;
-                break;
+                if (join_type == JoinType::SEMI_JOIN) {
+                    break;
+                }
             }
         }
         if (tab_name.empty()) {
@@ -152,9 +154,9 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
             if (col.name == target.col_name &&
                 col.tab_name == target.tab_name) {
                 count++;
-                // if (count > 1) {
-                //     throw AmbiguousColumnError(target.col_name);
-                // }
+                if (count > 1) {
+                    throw AmbiguousColumnError(target.col_name);
+                }
             }
         }
         if (count == 0) {  // 如果未能找到
