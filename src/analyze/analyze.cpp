@@ -24,12 +24,10 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
         std::string t = query->tables.back();
         if (t == "LEFT_JOIN") {
             join_type = JoinType::LEFT_JOIN;
-        } else if (t == "INNER_JOIN") {
+        } else if (t == "INNER_JOIN" || t == "") {
             join_type = JoinType::INNER_JOIN;
         }else if (t == "SEMI_JOIN") {
             join_type = JoinType::SEMI_JOIN;
-        }else if (t == "") {
-            join_type = JoinType::INNER_JOIN;
         }
         query->tables.pop_back();
         /** TODO: 检查表是否存在 */
