@@ -262,22 +262,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
             table_join_executors = std::make_shared<JoinPlan>(
                     join_plan_type, std::move(left), std::move(right), join_conds);
 
-            // if (enable_nestedloop_join && enable_sortmerge_join) {
-            //     // 默认nested loop join
-            //     table_join_executors = std::make_shared<JoinPlan>(
-            //         T_NestLoop, std::move(left), std::move(right), join_conds);
-            // } else if (enable_nestedloop_join) {
-            //     table_join_executors = std::make_shared<JoinPlan>(
-            //         T_NestLoop, std::move(left), std::move(right), join_conds);
-            // } else if (enable_sortmerge_join) {
-            //     table_join_executors = std::make_shared<JoinPlan>(
-            //         T_SortMerge, std::move(left), std::move(right), join_conds);
-            // } else {
-            //     // error
-            //     throw RMDBError("No join executor selected!");
-            // }
-
-            // table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right), join_conds);
             it = conds.erase(it);
             break;
         }
@@ -337,7 +321,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 std::vector<Condition> join_conds{*it};
 
                 PlanTag join_plan_tag;
-                if (it->jointype == JoinType::LEFT_JOIN) {
+                if (it->jointype == JoinType::SEMI_JOIN) {
                     join_plan_tag = T_SemiJoin;
                 }else {
                     join_plan_tag = T_NestLoop;
@@ -357,8 +341,10 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
     }
 
     //连接剩余表
+    std::cout << tables.size() << std::endl;
     for (size_t i = 0; i < tables.size(); i++) {
         if (scantbl[i] == -1) {
+            std::cout << 111 << std::endl;
             table_join_executors = std::make_shared<JoinPlan>(
                 T_NestLoop, std::move(table_scan_executors[i]),
                 std::move(table_join_executors), std::vector<Condition>());

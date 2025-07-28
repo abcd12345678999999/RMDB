@@ -30,6 +30,12 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
             join_type = JoinType::SEMI_JOIN;
         }
         query->tables.pop_back();
+        for (int i = 0; i < query->tables.size(); i++) {
+            if (query->tables[i] == "") {
+                query->tables.erase(query->tables.begin() + i);
+                i--;
+            }
+        }
         /** TODO: 检查表是否存在 */
         for (const auto& table : query->tables) {
             if (!sm_manager_->db_.is_table(table)) {
@@ -142,6 +148,7 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
                 target.aggregate == AggregateType::COUNT) {
                 return target;
             }
+            std::cout << "analyze.cpp/145" << std::endl;
             throw ColumnNotFoundError(target.col_name);
         }
         target.tab_name = tab_name;
@@ -158,6 +165,7 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
             }
         }
         if (count == 0) {  // 如果未能找到
+            std::cout << "analyze.cpp/162" << std::endl;
             throw ColumnNotFoundError(target.col_name);
         }
     }

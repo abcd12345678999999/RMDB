@@ -44,7 +44,6 @@ class SemiJoinExecutor : public AbstractExecutor {
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
         is_end_ = false;
         fed_conds_ = std::move(conds);
-        std::cout << cols__.size() << "\t" << cols_.size() << std::endl;
     }
 
     const std::vector<ColMeta>& cols() const override { return cols__; }

@@ -71,6 +71,7 @@ class AbstractExecutor {
                        col.name == target.col_name;
             });
         if (pos == rec_cols.end()) {
+            std::cout << "executor_abstract.h/145" << std::endl;
             throw ColumnNotFoundError(target.tab_name + '.' + target.col_name);
         }
         return pos;

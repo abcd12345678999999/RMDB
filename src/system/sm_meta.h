@@ -154,6 +154,7 @@ struct TabMeta {
             cols.begin(), cols.end(),
             [&](const ColMeta& col) { return col.name == col_name; });
         if (pos == cols.end()) {
+            std::cout << "sm_meta.h/145" << std::endl;
             throw ColumnNotFoundError(col_name);
         }
         return pos;

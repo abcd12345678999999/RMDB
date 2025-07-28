@@ -490,12 +490,14 @@ selector:
 tableList:
         tbName
     {
-        $$ = std::vector<std::string>{$1, ""};
+        $$ = std::vector<std::string>{$1,""};
     }
-    |   tbName joins_clause tbName
+    |   tableList joins_clause tbName
     {
-        $$ = std::vector<std::string>{$1, $3, $2};
+        $$.push_back($3);
+        $$.push_back($2);
     }
+    
     ;
 
 joins_clause:
