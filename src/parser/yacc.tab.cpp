@@ -622,10 +622,10 @@ static const yytype_int16 yyrline[] =
      329,   333,   337,   341,   345,   349,   353,   357,   361,   365,
      369,   373,   377,   381,   385,   389,   393,   400,   404,   411,
      415,   419,   423,   427,   431,   435,   442,   446,   453,   457,
-     464,   468,   472,   476,   483,   487,   491,   495,   504,   508,
-     512,   516,   522,   526,   530,   536,   540,   547,   548,   549,
-     553,   558,   564,   568,   571,   576,   580,   586,   587,   593,
-     597,   604,   605,   609,   611
+     464,   468,   472,   476,   483,   487,   491,   495,   503,   507,
+     511,   515,   521,   525,   529,   535,   539,   546,   547,   548,
+     552,   557,   563,   567,   570,   575,   579,   585,   586,   592,
+     596,   603,   604,   608,   610
 };
 #endif
 
@@ -2464,7 +2464,7 @@ yyreduce:
     break;
 
   case 98: /* joins_clause: ','  */
-#line 505 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 504 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_join) = "";
     }
@@ -2472,7 +2472,7 @@ yyreduce:
     break;
 
   case 99: /* joins_clause: LEFT JOIN  */
-#line 509 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 508 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_join) = "LEFT_JOIN";
     }
@@ -2480,7 +2480,7 @@ yyreduce:
     break;
 
   case 100: /* joins_clause: SEMI JOIN  */
-#line 513 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 512 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_join) = "SEMI_JOIN";
     }
@@ -2488,7 +2488,7 @@ yyreduce:
     break;
 
   case 101: /* joins_clause: JOIN  */
-#line 516 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 515 "/home/tbl/桌面/test_code/src/parser/yacc.y"
            {
         (yyval.sv_join) = "INNER_JOIN";
     }
@@ -2496,7 +2496,7 @@ yyreduce:
     break;
 
   case 102: /* opt_order_clause: ORDER BY order_clauses  */
-#line 523 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 522 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     { 
         (yyval.sv_orderbys) = (yyvsp[0].sv_orderbys); 
     }
@@ -2504,13 +2504,13 @@ yyreduce:
     break;
 
   case 103: /* opt_order_clause: %empty  */
-#line 526 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 525 "/home/tbl/桌面/test_code/src/parser/yacc.y"
                       { /* ignore*/ }
 #line 2510 "/home/tbl/桌面/test_code/src/parser/yacc.tab.cpp"
     break;
 
   case 104: /* order_clause: col opt_asc_desc  */
-#line 531 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 530 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     { 
         (yyval.sv_orderby) = std::make_shared<OrderBy>((yyvsp[-1].sv_col), (yyvsp[0].sv_orderby_dir));
     }
@@ -2518,7 +2518,7 @@ yyreduce:
     break;
 
   case 105: /* order_clauses: order_clause  */
-#line 537 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 536 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_orderbys) = std::vector<std::shared_ptr<OrderBy>>{(yyvsp[0].sv_orderby)};
     }
@@ -2526,7 +2526,7 @@ yyreduce:
     break;
 
   case 106: /* order_clauses: order_clauses ',' order_clause  */
-#line 541 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 540 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
     	(yyval.sv_orderbys).push_back((yyvsp[0].sv_orderby));
     }
@@ -2534,25 +2534,25 @@ yyreduce:
     break;
 
   case 107: /* opt_asc_desc: ASC  */
-#line 547 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 546 "/home/tbl/桌面/test_code/src/parser/yacc.y"
                  { (yyval.sv_orderby_dir) = OrderBy_ASC;     }
 #line 2540 "/home/tbl/桌面/test_code/src/parser/yacc.tab.cpp"
     break;
 
   case 108: /* opt_asc_desc: DESC  */
-#line 548 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 547 "/home/tbl/桌面/test_code/src/parser/yacc.y"
                  { (yyval.sv_orderby_dir) = OrderBy_DESC;    }
 #line 2546 "/home/tbl/桌面/test_code/src/parser/yacc.tab.cpp"
     break;
 
   case 109: /* opt_asc_desc: %empty  */
-#line 549 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 548 "/home/tbl/桌面/test_code/src/parser/yacc.y"
             { (yyval.sv_orderby_dir) = OrderBy_DEFAULT; }
 #line 2552 "/home/tbl/桌面/test_code/src/parser/yacc.tab.cpp"
     break;
 
   case 110: /* opt_limit: LIMIT VALUE_INT  */
-#line 554 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 553 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_limit) = (yyvsp[0].sv_int);
     }
@@ -2560,7 +2560,7 @@ yyreduce:
     break;
 
   case 111: /* opt_limit: %empty  */
-#line 558 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 557 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_limit) = -1;
     }
@@ -2568,7 +2568,7 @@ yyreduce:
     break;
 
   case 112: /* opt_group_clause: GROUP BY group_clauses  */
-#line 565 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 564 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_groupbys) = (yyvsp[0].sv_groupbys);
     }
@@ -2576,13 +2576,13 @@ yyreduce:
     break;
 
   case 113: /* opt_group_clause: %empty  */
-#line 568 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 567 "/home/tbl/桌面/test_code/src/parser/yacc.y"
                       { /* ignore*/ }
 #line 2582 "/home/tbl/桌面/test_code/src/parser/yacc.tab.cpp"
     break;
 
   case 114: /* group_clause: col  */
-#line 572 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 571 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_groupby) = std::make_shared<GroupBy>((yyvsp[0].sv_col));
     }
@@ -2590,7 +2590,7 @@ yyreduce:
     break;
 
   case 115: /* group_clauses: group_clause  */
-#line 577 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 576 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_groupbys) = std::vector<std::shared_ptr<GroupBy>>{(yyvsp[0].sv_groupby)};
     }
@@ -2598,7 +2598,7 @@ yyreduce:
     break;
 
   case 116: /* group_clauses: group_clauses ',' group_clause  */
-#line 581 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 580 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_groupbys).push_back((yyvsp[0].sv_groupby));
     }
@@ -2606,13 +2606,13 @@ yyreduce:
     break;
 
   case 117: /* opt_having_conds: %empty  */
-#line 586 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 585 "/home/tbl/桌面/test_code/src/parser/yacc.y"
                      { /* ignore*/ }
 #line 2612 "/home/tbl/桌面/test_code/src/parser/yacc.tab.cpp"
     break;
 
   case 118: /* opt_having_conds: HAVING having_conds  */
-#line 588 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 587 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_having_conds) = (yyvsp[0].sv_having_conds);
     }
@@ -2620,7 +2620,7 @@ yyreduce:
     break;
 
   case 119: /* having_conds: condition  */
-#line 594 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 593 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_having_conds) = std::vector<std::shared_ptr<BinaryExpr>>{(yyvsp[0].sv_cond)};
     }
@@ -2628,7 +2628,7 @@ yyreduce:
     break;
 
   case 120: /* having_conds: having_conds AND condition  */
-#line 598 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 597 "/home/tbl/桌面/test_code/src/parser/yacc.y"
     {
         (yyval.sv_having_conds).push_back((yyvsp[0].sv_cond));
     }
@@ -2636,13 +2636,13 @@ yyreduce:
     break;
 
   case 121: /* set_knob_type: ENABLE_NESTLOOP  */
-#line 604 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 603 "/home/tbl/桌面/test_code/src/parser/yacc.y"
                     { (yyval.sv_setKnobType) = EnableNestLoop; }
 #line 2642 "/home/tbl/桌面/test_code/src/parser/yacc.tab.cpp"
     break;
 
   case 122: /* set_knob_type: ENABLE_SORTMERGE  */
-#line 605 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 604 "/home/tbl/桌面/test_code/src/parser/yacc.y"
                          { (yyval.sv_setKnobType) = EnableSortMerge; }
 #line 2648 "/home/tbl/桌面/test_code/src/parser/yacc.tab.cpp"
     break;
@@ -2877,5 +2877,5 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 612 "/home/tbl/桌面/test_code/src/parser/yacc.y"
+#line 611 "/home/tbl/桌面/test_code/src/parser/yacc.y"
 

@@ -75,6 +75,10 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
                                   .col_name = col.name,
                                   .as_name = col.name,
                                   .aggregate = AggregateType::NONE};
+                std::cout << sel_col.tab_name << " " << query->tables.back() << std::endl;
+                if (join_type == JoinType::SEMI_JOIN && sel_col.tab_name == query->tables.back()) {
+                    continue;
+                }
                 query->cols.push_back(sel_col);
             }
         } else {
@@ -148,7 +152,6 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
                 target.aggregate == AggregateType::COUNT) {
                 return target;
             }
-            std::cout << "analyze.cpp/145" << std::endl;
             throw ColumnNotFoundError(target.col_name);
         }
         target.tab_name = tab_name;
@@ -165,7 +168,6 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
             }
         }
         if (count == 0) {  // 如果未能找到
-            std::cout << "analyze.cpp/162" << std::endl;
             throw ColumnNotFoundError(target.col_name);
         }
     }
@@ -322,6 +324,7 @@ void Analyze::check_clause(const std::vector<std::string>& tab_names,
         auto lhs_col = lhs_tab.get_col(cond.lhs_col.col_name);
         ColType lhs_type = lhs_col->type;
         ColType rhs_type;
+
         if (cond.is_rhs_val) {
             rhs_type = cond.rhs_val.type;
             if (rhs_type == TYPE_FLOAT) {

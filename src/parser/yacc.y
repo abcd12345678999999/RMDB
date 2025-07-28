@@ -497,7 +497,6 @@ tableList:
         $$.push_back($3);
         $$.push_back($2);
     }
-    
     ;
 
 joins_clause:

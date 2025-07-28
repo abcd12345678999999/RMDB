@@ -239,6 +239,9 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                             table_scan_executors);
             right = pop_scan(scantbl, it->rhs_col.tab_name, joined_tables,
                              table_scan_executors);
+            if (it->lhs_col.tab_name == query->tables.back()) {
+                swap(left, right);
+            }
             std::vector<Condition> join_conds{*it};
             //建立join
             // 判断使用哪种join方式
@@ -261,7 +264,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
             }
             table_join_executors = std::make_shared<JoinPlan>(
                     join_plan_type, std::move(left), std::move(right), join_conds);
-
             it = conds.erase(it);
             break;
         }
@@ -283,6 +285,10 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                     pop_scan(scantbl, it->rhs_col.tab_name, joined_tables,
                              table_scan_executors);
                 isneedreverse = true;
+            }
+
+            if (it->lhs_col.tab_name == query->tables.back()) {
+                swap(left_need_to_join_executors, right_need_to_join_executors);
             }
 
             if (left_need_to_join_executors != nullptr &&
@@ -341,10 +347,8 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
     }
 
     //连接剩余表
-    std::cout << tables.size() << std::endl;
     for (size_t i = 0; i < tables.size(); i++) {
         if (scantbl[i] == -1) {
-            std::cout << 111 << std::endl;
             table_join_executors = std::make_shared<JoinPlan>(
                 T_NestLoop, std::move(table_scan_executors[i]),
                 std::move(table_join_executors), std::vector<Condition>());
