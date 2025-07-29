@@ -188,6 +188,8 @@ void Analyze::get_clause(
                         .aggregate = expr->lhs->aggregate,
                         .jointype = expr->type};
         cond.op = convert_sv_comp_op(expr->op);
+
+        // 对左表进行别名处理，替换为对应的表。
         for (auto &t : tab_join) {
             if (t.as_name != "" && expr->lhs->tab_name == t.as_name) {
                 cond.lhs_col.tab_name = t.tab_name;
@@ -221,6 +223,7 @@ void Analyze::get_clause(
                             .aggregate = rhs_col->aggregate,
                             .jointype = expr->type};
 
+            // 如果右边是一个表，进行别名处理，替换为对应的表。
             for (auto &t : tab_join) {
                 if (t.as_name != "" && rhs_col->tab_name == t.as_name) {
                     cond.rhs_col.tab_name = t.tab_name;
