@@ -240,6 +240,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
         return table_scan_executors[0];
     }
     // 获取where条件
+    // 条件是需要从左往右执行，我们就对条件所在的位置进行排序，保证一定是按照从左往右进行的。
     sort(query->conds.begin(), query->conds.end(), [&] (const Condition &a, const Condition &b) {
         int a_l = std::find(query->tables.begin(), query->tables.end(), a.lhs_col.tab_name) 
             - query->tables.begin();
@@ -252,15 +253,16 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
 
         int b_r = std::find(query->tables.begin(), query->tables.end(), b.rhs_col.tab_name) 
             - query->tables.begin();
-        if (a_l < a_r) {
+        if (a_l > a_r) {
             std::swap(a_l, a_r);
         }
-        if (b_l < b_r) {
-            std::swap(a_l, a_r);
+        if (b_l > b_r) {
+            std::swap(b_l, b_r);
         }
         if (a_l == b_l) return a_r < b_r;
         return a_l < b_l;
     });
+    // 然后处理一个条件中的两个表，确保左右边不可以被改变了。
     for (auto & t : query->conds) {
         int l = std::find(query->tables.begin(), query->tables.end(), t.lhs_col.tab_name) 
             - query->tables.begin();
