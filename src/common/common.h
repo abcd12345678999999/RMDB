@@ -207,7 +207,6 @@ class Query {
     // 表名
     std::vector<QTAB> tab_join;
     std::vector<std::string> tables;
-    std::vector<JoinType> join_connect;
     // update 的set 值
     std::vector<SetClause> set_clauses;
     //insert 的values值

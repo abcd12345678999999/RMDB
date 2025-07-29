@@ -125,13 +125,14 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
     if (target.tab_name.empty()) {
         // Table name not specified, infer table name from column name
         std::string tab_name;
-        
+        // 如果存在模糊匹配，我们默认为当前列名的表名的第一个。
         for (auto& col : all_cols) {
             if (col.name == target.col_name) {
-                if (!tab_name.empty()) {
-                    throw AmbiguousColumnError(target.col_name);
-                }
+                // if (!tab_name.empty()) {
+                //     throw AmbiguousColumnError(target.col_name);
+                // }
                 tab_name = col.tab_name;
+                break;
             }
         }
         if (tab_name.empty()) {
