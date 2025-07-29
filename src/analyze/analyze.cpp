@@ -189,7 +189,7 @@ void Analyze::get_clause(
                         .jointype = expr->type};
         cond.op = convert_sv_comp_op(expr->op);
         for (auto &t : tab_join) {
-            if (expr->lhs->tab_name == t.as_name) {
+            if (t.as_name != "" && expr->lhs->tab_name == t.as_name) {
                 cond.lhs_col.tab_name = t.tab_name;
                 break;
             }
@@ -222,7 +222,7 @@ void Analyze::get_clause(
                             .jointype = expr->type};
 
             for (auto &t : tab_join) {
-                if (rhs_col->tab_name == t.as_name) {
+                if (t.as_name != "" && rhs_col->tab_name == t.as_name) {
                     cond.rhs_col.tab_name = t.tab_name;
                     break;
                 }
