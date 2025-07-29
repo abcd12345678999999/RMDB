@@ -180,7 +180,7 @@ void Analyze::get_clause(
     int idx = 1;
     for (auto& expr : sv_conds) {
         Condition cond;
-        cond.jointype = tab_join[idx++].jointype;
+        if (idx < tab_join.size()) cond.jointype = tab_join[idx++].jointype;
         
         cond.lhs_col = {.tab_name = expr->lhs->tab_name,
                         .col_name = expr->lhs->col_name,
