@@ -27,7 +27,6 @@ class Analyze {
     Optimizer* optimizer_;
     QlManager* ql_manager_;
     Portal* portal_;
-    JoinType join_type;
    public:
     Analyze(SmManager* sm_manager, Optimizer* optimizer, QlManager* ql_manager,
             Portal* portal)
@@ -44,7 +43,7 @@ class Analyze {
     void get_all_cols(const std::vector<std::string>& tab_names,
                       std::vector<ColMeta>& all_cols);
     void get_clause(
-        const std::vector<std::shared_ptr<ast::BinaryExpr>>& sv_conds,
+        std::vector<QTAB> tab_join, const std::vector<std::shared_ptr<ast::BinaryExpr>>& sv_conds,
         std::vector<Condition>& conds, Context* context);
     void set_clause(
         const std::string& tab_name,

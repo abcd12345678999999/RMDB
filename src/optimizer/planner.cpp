@@ -169,6 +169,27 @@ std::shared_ptr<Plan> pop_scan(int* scantbl, std::string table,
     return nullptr;
 }
 
+void Planner:: check_query_col(std::shared_ptr<Query> &query, Condition & cond) {
+    int right = 0;
+    for (int i = 0; i < query->tables.size(); i++) {
+        if (query->tables[i] == cond.rhs_col.tab_name) {
+            right = i;
+        }
+    }
+    
+    if (query->tab_join[right].jointype == JoinType::SEMI_JOIN) {
+        for (int i = 0; i < query->cols.size(); i++) {
+            auto & t = query->cols;
+            if (t[i].tab_name == query->tables[right]) {
+                t.erase(t.begin() + i);
+                i--;
+            }
+        }
+    }
+
+    return ;
+}
+
 std::shared_ptr<Query> Planner::logical_optimization(
     std::shared_ptr<Query> query, Context* context) {
 
@@ -219,6 +240,37 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
         return table_scan_executors[0];
     }
     // 获取where条件
+    sort(query->conds.begin(), query->conds.end(), [&] (const Condition &a, const Condition &b) {
+        int a_l = std::find(query->tables.begin(), query->tables.end(), a.lhs_col.tab_name) 
+            - query->tables.begin();
+
+        int a_r = std::find(query->tables.begin(), query->tables.end(), a.rhs_col.tab_name) 
+            - query->tables.begin();
+
+        int b_l = std::find(query->tables.begin(), query->tables.end(), b.lhs_col.tab_name) 
+            - query->tables.begin();
+
+        int b_r = std::find(query->tables.begin(), query->tables.end(), b.rhs_col.tab_name) 
+            - query->tables.begin();
+        if (a_l < a_r) {
+            std::swap(a_l, a_r);
+        }
+        if (b_l < b_r) {
+            std::swap(a_l, a_r);
+        }
+        if (a_l == b_l) return a_r < b_r;
+        return a_l < b_l;
+    });
+    for (auto & t : query->conds) {
+        int l = std::find(query->tables.begin(), query->tables.end(), t.lhs_col.tab_name) 
+            - query->tables.begin();
+
+        int r = std::find(query->tables.begin(), query->tables.end(), t.rhs_col.tab_name) 
+            - query->tables.begin();
+        if (l > r) {
+            std::swap(t.lhs_col, t.rhs_col);
+        }
+    }
     auto conds = std::move(query->conds);
     std::shared_ptr<Plan> table_join_executors;
 
@@ -239,9 +291,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                             table_scan_executors);
             right = pop_scan(scantbl, it->rhs_col.tab_name, joined_tables,
                              table_scan_executors);
-            if (it->lhs_col.tab_name == query->tables.back()) {
-                swap(left, right);
-            }
             std::vector<Condition> join_conds{*it};
             //建立join
             // 判断使用哪种join方式
@@ -262,6 +311,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 }
                 join_plan_type = (enable_nestedloop_join ? T_LeftJoin : T_SortMerge);
             }
+            check_query_col(query, *it);
             table_join_executors = std::make_shared<JoinPlan>(
                     join_plan_type, std::move(left), std::move(right), join_conds);
             it = conds.erase(it);
@@ -287,9 +337,9 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 isneedreverse = true;
             }
 
-            if (it->lhs_col.tab_name == query->tables.back()) {
-                swap(left_need_to_join_executors, right_need_to_join_executors);
-            }
+            // if (it->lhs_col.tab_name == query->tables.back()) {
+            //     swap(left_need_to_join_executors, right_need_to_join_executors);
+            // }
 
             if (left_need_to_join_executors != nullptr &&
                 right_need_to_join_executors != nullptr) {
@@ -303,14 +353,15 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 }else if (it->jointype == JoinType::LEFT_JOIN) {
                     join_plan_tag = T_LeftJoin;
                 }
+                check_query_col(query, *it);
                 std::shared_ptr<Plan> temp_join_executors =
                     std::make_shared<JoinPlan>(
                         join_plan_tag, std::move(left_need_to_join_executors),
                         std::move(right_need_to_join_executors), join_conds);
 
                 table_join_executors = std::make_shared<JoinPlan>(
-                    join_plan_tag, std::move(temp_join_executors),
-                    std::move(table_join_executors), std::vector<Condition>());
+                    join_plan_tag, std::move(table_join_executors),
+                    std::move(temp_join_executors), std::vector<Condition>());
 
             } else if (left_need_to_join_executors != nullptr ||
                        right_need_to_join_executors != nullptr) {
@@ -442,8 +493,8 @@ std::shared_ptr<Plan> Planner::generate_select_plan(
     query = logical_optimization(std::move(query), context);
 
     //物理优化
-    auto sel_cols = query->cols;
     std::shared_ptr<Plan> plannerRoot = physical_optimization(query, context);
+    auto sel_cols = query->cols;
     plannerRoot = std::make_shared<ProjectionPlan>(
         T_Projection, std::move(plannerRoot), std::move(sel_cols));
 

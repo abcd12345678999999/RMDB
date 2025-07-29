@@ -20,22 +20,16 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
     std::shared_ptr<Query> query = std::make_shared<Query>();
     if (auto x = std::dynamic_pointer_cast<ast::SelectStmt>(parse)) {
         // 处理表名
-        query->tables = x->tabs;
-        std::string t = query->tables.back();
-        if (t == "LEFT_JOIN") {
-            join_type = JoinType::LEFT_JOIN;
-        } else if (t == "INNER_JOIN" || t == "") {
-            join_type = JoinType::INNER_JOIN;
-        }else if (t == "SEMI_JOIN") {
-            join_type = JoinType::SEMI_JOIN;
-        }
-        query->tables.pop_back();
-        for (int i = 0; i < query->tables.size(); i++) {
-            if (query->tables[i] == "") {
-                query->tables.erase(query->tables.begin() + i);
-                i--;
-            }
-        }
+        query->tables.clear();
+        query->tab_join.clear();
+        for (auto & t : x->tabs) {
+            QTAB tab;
+            tab = {.tab_name = t->tab_name,
+                .jointype = t->jointype,
+                .as_name = t->as_name};
+            query->tab_join.push_back(tab);
+            query->tables.push_back(t->tab_name);
+        } 
         /** TODO: 检查表是否存在 */
         for (const auto& table : query->tables) {
             if (!sm_manager_->db_.is_table(table)) {
@@ -75,10 +69,6 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
                                   .col_name = col.name,
                                   .as_name = col.name,
                                   .aggregate = AggregateType::NONE};
-                std::cout << sel_col.tab_name << " " << query->tables.back() << std::endl;
-                if (join_type == JoinType::SEMI_JOIN && sel_col.tab_name == query->tables.back()) {
-                    continue;
-                }
                 query->cols.push_back(sel_col);
             }
         } else {
@@ -94,10 +84,10 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
             }
         }
         // 处理where条件
-        get_clause(x->conds, query->conds, context);
+        get_clause(query->tab_join, x->conds, query->conds, context);
         check_clause(query->tables, query->conds);
         // 处理having条件
-        get_clause(x->having_conds, query->having_conds, context);
+        get_clause(query->tab_join, x->having_conds, query->having_conds, context);
         check_clause(query->tables, query->having_conds);
         // 检查where条件中是否有聚合函数
         check_conds_with_aggregate(query->conds);
@@ -110,11 +100,11 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
     } else if (auto x = std::dynamic_pointer_cast<ast::UpdateStmt>(parse)) {
         /** TODO: */
         set_clause(x->tab_name, x->set_clauses, query->set_clauses);
-        get_clause(x->conds, query->conds, context);
+        get_clause(query->tab_join, x->conds, query->conds, context);
         check_clause({x->tab_name}, query->conds);
     } else if (auto x = std::dynamic_pointer_cast<ast::DeleteStmt>(parse)) {
         //处理where条件
-        get_clause(x->conds, query->conds, context);
+        get_clause(query->tab_join, x->conds, query->conds, context);
         check_clause({x->tab_name}, query->conds);
     } else if (auto x = std::dynamic_pointer_cast<ast::InsertStmt>(parse)) {
         // 处理insert 的values值
@@ -142,9 +132,6 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
                     throw AmbiguousColumnError(target.col_name);
                 }
                 tab_name = col.tab_name;
-                if (join_type == JoinType::SEMI_JOIN) {
-                    break;
-                }
             }
         }
         if (tab_name.empty()) {
@@ -186,18 +173,26 @@ void Analyze::get_all_cols(const std::vector<std::string>& tab_names,
 }
 
 void Analyze::get_clause(
-    const std::vector<std::shared_ptr<ast::BinaryExpr>>& sv_conds,
+    std::vector<QTAB> tab_join, const std::vector<std::shared_ptr<ast::BinaryExpr>>& sv_conds,
     std::vector<Condition>& conds, Context* context) {
     conds.clear();
+    int idx = 1;
     for (auto& expr : sv_conds) {
         Condition cond;
-        cond.jointype = join_type;
+        cond.jointype = tab_join[idx++].jointype;
+        
         cond.lhs_col = {.tab_name = expr->lhs->tab_name,
                         .col_name = expr->lhs->col_name,
                         .as_name = expr->lhs->as_name,
                         .aggregate = expr->lhs->aggregate,
                         .jointype = expr->type};
         cond.op = convert_sv_comp_op(expr->op);
+        for (auto &t : tab_join) {
+            if (expr->lhs->tab_name == t.as_name) {
+                cond.lhs_col.tab_name = t.tab_name;
+                break;
+            }
+        }
         if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
             cond.is_rhs_val = true;
             cond.is_rhs_list = false;
@@ -224,7 +219,13 @@ void Analyze::get_clause(
                             .as_name = rhs_col->as_name,
                             .aggregate = rhs_col->aggregate,
                             .jointype = expr->type};
-            
+
+            for (auto &t : tab_join) {
+                if (rhs_col->tab_name == t.as_name) {
+                    cond.rhs_col.tab_name = t.tab_name;
+                    break;
+                }
+            }
         } else if (!expr->vals.empty()) {
             cond.is_rhs_val = false;
             cond.is_rhs_list = true;

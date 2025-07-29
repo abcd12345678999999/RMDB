@@ -268,15 +268,20 @@ struct JoinExpr : public TreeNode {
           type(type_) {}
 };
 
-struct tabs_and_join {
-    std::string left_tab_name;
+
+struct TAB_JOIN {
+    std::string tab_name;
     JoinType jointype;
-    std::string right_tab_name;
+    std::string as_name;
+    TAB_JOIN() = default;
+    
+    TAB_JOIN(std::string tab_name_, JoinType jointype_, std::string as_name_)
+        : tab_name(tab_name_), jointype(jointype_), as_name(as_name_) {}
 };
 
 struct SelectStmt : public TreeNode {
     std::vector<std::shared_ptr<Col>> cols;
-    std::vector<std::string> tabs;
+    std::vector<std::shared_ptr<TAB_JOIN>> tabs;
     std::vector<std::shared_ptr<BinaryExpr>> conds;
     std::vector<std::shared_ptr<JoinExpr>> jointree;
     int limit;
@@ -286,7 +291,7 @@ struct SelectStmt : public TreeNode {
     std::vector<std::shared_ptr<OrderBy>> order;
 
     SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
-               std::vector<std::string> tabs_,
+               std::vector<std::shared_ptr<TAB_JOIN>> tabs_,
                std::vector<std::shared_ptr<BinaryExpr>> conds_,
                std::vector<std::shared_ptr<GroupBy>> group_,
                std::vector<std::shared_ptr<BinaryExpr>> having_conds_)
@@ -299,7 +304,7 @@ struct SelectStmt : public TreeNode {
         has_sort = false;
     }
     SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
-               std::vector<std::string> tabs_,
+               std::vector<std::shared_ptr<TAB_JOIN>> tabs_,
                std::vector<std::shared_ptr<BinaryExpr>> conds_,
                std::vector<std::shared_ptr<GroupBy>> group_,
                std::vector<std::shared_ptr<BinaryExpr>> having_conds_,
@@ -314,7 +319,7 @@ struct SelectStmt : public TreeNode {
     }
 
     SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
-               std::vector<std::string> tabs_,
+               std::vector<std::shared_ptr<TAB_JOIN>> tabs_,
                std::vector<std::shared_ptr<BinaryExpr>> conds_,
                std::vector<std::shared_ptr<OrderBy>> order_, int limit_) :
             limit(std::move(limit_)), cols(std::move(cols_)), tabs(std::move(tabs_)), conds(std::move(conds_)), 
@@ -374,7 +379,9 @@ struct SemValue {
 
     SetKnobType sv_setKnobType;
     int sv_limit;
-    std::string sv_join;
+    std::shared_ptr<TAB_JOIN> sv_tab_join;
+    std::vector<std::shared_ptr<TAB_JOIN>> sv_tab_joins;
+    JoinType sv_jointype;
 };
 
 extern std::shared_ptr<ast::TreeNode> parse_tree;

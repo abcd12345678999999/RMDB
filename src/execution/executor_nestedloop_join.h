@@ -45,6 +45,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
 
     const std::vector<ColMeta>& cols() const override { return cols_; }
 
+    size_t tupleLen() const override { return len_; };
+
     void beginTuple() override {
         left_->beginTuple();
         right_->beginTuple();

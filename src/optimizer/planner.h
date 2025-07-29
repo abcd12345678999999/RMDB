@@ -80,4 +80,7 @@ class Planner {
                                             {ast::SV_TYPE_STRING, TYPE_STRING}};
         return m.at(sv_type);
     }
+
+    void check_query_col(std::shared_ptr<Query> &query, Condition & cond);
+
 };

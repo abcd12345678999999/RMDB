@@ -41,8 +41,8 @@ LEFT ON SEMI WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN
 %type <sv_expr> expr
 %type <sv_val> value
 %type <sv_vals> valueList
-%type <sv_str> tbName colName
-%type <sv_strs> tableList colNameList
+%type <sv_str> tbName colName 
+%type <sv_strs> colNameList
 %type <sv_col> col
 %type <sv_cols> colList selector
 %type <sv_set_clause> setClause
@@ -57,7 +57,9 @@ LEFT ON SEMI WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN
 %type <sv_having_conds> having_conds opt_having_conds
 %type <sv_setKnobType> set_knob_type
 %type <sv_limit> opt_limit
-%type <sv_join> joins_clause
+%type <sv_tab_join> tab
+%type <sv_tab_joins> tableList
+%type <sv_jointype> joins_clause
 %%
 start:
         stmt ';'
@@ -487,33 +489,51 @@ selector:
     |   colList
     ;
 
-tableList:
-        tbName
+tab:
+    tbName
     {
-        $$ = std::vector<std::string>{$1,""};
+        $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, "");
     }
-    |   tableList joins_clause tbName
+    | tbName AS tbName
+    {
+        $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, $3);
+    }
+    | joins_clause tbName
+    {
+        $$ = std::make_shared<TAB_JOIN>($2, $1, "");
+    }
+    | joins_clause tbName AS tbName
+    {
+        $$ = std::make_shared<TAB_JOIN>($2, $1, $4);
+    }
+    ;
+
+tableList:
+    tab
+    {
+        $$ = std::vector<std::shared_ptr<TAB_JOIN>>{$1};
+    }
+    | tableList ',' tab
     {
         $$.push_back($3);
+    }
+    | tableList tab
+    {
         $$.push_back($2);
     }
     ;
 
 joins_clause:
-    ',' 
+    LEFT JOIN
     {
-        $$ = "";
-    }
-    | LEFT JOIN
-    {
-        $$ = "LEFT_JOIN";
+        $$ = JoinType::LEFT_JOIN;
     }
     | SEMI JOIN
     {
-        $$ = "SEMI_JOIN";
+        $$ = JoinType::SEMI_JOIN;
     }
     | JOIN {
-        $$ = "INNER_JOIN";
+        $$ = JoinType::INNER_JOIN;
     }
     ;
 

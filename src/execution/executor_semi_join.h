@@ -48,6 +48,8 @@ class SemiJoinExecutor : public AbstractExecutor {
 
     const std::vector<ColMeta>& cols() const override { return cols__; }
 
+    size_t tupleLen() const override { return len__;};
+
     void beginTuple() override {
         left_->beginTuple();
         right_->beginTuple();

@@ -190,12 +190,11 @@ struct SetClause {
     SetOp op;
 };
 
-// struct JoinInfo {
-//     std::string left_table;
-//     std::string right_table;
-//     std::vector<Condition> conds;  // 连接条件
-//     JoinType jointype;                 // 连接类型（INNER/LEFT）
-// };
+struct QTAB {
+    std::string tab_name;
+    JoinType jointype;
+    std::string as_name;
+};
 
 class Query {
    public:
@@ -206,7 +205,9 @@ class Query {
     // 投影列
     std::vector<TabCol> cols;
     // 表名
+    std::vector<QTAB> tab_join;
     std::vector<std::string> tables;
+    std::vector<JoinType> join_connect;
     // update 的set 值
     std::vector<SetClause> set_clauses;
     //insert 的values值

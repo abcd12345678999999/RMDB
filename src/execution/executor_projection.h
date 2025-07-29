@@ -34,7 +34,6 @@ class ProjectionExecutor : public AbstractExecutor {
 
         size_t curr_offset = 0;
         auto& prev_cols = prev_->cols();
-        std::cout << sel_cols.size() << " " << sel_cols[0].tab_name << std::endl;
         for (auto& sel_col : sel_cols) {
             auto pos = get_col(prev_cols, sel_col);
             sel_idxs_.push_back(pos - prev_cols.begin());
