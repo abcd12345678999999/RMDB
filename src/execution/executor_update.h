@@ -136,18 +136,19 @@ class UpdateExecutor : public AbstractExecutor {
                     if (i.op == SetOp::OP_ADD) {
                         value.int_val += old_val;
                     } else if (i.op == SetOp::OP_SUB) {
-                        value.int_val -= old_val;
+                        value.int_val = old_val - value.int_val;
                     }
                 } else if (col.type == TYPE_FLOAT) {
                     auto old_val = *(float*)rec_buf;
                     if (i.op == SetOp::OP_ADD) {
                         value.float_val += old_val;
                     } else if (i.op == SetOp::OP_SUB) {
-                        value.float_val -= old_val;
+                        value.float_val = old_val - value.float_val;
                     }
                 } else if (col.type == TYPE_STRING) {
                     //do nothing
                 }
+            
                 value.init_raw(col.len);
                 //更新记录数据
                 memcpy(rec->data + col.offset, value.raw->data, col.len);

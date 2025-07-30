@@ -100,6 +100,8 @@ std::vector<Condition> pop_conds(std::vector<Condition>& conds,
     // auto has_tab = [&](const std::string &tab_name) {
     //     return std::find(tab_names.begin(), tab_names.end(), tab_name) != tab_names.end();
     // };
+
+    // 删除右表中不是列的选项，放入到slove_conds中，方便后续进行连接查询。
     std::vector<Condition> solved_conds;
     auto it = conds.begin();
     while (it != conds.end()) {
@@ -158,6 +160,7 @@ int push_conds(Condition* cond, std::shared_ptr<Plan> plan) {
 std::shared_ptr<Plan> pop_scan(int* scantbl, std::string table,
                                std::vector<std::string>& joined_tables,
                                std::vector<std::shared_ptr<Plan>> plans) {
+    // 找到table表格中所属的谓词计划。
     for (size_t i = 0; i < plans.size(); i++) {
         auto x = std::dynamic_pointer_cast<ScanPlan>(plans[i]);
         if (x->tab_name_.compare(table) == 0) {
@@ -170,6 +173,7 @@ std::shared_ptr<Plan> pop_scan(int* scantbl, std::string table,
 }
 
 void Planner:: check_query_col(std::shared_ptr<Query> &query, Condition & cond) {
+    // 自己编写的函数，用于筛选查询连接条件。
     int right = 0;
     for (int i = 0; i < query->tables.size(); i++) {
         if (query->tables[i] == cond.rhs_col.tab_name) {
@@ -199,11 +203,12 @@ std::shared_ptr<Query> Planner::logical_optimization(
 }
 
 std::shared_ptr<Plan> Planner::physical_optimization(
+    // 方便后续构建一个算子树，这里再实现查询计划策略。
     std::shared_ptr<Query> query, Context* context) {
     std::shared_ptr<Plan> plan = make_one_rel(query);
 
     // 其他物理优化
-
+    
     // 处理groupby
     plan = generate_group_plan(query, std::move(plan));
     // 处理聚合
@@ -215,10 +220,12 @@ std::shared_ptr<Plan> Planner::physical_optimization(
 }
 
 std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
+    // 实现连接条件。
     auto x = std::dynamic_pointer_cast<ast::SelectStmt>(query->parse);
     std::vector<std::string> tables = query->tables;
     // // Scan table , 生成表算子列表tab_nodes
     std::vector<std::shared_ptr<Plan>> table_scan_executors(tables.size());
+    // 处理所有表的谓词计划，这里就不需要进行多表连接，可以单独搞定。
     for (size_t i = 0; i < tables.size(); i++) {
         auto curr_conds = pop_conds(query->conds, tables[i]);
         // int index_no = get_indexNo(tables[i], curr_conds);
@@ -281,11 +288,12 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
         scantbl[i] = -1;
     }
     // 假设在ast中已经添加了jointree，这里需要修改的逻辑是，先处理jointree，然后再考虑剩下的部分
+    // 进行多表连接操作，预选处理一个表a，然后实现第二个条件的连接b，然后a再和b结合，不断地迭代下去。
     if (conds.size() >= 1) {
         // 有连接条件
 
         // 根据连接条件，生成第一层join
-        std::vector<std::string> joined_tables(tables.size());
+        std::vector<std::string> joined_tables(tables.size()); // 方便后续处理。
         auto it = conds.begin();
         while (it != conds.end()) {
             std::shared_ptr<Plan> left, right;
@@ -355,7 +363,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 }else if (it->jointype == JoinType::LEFT_JOIN) {
                     join_plan_tag = T_LeftJoin;
                 }
-                check_query_col(query, *it);
                 std::shared_ptr<Plan> temp_join_executors =
                     std::make_shared<JoinPlan>(
                         join_plan_tag, std::move(left_need_to_join_executors),
@@ -385,13 +392,13 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 }else {
                     join_plan_tag = T_NestLoop;
                 }
-
                 table_join_executors = std::make_shared<JoinPlan>(
                     join_plan_tag, std::move(left_need_to_join_executors),
                     std::move(table_join_executors), join_conds);
             } else {
                 push_conds(std::move(&(*it)), table_join_executors);
             }
+            check_query_col(query, *it);
             it = conds.erase(it);
         }
     } else {

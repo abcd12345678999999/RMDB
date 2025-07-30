@@ -122,6 +122,7 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
                              TabCol target) {
     // 如果存在模糊匹配，我们这里我们就根据左表查询，暂时不考虑其他的因素。
     // 比如select id from t1, t2. 我们就会按照左表进行返回查询，具体原因后面存在一个半连接的题目。
+    // 本函数的作用是检查列是否合法并且补全列的表名。
     if (target.tab_name.empty()) {
         // Table name not specified, infer table name from column name
         std::string tab_name;
@@ -135,6 +136,7 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
                 break;
             }
         }
+        // 如果col为COUNT(*)是合法的，直接返回。
         if (tab_name.empty()) {
             if (target.col_name == "*" &&
                 target.aggregate == AggregateType::COUNT) {
@@ -164,6 +166,7 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
 
 void Analyze::get_all_cols(const std::vector<std::string>& tab_names,
                            std::vector<ColMeta>& all_cols) {
+    // 得到数据库中所有表的所有列元数据。
     for (auto& sel_tab_name : tab_names) {
         // 这里db_不能写成get_db(), 注意要传指针
         const auto& sel_tab_cols =
@@ -176,6 +179,7 @@ void Analyze::get_all_cols(const std::vector<std::string>& tab_names,
 void Analyze::get_clause(
     std::vector<QTAB> tab_join, const std::vector<std::shared_ptr<ast::BinaryExpr>>& sv_conds,
     std::vector<Condition>& conds, Context* context) {
+    // 将语法树中的where条件加入到query的conds中去。
     conds.clear();
     int idx = 1;
     for (auto& expr : sv_conds) {
@@ -197,6 +201,7 @@ void Analyze::get_clause(
             }
         }
         if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
+            // 如果右边为是一个值，单独对值进行操作。
             cond.is_rhs_val = true;
             cond.is_rhs_list = false;
             cond.is_rhs_query = false;
@@ -204,6 +209,7 @@ void Analyze::get_clause(
         } else if (auto rhs_subquery =
                        std::dynamic_pointer_cast<ast::SelectStmt>(
                            expr->subquery)) {
+            // 如果右边是一个子查询，先得到子查询结果之后再进行存储。
             cond.is_rhs_val = false;
             cond.is_rhs_list = false;
             cond.is_rhs_query = true;
@@ -214,6 +220,7 @@ void Analyze::get_clause(
                 portal_->run_and_get_result(stmt, ql_manager_, context);
         } else if (auto rhs_col =
                        std::dynamic_pointer_cast<ast::Col>(expr->rhs)) {
+            // 如果右边是一个列。
             cond.is_rhs_val = false;
             cond.is_rhs_list = false;
             cond.is_rhs_query = false;
@@ -231,6 +238,7 @@ void Analyze::get_clause(
                 }
             }
         } else if (!expr->vals.empty()) {
+            // 如果右边为是多个值，加入到cond中val_list里面去。
             cond.is_rhs_val = false;
             cond.is_rhs_list = true;
             cond.is_rhs_query = false;
@@ -238,6 +246,7 @@ void Analyze::get_clause(
                 cond.rhs_val_list.push_back(convert_sv_value(sv_val));
             }
         } else {
+            // 表示不存在一个合法条件（右边为空）。
             cond.is_rhs_val = false;
             cond.is_rhs_query = false;
             cond.is_rhs_list = false;
@@ -250,6 +259,7 @@ void Analyze::set_clause(
     const std::string& tab_name,
     const std::vector<std::shared_ptr<ast::SetClause>>& sv_conds,
     std::vector<SetClause>& conds) {
+    // 将ast中的setClause放入到query中的setClause
     conds.clear();
     for (auto& expr : sv_conds) {
         SetClause cond;
@@ -330,7 +340,7 @@ void Analyze::check_clause(const std::vector<std::string>& tab_names,
         ColType lhs_type = lhs_col->type;
         ColType rhs_type;
 
-        if (cond.is_rhs_val) {
+        if (cond.is_rhs_val) { // 如果右边为一个值，直接记录类型。
             rhs_type = cond.rhs_val.type;
             if (rhs_type == TYPE_FLOAT) {
                 cond.rhs_val.init_raw(sizeof(float));
@@ -339,23 +349,23 @@ void Analyze::check_clause(const std::vector<std::string>& tab_names,
             } else {
                 cond.rhs_val.init_raw(lhs_col->len);
             }
-        } else if (cond.is_rhs_query) {
-            if (cond.rhs_query_res.second.empty()) {
+        } else if (cond.is_rhs_query) { // 如果右边是子查询，进行判断。
+            if (cond.rhs_query_res.second.empty()) { // 子查询结果为空，不合法。
                 throw RMDBError("Subquery returns no result");
             } else if (cond.op != OP_IN &&
-                       cond.rhs_query_res.second.size() > 1) {
+                       cond.rhs_query_res.second.size() > 1) { // 不是in操作符并且子查询结果有多个，不合法。
                 throw RMDBError("Subquery returns more than one result");
-            } else if (cond.rhs_query_res.first.size() != 1) {
+            } else if (cond.rhs_query_res.first.size() != 1) { // 子查询结果存在多个列，不合法。只可以为1个。
                 throw RMDBError("Subquery returns more than one column");
             } else if (cond.rhs_query_res.first[0].type != lhs_type &&
                        (cond.rhs_query_res.first[0].type == TYPE_STRING ||
-                        lhs_type == TYPE_STRING)) {
+                        lhs_type == TYPE_STRING)) { // 子查询结果的列的类型和左边的类型不匹配，报错。
                 throw IncompatibleTypeError(
                     coltype2str(lhs_type),
                     coltype2str(cond.rhs_query_res.first[0].type));
             }
             continue;
-        } else if (cond.is_rhs_list) {
+        } else if (cond.is_rhs_list) { // 如果右边为多个值查询。
             auto type = lhs_col->type;
             for (auto& val : cond.rhs_val_list) {
                 if (val.type != type &&
@@ -365,7 +375,7 @@ void Analyze::check_clause(const std::vector<std::string>& tab_names,
                 }
             }
             continue;
-        } else {
+        } else { // 右边为一个列
             TabMeta& rhs_tab =
                 sm_manager_->db_.get_table(cond.rhs_col.tab_name);
             auto rhs_col = rhs_tab.get_col(cond.rhs_col.col_name);
@@ -382,6 +392,7 @@ void Analyze::check_clause(const std::vector<std::string>& tab_names,
 void Analyze::check_col_group_and_aggr(const std::vector<TabCol>& cols,
                                        const std::vector<TabCol>& group_cols) {
     if (group_cols.empty()) {
+        // 如果不存在group by，那么聚合函数的列就不可以和普通的列一起使用。
         bool has_aggr =
             std::any_of(cols.begin(), cols.end(), [](const TabCol& col) {
                 return col.aggregate != AggregateType::NONE;
@@ -395,6 +406,7 @@ void Analyze::check_col_group_and_aggr(const std::vector<TabCol>& cols,
                 "Non aggregate column in select list with aggregate column");
         }
     } else {
+        // 如果存在group by，那么选择的普通列必须是group by选择的子列。
         for (auto& col : cols) {
             if (col.aggregate != AggregateType::NONE) {
                 continue;
@@ -416,9 +428,9 @@ void Analyze::check_col_group_and_aggr(const std::vector<TabCol>& cols,
 
 void Analyze::check_conds_with_aggregate(const std::vector<Condition>& conds) {
     for (auto& cond : conds) {
+        // 如果where条件中左边或者右边是聚合函数就会出问题。
         if (cond.lhs_col.aggregate != AggregateType::NONE ||
-            (!cond.is_rhs_val && !cond.is_rhs_query && !cond.is_rhs_list &&
-             cond.rhs_col.aggregate != AggregateType::NONE)) {
+            (cond.rhs_col.aggregate != AggregateType::NONE)) {
             throw RMDBError("Aggregate column in where clause");
         }
     }
@@ -428,6 +440,7 @@ void Analyze::check_having_conds(const std::vector<Condition>& having_conds,
                                  const std::vector<TabCol>& group_cols) {
     for (auto& cond : having_conds) {
         if (cond.lhs_col.aggregate == AggregateType::NONE) {
+            // 如果左边不是聚合函数，就需要判断左边选择的列是否是group by中的。
             bool found = std::any_of(
                 group_cols.begin(), group_cols.end(),
                 [&](const TabCol& group_col) {
@@ -441,6 +454,7 @@ void Analyze::check_having_conds(const std::vector<Condition>& having_conds,
                 throw RMDBError("Non aggregate column not in group by");
             }
         }
+        // 如果右边为一个列，必须是group by中的一个子列。
         if (!cond.is_rhs_val && !cond.is_rhs_query && !cond.is_rhs_list &&
             cond.rhs_col.aggregate == AggregateType::NONE) {
             bool found = std::any_of(
@@ -463,6 +477,7 @@ void Analyze::check_group(const std::vector<TabCol>& group_cols,
                           const std::vector<std::string>& tab_names) {
     std::vector<ColMeta> all_cols;
     get_all_cols(tab_names, all_cols);
+    // 检查group by中选择的列是否存在。
     for (auto& group_col : group_cols) {
         bool found = false;
         for (auto& col : all_cols) {
@@ -480,12 +495,14 @@ void Analyze::check_group(const std::vector<TabCol>& group_cols,
 
 void Analyze::check_without_group(const std::vector<TabCol>& group_cols,
                                   const std::vector<Condition>& having_conds) {
+    // 如果没有group by只存在having条件，直接报错。
     if (group_cols.empty() && !having_conds.empty()) {
         throw RMDBError("Having clause without group by");
     }
 }
 
 Value Analyze::convert_sv_value(const std::shared_ptr<ast::Value>& sv_val) {
+    // 将ast中的值转化为Value类型。
     Value val;
     if (auto int_lit = std::dynamic_pointer_cast<ast::IntLit>(sv_val)) {
         val.set_int(int_lit->val);
@@ -502,6 +519,7 @@ Value Analyze::convert_sv_value(const std::shared_ptr<ast::Value>& sv_val) {
 }
 
 CompOp Analyze::convert_sv_comp_op(ast::SvCompOp op) {
+    // 将ast中的操作符转化为CompOp类型。
     std::map<ast::SvCompOp, CompOp> m = {
         {ast::SV_OP_EQ, OP_EQ}, {ast::SV_OP_NE, OP_NE}, {ast::SV_OP_LT, OP_LT},
         {ast::SV_OP_GT, OP_GT}, {ast::SV_OP_LE, OP_LE}, {ast::SV_OP_GE, OP_GE},
