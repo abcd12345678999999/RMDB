@@ -39,7 +39,7 @@ class Analyze {
                                       Context* context);
 
    private:
-    TabCol check_column(const std::vector<ColMeta>& all_cols, TabCol target);
+    TabCol check_column(std::vector<QTAB> tab_join, const std::vector<ColMeta>& all_cols, TabCol target);
     void get_all_cols(const std::vector<std::string>& tab_names,
                       std::vector<ColMeta>& all_cols);
     void get_clause(
@@ -49,7 +49,7 @@ class Analyze {
         const std::string& tab_name,
         const std::vector<std::shared_ptr<ast::SetClause>>& sv_conds,
         std::vector<SetClause>& conds);
-    void check_clause(const std::vector<std::string>& tab_names,
+    void check_clause(std::vector<QTAB> tab_join, const std::vector<std::string>& tab_names,
                       std::vector<Condition>& conds);
     void check_col_group_and_aggr(const std::vector<TabCol>& cols,
                                   const std::vector<TabCol>& group_cols);

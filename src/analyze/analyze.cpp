@@ -58,8 +58,10 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
         }
         // 如果有group by，检查group by的列是否存在
         for (auto& group_col : query->group_cols) {
-            group_col = check_column(all_cols, group_col);  // Group列元数据校验
+            group_col = check_column(query->tab_join, all_cols, group_col);  // Group列元数据校验
         }
+
+        // 之前check_column判断group by的列中不会判断count(*),这里重新检查一下。
         check_group(query->group_cols, query->tables);
 
         if (query->cols.empty()) {
@@ -80,15 +82,15 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
                     sel_col.col_name = all_cols[0].name;
                     sel_col.tab_name = all_cols[0].tab_name;
                 }
-                sel_col = check_column(all_cols, sel_col);  // 列元数据校验
+                sel_col = check_column(query->tab_join, all_cols, sel_col);  // 列元数据校验
             }
         }
         // 处理where条件
         get_clause(query->tab_join, x->conds, query->conds, context);
-        check_clause(query->tables, query->conds);
+        check_clause(query->tab_join, query->tables, query->conds);
         // 处理having条件
         get_clause(query->tab_join, x->having_conds, query->having_conds, context);
-        check_clause(query->tables, query->having_conds);
+        check_clause(query->tab_join, query->tables, query->having_conds);
         // 检查where条件中是否有聚合函数
         check_conds_with_aggregate(query->conds);
         // 检查having条件中是否有不是聚合函数也不是group by的列
@@ -101,11 +103,11 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
         /** TODO: */
         set_clause(x->tab_name, x->set_clauses, query->set_clauses);
         get_clause(query->tab_join, x->conds, query->conds, context);
-        check_clause({x->tab_name}, query->conds);
+        check_clause(query->tab_join, {x->tab_name}, query->conds);
     } else if (auto x = std::dynamic_pointer_cast<ast::DeleteStmt>(parse)) {
         //处理where条件
         get_clause(query->tab_join, x->conds, query->conds, context);
-        check_clause({x->tab_name}, query->conds);
+        check_clause(query->tab_join, {x->tab_name}, query->conds);
     } else if (auto x = std::dynamic_pointer_cast<ast::InsertStmt>(parse)) {
         // 处理insert 的values值
         for (auto& sv_val : x->vals) {
@@ -118,7 +120,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
     return query;
 }
 
-TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
+TabCol Analyze::check_column(std::vector<QTAB> tab_join, const std::vector<ColMeta>& all_cols,
                              TabCol target) {
     // 如果存在模糊匹配，我们这里我们就根据左表查询，暂时不考虑其他的因素。
     // 比如select id from t1, t2. 我们就会按照左表进行返回查询，具体原因后面存在一个半连接的题目。
@@ -147,6 +149,12 @@ TabCol Analyze::check_column(const std::vector<ColMeta>& all_cols,
         target.tab_name = tab_name;
     } else {
         /** TODO: Make sure target column exists */
+        for (auto &t : tab_join) {
+            if (t.as_name != "" && target.tab_name == t.as_name) {
+                target.tab_name = t.tab_name;
+                break;
+            }
+        }
         int count = 0;
         for (auto& col : all_cols) {  // 遍历查找是否存在以及是否重复
             if (col.name == target.col_name &&
@@ -283,7 +291,7 @@ void Analyze::set_clause(
     }
 }
 
-void Analyze::check_clause(const std::vector<std::string>& tab_names,
+void Analyze::check_clause(std::vector<QTAB> tab_join, const std::vector<std::string>& tab_names,
                            std::vector<Condition>& conds) {
     // auto all_cols = get_all_cols(tab_names);
     std::vector<ColMeta> all_cols;
@@ -291,19 +299,23 @@ void Analyze::check_clause(const std::vector<std::string>& tab_names,
     // Get raw values in where clause
     for (auto& cond : conds) {
         // Infer table name from column name
-        cond.lhs_col = check_column(all_cols, cond.lhs_col);
+        cond.lhs_col = check_column(tab_join, all_cols, cond.lhs_col);
         if (!cond.is_rhs_val && !cond.is_rhs_query && !cond.is_rhs_list) {
-            cond.rhs_col = check_column(all_cols, cond.rhs_col);
+            cond.rhs_col = check_column(tab_join, all_cols, cond.rhs_col);
         }
         // 如果是count(*)，则不需要检查类型
+        // 这里需要单独进行判断，如果是having条件是可以接受count(*)的，但是普通的where不可以。
         if (cond.lhs_col.aggregate == AggregateType::COUNT &&
             cond.lhs_col.col_name == "*") {
+            // count(*)类型一定是一个int，判断右边是什么类型，进行分类讨论。
+            // 下面的判断条件可以参考不是count的说明.
             ColType lhs_type = TYPE_INT;
             ColType rhs_type;
             if (cond.is_rhs_val) {
                 rhs_type = cond.rhs_val.type;
                 cond.rhs_val.init_raw();
             } else if (cond.is_rhs_query) {
+                
                 if (cond.rhs_query_res.second.empty()) {
                     throw RMDBError("Subquery returns no result");
                 } else if (cond.op != OP_IN &&
@@ -428,9 +440,9 @@ void Analyze::check_col_group_and_aggr(const std::vector<TabCol>& cols,
 
 void Analyze::check_conds_with_aggregate(const std::vector<Condition>& conds) {
     for (auto& cond : conds) {
-        // 如果where条件中左边或者右边是聚合函数就会出问题。
         if (cond.lhs_col.aggregate != AggregateType::NONE ||
-            (cond.rhs_col.aggregate != AggregateType::NONE)) {
+            (!cond.is_rhs_val && !cond.is_rhs_query && !cond.is_rhs_list &&
+             cond.rhs_col.aggregate != AggregateType::NONE)) {
             throw RMDBError("Aggregate column in where clause");
         }
     }
