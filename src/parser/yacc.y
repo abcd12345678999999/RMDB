@@ -22,7 +22,7 @@ using namespace ast;
 
 // keywords
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER GROUP BY HAVING SUM COUNT MAX MIN AVG AS LIMIT
-LEFT ON SEMI WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY GROUP_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
+EXPLAIN LEFT ON SEMI WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY GROUP_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ IN T_EOF
 
@@ -176,6 +176,18 @@ dml:
     |   SELECT selector FROM tableList optWhereClause opt_order_clause opt_limit
     {
         $$ = std::make_shared<SelectStmt>($2, $4, $5, $6, $7);
+    }
+    |   EXPLAIN SELECT selector FROM tableList optWhereClause opt_group_clause opt_having_conds
+    {
+        $$ = std::make_shared<SelectStmt>($3, $5, $6, $7, $8);
+    }
+    |   EXPLAIN SELECT selector FROM tableList optWhereClause opt_group_clause opt_having_conds opt_order_clause
+    {
+        $$ = std::make_shared<SelectStmt>($3, $5, $6, $7, $8, $9);
+    }
+    |   EXPLAIN SELECT selector FROM tableList optWhereClause opt_order_clause opt_limit
+    {
+        $$ = std::make_shared<SelectStmt>($3, $5, $6, $7, $8);
     }
     ;
 
@@ -494,6 +506,10 @@ tab:
     {
         $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, "", nullptr);
     }
+    | tbName tbName
+    {
+        $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, $2, nullptr);
+    }
     | tbName AS tbName
     {
         $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, $3, nullptr);
@@ -505,6 +521,10 @@ tab:
     | joins_clause tbName AS tbName ON condition
     {
         $$ = std::make_shared<TAB_JOIN>($2, $1, $4, $6);
+    }
+    | joins_clause tbName tbName ON condition
+    {
+        $$ = std::make_shared<TAB_JOIN>($2, $1, $3, $5);
     }
     ;
 
