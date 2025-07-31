@@ -189,7 +189,7 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
             }
             if (col_str == "") {
                 col_str = "NULL";
-            }else if (col_str == "0") {
+            }else if (col_str == "-1") {
                 col_str = "NULL";
             }
             columns.push_back(col_str);

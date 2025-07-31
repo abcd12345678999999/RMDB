@@ -306,6 +306,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
             break;
         }
         // 根据连接条件，生成第2-n层join
+        // 根据第一次的结果，先生成后面两次的结果之后再进行拼接，构建一颗查询计划树。
         it = conds.begin();
         while (it != conds.end()) {
             PlanTag join_plan_tag;
@@ -319,6 +320,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
             std::shared_ptr<Plan> left_need_to_join_executors = nullptr;
             std::shared_ptr<Plan> right_need_to_join_executors = nullptr;
             bool isneedreverse = false;
+            // 如果当前选择的表格中左表和右表都查询不到，就弹出一个扫描计划进行拼接。
             if (std::find(joined_tables.begin(), joined_tables.end(),
                           it->lhs_col.tab_name) == joined_tables.end()) {
                 left_need_to_join_executors =
@@ -333,14 +335,11 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 isneedreverse = true;
             }
 
-            // if (it->lhs_col.tab_name == query->tables.back()) {
-            //     swap(left_need_to_join_executors, right_need_to_join_executors);
-            // }
-
+            // 如果左右表都没有被选择，
             if (left_need_to_join_executors != nullptr &&
                 right_need_to_join_executors != nullptr) {
                 std::vector<Condition> join_conds{*it};
-                
+
                 std::shared_ptr<Plan> temp_join_executors =
                     std::make_shared<JoinPlan>(
                         join_plan_tag, std::move(left_need_to_join_executors),

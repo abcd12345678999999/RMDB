@@ -60,7 +60,7 @@ class LeftJoinExecutor : public AbstractExecutor {
                 auto record = std::make_unique<RmRecord>(len_);
                 auto left_record = left_->Next();
                 memcpy(record->data, left_record->data, left_->tupleLen());
-                memset(record->data + left_->tupleLen(), '\0', right_->tupleLen());
+                memset(record->data + left_->tupleLen(), -1, right_->tupleLen());
                 cnt.push_back(std::move(record));
             }
         }
