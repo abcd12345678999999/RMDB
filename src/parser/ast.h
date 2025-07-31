@@ -273,10 +273,13 @@ struct TAB_JOIN {
     std::string tab_name;
     JoinType jointype;
     std::string as_name;
+    std::shared_ptr<BinaryExpr> sv_cond;
+
     TAB_JOIN() = default;
     
-    TAB_JOIN(std::string tab_name_, JoinType jointype_, std::string as_name_)
-        : tab_name(tab_name_), jointype(jointype_), as_name(as_name_) {}
+    TAB_JOIN(std::string tab_name_, JoinType jointype_, std::string as_name_
+    , std::shared_ptr<BinaryExpr> sv_cond_)
+        : tab_name(tab_name_), jointype(jointype_), as_name(as_name_), sv_cond(sv_cond_) {}
 };
 
 struct SelectStmt : public TreeNode {

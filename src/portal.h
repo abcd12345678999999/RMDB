@@ -27,6 +27,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution/execution_sort.h"
 #include "execution/executor_semi_join.h"
 #include "common/common.h"
+#include "execution/executor_left_join.h"
 
 typedef enum portalTag{
     PORTAL_Invalid_Query = 0,
@@ -201,7 +202,7 @@ class Portal
                                 std::move(right), std::move(x->conds_));
                                 return join;
             }else if (x->tag == PlanTag::T_LeftJoin) {
-                std::unique_ptr<AbstractExecutor> join = std::make_unique<NestedLoopJoinExecutor>(
+                std::unique_ptr<AbstractExecutor> join = std::make_unique<LeftJoinExecutor>(
                                 std::move(left), 
                                 std::move(right), std::move(x->conds_));
                                 return join;

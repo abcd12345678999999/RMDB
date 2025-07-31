@@ -227,7 +227,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
     std::vector<std::shared_ptr<Plan>> table_scan_executors(tables.size());
     // 处理所有表的谓词计划，这里就不需要进行多表连接，可以单独搞定。
     for (size_t i = 0; i < tables.size(); i++) {
-        auto curr_conds = pop_conds(query->conds, tables[i]);
+        std::vector<Condition> curr_conds = pop_conds(query->conds, tables[i]);
         // int index_no = get_indexNo(tables[i], curr_conds);
         std::vector<std::string> index_col_names;
         bool index_exist =
@@ -308,6 +308,14 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
         // 根据连接条件，生成第2-n层join
         it = conds.begin();
         while (it != conds.end()) {
+            PlanTag join_plan_tag;
+            if (it->jointype == JoinType::SEMI_JOIN) {
+                join_plan_tag = T_SemiJoin;
+            }else if (it->jointype == JoinType::LEFT_JOIN) {
+                join_plan_tag = T_LeftJoin;
+            }else {
+                join_plan_tag = T_NestLoop;
+            }
             std::shared_ptr<Plan> left_need_to_join_executors = nullptr;
             std::shared_ptr<Plan> right_need_to_join_executors = nullptr;
             bool isneedreverse = false;
@@ -333,14 +341,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 right_need_to_join_executors != nullptr) {
                 std::vector<Condition> join_conds{*it};
                 
-                PlanTag join_plan_tag;
-                if (it->jointype == JoinType::SEMI_JOIN) {
-                    join_plan_tag = T_SemiJoin;
-                }else if (it->jointype == JoinType::INNER_JOIN) {
-                    join_plan_tag = T_NestLoop;
-                }else if (it->jointype == JoinType::LEFT_JOIN) {
-                    join_plan_tag = T_LeftJoin;
-                }
                 std::shared_ptr<Plan> temp_join_executors =
                     std::make_shared<JoinPlan>(
                         join_plan_tag, std::move(left_need_to_join_executors),
@@ -363,13 +363,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                         std::move(right_need_to_join_executors);
                 }
                 std::vector<Condition> join_conds{*it};
-
-                PlanTag join_plan_tag;
-                if (it->jointype == JoinType::SEMI_JOIN) {
-                    join_plan_tag = T_SemiJoin;
-                }else {
-                    join_plan_tag = T_NestLoop;
-                }
                 table_join_executors = std::make_shared<JoinPlan>(
                     join_plan_tag, std::move(left_need_to_join_executors),
                     std::move(table_join_executors), join_conds);
@@ -387,9 +380,18 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
     //连接剩余表
     for (size_t i = 0; i < tables.size(); i++) {
         if (scantbl[i] == -1) {
+            PlanTag join_plan_tag;
+            auto it = query->tab_join[i];
+            if (it.jointype == JoinType::SEMI_JOIN) {
+                join_plan_tag = T_SemiJoin;
+            }else if (it.jointype == JoinType::LEFT_JOIN) {
+                join_plan_tag = T_LeftJoin;
+            }else {
+                join_plan_tag = T_NestLoop;
+            }
             table_join_executors = std::make_shared<JoinPlan>(
-                T_NestLoop, std::move(table_scan_executors[i]),
-                std::move(table_join_executors), std::vector<Condition>());
+                join_plan_tag, std::move(table_join_executors),
+                std::move(table_scan_executors[i]), std::vector<Condition>());
         }
     }
 

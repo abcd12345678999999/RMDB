@@ -274,10 +274,6 @@ optWhereClause:
     {
         $$ = $2;
     }
-    |   ON whereClause
-    {
-        $$ = $2;
-    }
     ;
 
 whereClause:
@@ -496,19 +492,19 @@ selector:
 tab:
     tbName
     {
-        $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, "");
+        $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, "", nullptr);
     }
     | tbName AS tbName
     {
-        $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, $3);
+        $$ = std::make_shared<TAB_JOIN>($1, JoinType::INNER_JOIN, $3, nullptr);
     }
-    | joins_clause tbName
+    | joins_clause tbName ON condition
     {
-        $$ = std::make_shared<TAB_JOIN>($2, $1, "");
+        $$ = std::make_shared<TAB_JOIN>($2, $1, "", $4);
     }
-    | joins_clause tbName AS tbName
+    | joins_clause tbName AS tbName ON condition
     {
-        $$ = std::make_shared<TAB_JOIN>($2, $1, $4);
+        $$ = std::make_shared<TAB_JOIN>($2, $1, $4, $6);
     }
     ;
 

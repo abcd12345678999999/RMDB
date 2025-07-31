@@ -187,6 +187,11 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
                 col_str = std::string((char*)rec_buf, col.len);
                 col_str.resize(strlen(col_str.c_str()));
             }
+            if (col_str == "") {
+                col_str = "NULL";
+            }else if (col_str == "0") {
+                col_str = "NULL";
+            }
             columns.push_back(col_str);
         }
         // print record into buffer

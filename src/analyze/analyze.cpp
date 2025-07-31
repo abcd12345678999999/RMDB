@@ -22,6 +22,18 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
         // 处理表名
         query->tables.clear();
         query->tab_join.clear();
+        auto find_as_name = [&] (std::vector<QTAB> &tab_join, std::string &target) -> bool {
+            for (auto & t : tab_join) {
+                if (t.as_name != "" && t.as_name == target) {
+                    target = t.tab_name;
+                    return true;
+                }
+                if (t.tab_name == target) {
+                    return true;
+                }
+            }
+            return false;
+        };
         for (auto & t : x->tabs) {
             QTAB tab;
             tab = {.tab_name = t->tab_name,
@@ -29,7 +41,21 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
                 .as_name = t->as_name};
             query->tab_join.push_back(tab);
             query->tables.push_back(t->tab_name);
+            if (t->sv_cond != nullptr) {
+                if (!find_as_name(query->tab_join, t->sv_cond->lhs->tab_name)) {
+                    throw ColumnNotFoundError(t->sv_cond->lhs->tab_name + '.' + t->sv_cond->lhs->col_name);
+                }
+                if (auto rhs_col = std::dynamic_pointer_cast<ast::Col>(t->sv_cond->rhs)) {
+                    if (!find_as_name(query->tab_join, rhs_col->tab_name)) {
+                        throw ColumnNotFoundError(rhs_col->tab_name + '.' + rhs_col->col_name);
+                    }
+                }
+                x->conds.insert(x->conds.begin(), t->sv_cond);
+            }
         } 
+        if (x->tabs.size() > 1) {
+            query->tab_join[0].jointype = query->tab_join[1].jointype;
+        }
         /** TODO: 检查表是否存在 */
         for (const auto& table : query->tables) {
             if (!sm_manager_->db_.is_table(table)) {
@@ -192,7 +218,7 @@ void Analyze::get_clause(
     int idx = 1;
     for (auto& expr : sv_conds) {
         Condition cond;
-        if (idx < tab_join.size()) cond.jointype = tab_join[idx++].jointype;
+        if (idx < (int)tab_join.size()) cond.jointype = tab_join[idx++].jointype;
         
         cond.lhs_col = {.tab_name = expr->lhs->tab_name,
                         .col_name = expr->lhs->col_name,

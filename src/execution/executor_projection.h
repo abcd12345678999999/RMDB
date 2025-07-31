@@ -60,8 +60,7 @@ class ProjectionExecutor : public AbstractExecutor {
         auto rec = std::make_unique<RmRecord>(len_);
         auto& prev_cols = prev_->cols();
         auto prev_rec = prev_->Next();
-        for (size_t i = 0; i < sel_idxs_.size();
-             i++) {  // 从prev_rec中取出需要的字段
+        for (size_t i = 0; i < sel_idxs_.size(); i++) {  // 从prev_rec中取出需要的字段
             auto idx = sel_idxs_[i];
             if (prev_is_aggr_) {
                 idx = i;
