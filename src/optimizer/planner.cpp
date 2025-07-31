@@ -205,6 +205,7 @@ std::shared_ptr<Query> Planner::logical_optimization(
 std::shared_ptr<Plan> Planner::physical_optimization(
     // 方便后续构建一个算子树，这里再实现查询计划策略。
     std::shared_ptr<Query> query, Context* context) {
+    // 首先先处理最底层的两个：nestedloop和scan，然后紧接着是group，aggregate和orderby。
     std::shared_ptr<Plan> plan = make_one_rel(query);
 
     // 其他物理优化
@@ -335,7 +336,9 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
                 isneedreverse = true;
             }
 
-            // 如果左右表都没有被选择，
+            // 如果左右表都没有被选择，先由左右表形成一个joinplan，然后再和之前计划的进行拼接。
+            // 如果有一个为空，那么直接和之前的计划进行拼接。
+            // 否则就都存在过，进行谓词下推。
             if (left_need_to_join_executors != nullptr &&
                 right_need_to_join_executors != nullptr) {
                 std::vector<Condition> join_conds{*it};
@@ -377,6 +380,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
     }
 
     //连接剩余表
+    // 最后可能有些表并不存在限制条件，我们直接和之前的计划进行拼接。
     for (size_t i = 0; i < tables.size(); i++) {
         if (scantbl[i] == -1) {
             PlanTag join_plan_tag;
