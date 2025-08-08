@@ -1,6 +1,6 @@
-#line 2 "/home/tbl/桌面/first_question（复件）/src/parser/lex.yy.cpp"
+#line 2 "lex.yy.cpp"
 
-#line 4 "/home/tbl/桌面/first_question（复件）/src/parser/lex.yy.cpp"
+#line 4 "lex.yy.cpp"
 
 #define  YY_INT_ALIGNED short int
 
@@ -672,9 +672,9 @@ char *yytext;
         } \
     }
 
-#line 676 "/home/tbl/桌面/first_question（复件）/src/parser/lex.yy.cpp"
+#line 676 "lex.yy.cpp"
 
-#line 678 "/home/tbl/桌面/first_question（复件）/src/parser/lex.yy.cpp"
+#line 678 "lex.yy.cpp"
 
 #define INITIAL 0
 #define STATE_COMMENT 1
@@ -912,7 +912,7 @@ YY_DECL
 
 #line 48 "lex.l"
     /* block comment */
-#line 916 "/home/tbl/桌面/first_question（复件）/src/parser/lex.yy.cpp"
+#line 916 "lex.yy.cpp"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -1313,7 +1313,7 @@ YY_RULE_SETUP
 #line 138 "lex.l"
 ECHO;
 	YY_BREAK
-#line 1317 "/home/tbl/桌面/first_question（复件）/src/parser/lex.yy.cpp"
+#line 1317 "lex.yy.cpp"
 
 	case YY_END_OF_BUFFER:
 		{
