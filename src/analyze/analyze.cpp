@@ -190,37 +190,37 @@ void Analyze::get_all_cols(const std::vector<std::string> &tab_names, std::vecto
 }
 
 void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv_conds, std::vector<Condition> &conds, const std::vector<std::string> &tab_names) {
-    // conds.clear();
-    // std::vector<ColMeta> all_cols;
-    // get_all_cols(tab_names, all_cols);
-    // for (auto &expr : sv_conds) {
-    //     Condition cond;
+    conds.clear();
+    std::vector<ColMeta> all_cols;
+    get_all_cols(tab_names, all_cols);
+    for (auto &expr : sv_conds) {
+        Condition cond;
 
-    //     cond.lhs_col = {.tab_name = expr->lhs->tab_name, .col_name = expr->lhs->col_name, 
-    //         .as_name = expr->lhs->as_name, .agg_type = expr->lhs->agg_type};
-    //     cond.lhs_col = check_column(all_cols, cond.lhs_col);
+        cond.lhs_col = {.tab_name = expr->lhs->tab_name, .col_name = expr->lhs->col_name, 
+            .as_name = expr->lhs->as_name, .agg_type = expr->lhs->agg_type};
+        cond.lhs_col = check_column(all_cols, cond.lhs_col);
 
-    //     if (!alias_tab_map.count(cond.lhs_col.tab_name)) {
-    //         throw TableNotFoundError(cond.lhs_col.tab_name);
-    //     }
-    //     cond.lhs_col.tab_name = alias_tab_map[cond.lhs_col.tab_name];
+        if (!alias_tab_map.count(cond.lhs_col.tab_name)) {
+            throw TableNotFoundError(cond.lhs_col.tab_name);
+        }
+        cond.lhs_col.tab_name = alias_tab_map[cond.lhs_col.tab_name];
 
-    //     cond.op = convert_sv_comp_op(expr->op);
-    //     if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
-    //         cond.is_rhs_val = true;
-    //         cond.rhs_val = convert_sv_value(rhs_val);
-    //     } else if (auto rhs_col = std::dynamic_pointer_cast<ast::Col>(expr->rhs)) {
-    //         cond.is_rhs_val = false;
-    //         cond.rhs_col = {.tab_name = rhs_col->tab_name, .col_name = rhs_col->col_name, 
-    //         .as_name = rhs_col->as_name, .agg_type = rhs_col->agg_type};
-    //         cond.rhs_col = check_column(all_cols, cond.rhs_col);
-    //         if (!alias_tab_map.count(cond.rhs_col.tab_name)) {
-    //             throw TableNotFoundError(cond.rhs_col.tab_name);
-    //         }
-    //         cond.rhs_col.tab_name = alias_tab_map[cond.rhs_col.tab_name];
-    //     }
-    //     conds.push_back(cond);
-    // }
+        cond.op = convert_sv_comp_op(expr->op);
+        if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
+            cond.is_rhs_val = true;
+            cond.rhs_val = convert_sv_value(rhs_val);
+        } else if (auto rhs_col = std::dynamic_pointer_cast<ast::Col>(expr->rhs)) {
+            cond.is_rhs_val = false;
+            cond.rhs_col = {.tab_name = rhs_col->tab_name, .col_name = rhs_col->col_name, 
+            .as_name = rhs_col->as_name, .agg_type = rhs_col->agg_type};
+            cond.rhs_col = check_column(all_cols, cond.rhs_col);
+            if (!alias_tab_map.count(cond.rhs_col.tab_name)) {
+                throw TableNotFoundError(cond.rhs_col.tab_name);
+            }
+            cond.rhs_col.tab_name = alias_tab_map[cond.rhs_col.tab_name];
+        }
+        conds.push_back(cond);
+    }
 }
 
 void Analyze::check_clause(std::vector<Condition> &conds) {
