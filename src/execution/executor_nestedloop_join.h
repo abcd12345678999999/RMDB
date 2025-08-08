@@ -25,6 +25,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     std::vector<Condition> fed_conds_;          // join条件
     std::vector<std::unique_ptr<RmRecord>> cnt;
     int idx;
+    bool isend;
 
    public:
     NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left, std::unique_ptr<AbstractExecutor> right, 
@@ -39,6 +40,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         }
 
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
+        isend = false;
         idx = 0;
         fed_conds_ = std::move(conds);
         for (left_->beginTuple(); !left_->is_end(); left_->nextTuple()) {

@@ -21,8 +21,8 @@ using namespace ast;
 %define parse.error verbose
 
 // keywords
-%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY AS HAVING COUNT SUM MAX MIN AVG LIMIT GROUP SEMI
-ON WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
+%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY AS HAVING COUNT SUM MAX MIN AVG LIMIT GROUP
+WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
@@ -42,7 +42,7 @@ ON WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN
 %type <sv_val> value
 %type <sv_vals> valueList
 %type <sv_str> tbName colName Alias
-%type <sv_strs> colNameList
+%type <sv_strs> tableList colNameList
 %type <sv_col> col
 %type <sv_cols> colList selector group_clause opt_group_clauses
 %type <sv_set_clause> setClause
@@ -53,7 +53,6 @@ ON WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN
 %type <sv_orderby_dir> opt_asc_desc
 %type <sv_setKnobType> set_knob_type
 %type <sv_int> opt_limit
-%type <sv_jointree> tableList
 %%
 start:
         stmt ';'
@@ -157,18 +156,7 @@ dml:
     }
     |   SELECT selector FROM tableList optWhereClause opt_group_clauses opt_having_conds opt_order_clause opt_limit
     {
-        std::vector<std::string> tabs;
-        std::vector<std::string> alias;
-        for (int i = 0; i < (int)$4.size(); i++) {
-            tabs.push_back($4[i].tab);
-            alias.push_back($4[i].alias);
-        }
-        std::vector<std::shared_ptr<JoinExpr>> jointree;
-        for (int i = 1; i < (int)$4.size(); i++) {
-            auto t = std::make_shared<JoinExpr>(tabs[i - 1], tabs[i], $4[i].cond, $4[i].join_type);
-            jointree.push_back(t);
-        }
-        $$ = std::make_shared<SelectStmt>($2, tabs, alias, jointree, $5, $6, $7, $8, $9);
+        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6, $7, $8, $9);
     }
     ;
 
@@ -463,54 +451,15 @@ selector:
 tableList:
         tbName
     {
-        $$ = std::vector<Jointree>{Jointree($1, "", JoinType::INNER_JOIN)};
+        $$ = std::vector<std::string>{$1};
     }
-    | tbName AS Alias
-    {
-        $$ = std::vector<Jointree>{Jointree($1, $3, JoinType::INNER_JOIN)};
-    }
-    | tbName Alias
-    {
-        $$ = std::vector<Jointree>{Jointree($1, $2, JoinType::INNER_JOIN)};
-    }
-
     |   tableList ',' tbName
     {
-        $$.push_back(Jointree($3, "", JoinType::INNER_JOIN));
+        $$.push_back($3);
     }
-    |   tableList ',' tbName AS Alias
-    {
-        $$.push_back(Jointree($3, $5, JoinType::INNER_JOIN));
-    }
-    |   tableList ',' tbName Alias
-    {
-        $$.push_back(Jointree($3, $4, JoinType::INNER_JOIN));
-    }
-
     |   tableList JOIN tbName
     {
-        $$.push_back(Jointree($3, "", JoinType::INNER_JOIN));
-    }
-    |   tableList JOIN tbName AS Alias
-    {
-        $$.push_back(Jointree($3, $5, JoinType::INNER_JOIN));
-    }
-    |   tableList JOIN tbName Alias
-    {
-        $$.push_back(Jointree($3, $4, JoinType::INNER_JOIN));
-    }
-
-    |   tableList SEMI JOIN tbName ON whereClause
-    {
-        $$.push_back(Jointree($4, "", JoinType::SEMI_JOIN, $6));
-    }
-    |   tableList SEMI JOIN tbName AS Alias ON whereClause
-    {
-        $$.push_back(Jointree($4, $6, JoinType::SEMI_JOIN, $8));
-    }
-    |   tableList SEMI JOIN tbName Alias ON whereClause
-    {
-        $$.push_back(Jointree($4, $5, JoinType::SEMI_JOIN, $7));
+        $$.push_back($3);
     }
     ;
 

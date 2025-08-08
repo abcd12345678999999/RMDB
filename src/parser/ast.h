@@ -14,7 +14,7 @@ See the Mulan PSL v2 for more details. */
 #include <memory>
 
 enum JoinType {
-    INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN, SEMI_JOIN
+    INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN
 };
 namespace ast {
 
@@ -225,7 +225,6 @@ struct SelectStmt : public TreeNode {
     std::vector<std::string> tabs;
     std::vector<std::shared_ptr<BinaryExpr>> conds;
     std::vector<std::shared_ptr<JoinExpr>> jointree;
-    std::vector<std::string> alias;
     
     bool has_aggregate = false;
     bool has_sort = false;
@@ -242,13 +241,10 @@ struct SelectStmt : public TreeNode {
 
     SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
                std::vector<std::string> tabs_,
-               std::vector<std::string> alias_,
-               std::vector<std::shared_ptr<JoinExpr>> jointree_,
                std::vector<std::shared_ptr<BinaryExpr>> conds_, std::vector<std::shared_ptr<Col>> group_cols_,
                std::vector<std::shared_ptr<BinaryExpr>> having_conds_,
                 std::vector<std::shared_ptr<OrderBy>> order_, int limit_) :
-            cols(std::move(cols_)), tabs(std::move(tabs_)), alias(std::move(alias_)), jointree(std::move(jointree_)),
-            conds(std::move(conds_)), group_cols(std::move(group_cols_)),
+            cols(std::move(cols_)), tabs(std::move(tabs_)), conds(std::move(conds_)), group_cols(std::move(group_cols_)),
             having_conds(std::move(having_conds_)), order(std::move(order_)) {
                 has_sort = (bool)order.size();
                 for (auto & t : cols) {
@@ -269,19 +265,6 @@ struct SetStmt : public TreeNode {
 
     SetStmt(SetKnobType &type, bool bool_value) : 
         set_knob_type_(type), bool_val_(bool_value) { }
-};
-
-struct Jointree : public TreeNode {
-    std::string tab;
-    std::string alias;
-    JoinType join_type;
-    std::vector<std::shared_ptr<BinaryExpr>> cond;
-
-    Jointree(std::string tab_, std::string alias_, JoinType join_type_, std::vector<std::shared_ptr<BinaryExpr>> cond_) :
-    tab(tab_), alias(alias_), join_type(join_type_), cond(cond_) {};
-
-    Jointree(std::string tab_, std::string alias_, JoinType join_type_) :
-    tab(tab_), alias(alias_), join_type(join_type_) {};
 };
 
 // Semantic value
@@ -318,7 +301,11 @@ struct SemValue {
 
     std::vector<std::shared_ptr<OrderBy>> sv_orderby;
 
-    std::vector<Jointree> sv_jointree;
+    // std::vector<std::shared_ptr<Groupby>> sv_groupby;
+
+    // std::vector<std::shared_ptr<Having>> sv_having;
+
+    // std::vector<std::shared_ptr<Aggregate>> sv_aggregate;
 
     SetKnobType sv_setKnobType;
 };

@@ -35,8 +35,8 @@
    especially those whose name start with YY_ or yy_.  They are
    private implementation details that can be changed or removed.  */
 
-#ifndef YY_YY_HOME_TBL_SECOND_QUESTION_SRC_PARSER_YACC_TAB_H_INCLUDED
-# define YY_YY_HOME_TBL_SECOND_QUESTION_SRC_PARSER_YACC_TAB_H_INCLUDED
+#ifndef YY_YY_HOME_TBL_FIRST_QUESTION_SRC_PARSER_YACC_TAB_H_INCLUDED
+# define YY_YY_HOME_TBL_FIRST_QUESTION_SRC_PARSER_YACC_TAB_H_INCLUDED
 /* Debug traces.  */
 #ifndef YYDEBUG
 # define YYDEBUG 0
@@ -77,36 +77,34 @@ extern int yydebug;
     AVG = 278,                     /* AVG  */
     LIMIT = 279,                   /* LIMIT  */
     GROUP = 280,                   /* GROUP  */
-    SEMI = 281,                    /* SEMI  */
-    ON = 282,                      /* ON  */
-    WHERE = 283,                   /* WHERE  */
-    UPDATE = 284,                  /* UPDATE  */
-    SET = 285,                     /* SET  */
-    SELECT = 286,                  /* SELECT  */
-    INT = 287,                     /* INT  */
-    CHAR = 288,                    /* CHAR  */
-    FLOAT = 289,                   /* FLOAT  */
-    INDEX = 290,                   /* INDEX  */
-    AND = 291,                     /* AND  */
-    JOIN = 292,                    /* JOIN  */
-    EXIT = 293,                    /* EXIT  */
-    HELP = 294,                    /* HELP  */
-    TXN_BEGIN = 295,               /* TXN_BEGIN  */
-    TXN_COMMIT = 296,              /* TXN_COMMIT  */
-    TXN_ABORT = 297,               /* TXN_ABORT  */
-    TXN_ROLLBACK = 298,            /* TXN_ROLLBACK  */
-    ORDER_BY = 299,                /* ORDER_BY  */
-    ENABLE_NESTLOOP = 300,         /* ENABLE_NESTLOOP  */
-    ENABLE_SORTMERGE = 301,        /* ENABLE_SORTMERGE  */
-    LEQ = 302,                     /* LEQ  */
-    NEQ = 303,                     /* NEQ  */
-    GEQ = 304,                     /* GEQ  */
-    T_EOF = 305,                   /* T_EOF  */
-    IDENTIFIER = 306,              /* IDENTIFIER  */
-    VALUE_STRING = 307,            /* VALUE_STRING  */
-    VALUE_INT = 308,               /* VALUE_INT  */
-    VALUE_FLOAT = 309,             /* VALUE_FLOAT  */
-    VALUE_BOOL = 310               /* VALUE_BOOL  */
+    WHERE = 281,                   /* WHERE  */
+    UPDATE = 282,                  /* UPDATE  */
+    SET = 283,                     /* SET  */
+    SELECT = 284,                  /* SELECT  */
+    INT = 285,                     /* INT  */
+    CHAR = 286,                    /* CHAR  */
+    FLOAT = 287,                   /* FLOAT  */
+    INDEX = 288,                   /* INDEX  */
+    AND = 289,                     /* AND  */
+    JOIN = 290,                    /* JOIN  */
+    EXIT = 291,                    /* EXIT  */
+    HELP = 292,                    /* HELP  */
+    TXN_BEGIN = 293,               /* TXN_BEGIN  */
+    TXN_COMMIT = 294,              /* TXN_COMMIT  */
+    TXN_ABORT = 295,               /* TXN_ABORT  */
+    TXN_ROLLBACK = 296,            /* TXN_ROLLBACK  */
+    ORDER_BY = 297,                /* ORDER_BY  */
+    ENABLE_NESTLOOP = 298,         /* ENABLE_NESTLOOP  */
+    ENABLE_SORTMERGE = 299,        /* ENABLE_SORTMERGE  */
+    LEQ = 300,                     /* LEQ  */
+    NEQ = 301,                     /* NEQ  */
+    GEQ = 302,                     /* GEQ  */
+    T_EOF = 303,                   /* T_EOF  */
+    IDENTIFIER = 304,              /* IDENTIFIER  */
+    VALUE_STRING = 305,            /* VALUE_STRING  */
+    VALUE_INT = 306,               /* VALUE_INT  */
+    VALUE_FLOAT = 307,             /* VALUE_FLOAT  */
+    VALUE_BOOL = 308               /* VALUE_BOOL  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -133,4 +131,4 @@ struct YYLTYPE
 int yyparse (void);
 
 
-#endif /* !YY_YY_HOME_TBL_SECOND_QUESTION_SRC_PARSER_YACC_TAB_H_INCLUDED  */
+#endif /* !YY_YY_HOME_TBL_FIRST_QUESTION_SRC_PARSER_YACC_TAB_H_INCLUDED  */

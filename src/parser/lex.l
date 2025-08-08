@@ -94,8 +94,6 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "LIMIT" { return LIMIT; }
 "GROUP" { return GROUP; }
 "HAVING" { return HAVING; }
-"SEMI" { return SEMI; }
-"ON" { return ON; }
 
 "ENABLE_NESTLOOP" { return ENABLE_NESTLOOP; }
 "ENABLE_SORTMERGE" { return ENABLE_SORTMERGE; }

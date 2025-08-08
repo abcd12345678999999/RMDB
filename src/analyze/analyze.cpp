@@ -15,39 +15,23 @@ See the Mulan PSL v2 for more details. */
  * @param {shared_ptr<ast::TreeNode>} parse parser生成的结果集
  * @return {shared_ptr<Query>} Query 
  */
-
-std::unordered_map<std::string, std::string> alias_tab_map;
-
 std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
 {
     std::shared_ptr<Query> query = std::make_shared<Query>();
-    
     if (auto x = std::dynamic_pointer_cast<ast::SelectStmt>(parse))
     {
         // 处理表名
         query->tables = std::move(x->tabs);
-        alias_tab_map.clear();
         /** TODO: 检查表是否存在 */
-        for (int i = 0; i < (int)query->tables.size(); i++) {
-            if (!sm_manager_->db_.is_table(query->tables[i])) {
-                throw TableNotFoundError(query->tables[i]);
+        for (auto & t : query->tables) {
+            if (!sm_manager_->db_.is_table(t)) {
+                throw TableNotFoundError(t);
             }
-            if (x->alias[i] == "") {
-                x->alias[i] = query->tables[i];
-            }
-            alias_tab_map[x->alias[i]] = query->tables[i];
         }
         // 处理target list，再target list中添加上表名，例如 a.id
         for (auto &sv_sel_col : x->cols) {
             TabCol sel_col = {.tab_name = sv_sel_col->tab_name, .col_name = sv_sel_col->col_name, .as_name = sv_sel_col->as_name, .agg_type = sv_sel_col->agg_type};
             query->cols.push_back(sel_col);
-        }
-        // 处理joinconds条件
-        for (auto & t : x->jointree) {
-            jointree join = {.left = t->left, .right = t->right, .join_type = t->type};
-            get_clause(t->conds, join.conds, query->tables);
-            check_clause(join.conds);
-            query->join_conds.push_back(join);
         }
         
         std::vector<ColMeta> all_cols;
@@ -96,12 +80,12 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         check_group(query->group_cols, query->tables);
 
         //处理where条件
-        get_clause(x->conds, query->conds, query->tables);
-        check_clause(query->conds);
+        get_clause(x->conds, query->conds);
+        check_clause(query->tables, query->conds);
         // 处理having条件
-        get_clause(x->having_conds, query->having_conds, query->tables);
-        check_clause(query->having_conds);   
-
+        get_clause(x->having_conds, query->having_conds);
+        check_clause(query->tables, query->having_conds);    
+        
         // 检查where条件中是否有聚合函数
         check_conds_with_aggregate(query->conds);
         // 检查having条件中是否有不是聚合函数也不是group by的列
@@ -114,12 +98,12 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
     } else if (auto x = std::dynamic_pointer_cast<ast::UpdateStmt>(parse)) {
         /** TODO: */
         set_clause(x->tab_name, x->set_clauses, query->set_clauses);
-        get_clause(x->conds, query->conds, {x->tab_name});
-        check_clause(query->conds);  
+        get_clause(x->conds, query->conds);
+        check_clause({x->tab_name}, query->conds);  
     } else if (auto x = std::dynamic_pointer_cast<ast::DeleteStmt>(parse)) {
         //处理where条件
-        get_clause(x->conds, query->conds, {x->tab_name});
-        check_clause(query->conds);        
+        get_clause(x->conds, query->conds);
+        check_clause({x->tab_name}, query->conds);        
     } else if (auto x = std::dynamic_pointer_cast<ast::InsertStmt>(parse)) {
         // 处理insert 的values值
         for (auto &sv_val : x->vals) {
@@ -143,7 +127,6 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
                     throw AmbiguousColumnError(target.col_name);
                 }
                 tab_name = col.tab_name;
-                break;
             }
         }
         if (tab_name.empty()) {
@@ -155,12 +138,9 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
         target.tab_name = tab_name;
     } else {
         /** TODO: Make sure target column exists */
-        if (!alias_tab_map.count(target.tab_name)) {
-            throw TableNotFoundError(target.tab_name);
-        }
         std::string tab_name;
         for (auto &col : all_cols) {
-            if (col.name == target.col_name && col.tab_name == alias_tab_map[target.tab_name]) {
+            if (col.name == target.col_name && col.tab_name == target.tab_name) {
                 return target;
             }
         }
@@ -189,22 +169,12 @@ void Analyze::get_all_cols(const std::vector<std::string> &tab_names, std::vecto
     }
 }
 
-void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv_conds, std::vector<Condition> &conds, const std::vector<std::string> &tab_names) {
+void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv_conds, std::vector<Condition> &conds) {
     conds.clear();
-    std::vector<ColMeta> all_cols;
-    get_all_cols(tab_names, all_cols);
     for (auto &expr : sv_conds) {
         Condition cond;
-
         cond.lhs_col = {.tab_name = expr->lhs->tab_name, .col_name = expr->lhs->col_name, 
             .as_name = expr->lhs->as_name, .agg_type = expr->lhs->agg_type};
-        cond.lhs_col = check_column(all_cols, cond.lhs_col);
-
-        if (!alias_tab_map.count(cond.lhs_col.tab_name)) {
-            throw TableNotFoundError(cond.lhs_col.tab_name);
-        }
-        cond.lhs_col.tab_name = alias_tab_map[cond.lhs_col.tab_name];
-
         cond.op = convert_sv_comp_op(expr->op);
         if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
             cond.is_rhs_val = true;
@@ -213,21 +183,22 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
             cond.is_rhs_val = false;
             cond.rhs_col = {.tab_name = rhs_col->tab_name, .col_name = rhs_col->col_name, 
             .as_name = rhs_col->as_name, .agg_type = rhs_col->agg_type};
-            cond.rhs_col = check_column(all_cols, cond.rhs_col);
-            if (!alias_tab_map.count(cond.rhs_col.tab_name)) {
-                throw TableNotFoundError(cond.rhs_col.tab_name);
-            }
-            cond.rhs_col.tab_name = alias_tab_map[cond.rhs_col.tab_name];
         }
         conds.push_back(cond);
     }
 }
 
-void Analyze::check_clause(std::vector<Condition> &conds) {
+void Analyze::check_clause(const std::vector<std::string> &tab_names, std::vector<Condition> &conds) {
     // auto all_cols = get_all_cols(tab_names);
-
+    std::vector<ColMeta> all_cols;
+    get_all_cols(tab_names, all_cols);
     // Get raw values in where clause
     for (auto &cond : conds) {
+        // Infer table name from column name
+        cond.lhs_col = check_column(all_cols, cond.lhs_col);
+        if (!cond.is_rhs_val) {
+            cond.rhs_col = check_column(all_cols, cond.rhs_col);
+        }
         if (cond.lhs_col.agg_type == ast::Aggregatetype::SV_TYPE_COUNT &&
             cond.lhs_col.col_name == "*") {
             // count(*)类型一定是一个int，判断右边是什么类型，进行分类讨论。

@@ -96,17 +96,9 @@ struct Condition {
     bool is_rhs_val;  // true if right-hand side is a value (not a column)
     TabCol rhs_col;   // right-hand side column
     Value rhs_val;    // right-hand side value
-    JoinType join_type;
 };
 
 struct SetClause {
     TabCol lhs;
     Value rhs;
-};
-
-struct jointree {
-    std::string left;
-    std::string right;
-    std::vector<Condition> conds;
-    JoinType join_type;
 };
