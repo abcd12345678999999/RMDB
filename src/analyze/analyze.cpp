@@ -16,6 +16,8 @@ See the Mulan PSL v2 for more details. */
  * @return {shared_ptr<Query>} Query 
  */
 
+std::unordered_map<std::string, std::string> alias_tab_map;
+
 std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
 {
     std::shared_ptr<Query> query = std::make_shared<Query>();

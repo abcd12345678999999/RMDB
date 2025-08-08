@@ -56,7 +56,6 @@ public:
     ~Analyze(){}
 
     std::shared_ptr<Query> do_analyze(std::shared_ptr<ast::TreeNode> root);
-    std::unordered_map<std::string, std::string> alias_tab_map;
 
 private:
     TabCol check_column(const std::vector<ColMeta> &all_cols, TabCol target);
