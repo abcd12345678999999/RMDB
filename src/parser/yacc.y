@@ -21,8 +21,8 @@ using namespace ast;
 %define parse.error verbose
 
 // keywords
-%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY
-WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
+%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY AS HAVING COUNT SUM MAX MIN AVG LIMIT GROUP SEMI
+ON WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
@@ -41,18 +41,19 @@ WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_CO
 %type <sv_expr> expr
 %type <sv_val> value
 %type <sv_vals> valueList
-%type <sv_str> tbName colName
-%type <sv_strs> tableList colNameList
+%type <sv_str> tbName colName Alias
+%type <sv_strs> colNameList
 %type <sv_col> col
-%type <sv_cols> colList selector
+%type <sv_cols> colList selector group_clause opt_group_clauses
 %type <sv_set_clause> setClause
 %type <sv_set_clauses> setClauses
 %type <sv_cond> condition
-%type <sv_conds> whereClause optWhereClause
-%type <sv_orderby>  order_clause opt_order_clause
+%type <sv_conds> whereClause optWhereClause having_cond opt_having_conds
+%type <sv_orderby> order_clause opt_order_clause
 %type <sv_orderby_dir> opt_asc_desc
 %type <sv_setKnobType> set_knob_type
-
+%type <sv_int> opt_limit
+%type <sv_jointree> tableList
 %%
 start:
         stmt ';'
@@ -154,9 +155,20 @@ dml:
     {
         $$ = std::make_shared<UpdateStmt>($2, $4, $5);
     }
-    |   SELECT selector FROM tableList optWhereClause opt_order_clause
+    |   SELECT selector FROM tableList optWhereClause opt_group_clauses opt_having_conds opt_order_clause opt_limit
     {
-        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6);
+        std::vector<std::string> tabs;
+        std::vector<std::string> alias;
+        for (int i = 0; i < (int)$4.size(); i++) {
+            tabs.push_back($4[i].tab);
+            alias.push_back($4[i].alias);
+        }
+        std::vector<std::shared_ptr<JoinExpr>> jointree;
+        for (int i = 1; i < (int)$4.size(); i++) {
+            auto t = std::make_shared<JoinExpr>(tabs[i - 1], tabs[i], $4[i].cond, $4[i].join_type);
+            jointree.push_back(t);
+        }
+        $$ = std::make_shared<SelectStmt>($2, tabs, alias, jointree, $5, $6, $7, $8, $9);
     }
     ;
 
@@ -263,12 +275,114 @@ whereClause:
 col:
         tbName '.' colName
     {
-        $$ = std::make_shared<Col>($1, $3);
+        $$ = std::make_shared<Col>($1, $3, "", Aggregatetype::SV_TYPE_NONE);
     }
     |   colName
     {
-        $$ = std::make_shared<Col>("", $1);
+        $$ = std::make_shared<Col>("", $1, "", Aggregatetype::SV_TYPE_NONE);
     }
+    |   tbName '.' colName AS Alias
+    {
+        $$ = std::make_shared<Col>($1, $3, $5, Aggregatetype::SV_TYPE_NONE);
+    }
+    |   colName AS Alias
+    {
+        $$ = std::make_shared<Col>("", $1, $3, Aggregatetype::SV_TYPE_NONE);
+    }
+    
+    |   COUNT '(' '*' ')'
+    {
+        $$ = std::make_shared<Col>("", "*", "COUNT(*)", Aggregatetype::SV_TYPE_COUNT);
+    }
+    |   COUNT '(' '*' ')' AS Alias
+    {
+        $$ = std::make_shared<Col>("", "*", $6, Aggregatetype::SV_TYPE_COUNT);
+    }
+    |   COUNT '(' colName ')'
+    {
+        $$ = std::make_shared<Col>("", $3, "COUNT(" + $3 + ")", Aggregatetype::SV_TYPE_COUNT);
+    }
+    |   COUNT '(' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>("", $3, $6, Aggregatetype::SV_TYPE_COUNT);
+    }
+    |   COUNT '(' tbName '.' colName ')'
+    {
+        $$ = std::make_shared<Col>($3, $5, "COUNT(" + $3 + '.' + $5 + ")", Aggregatetype::SV_TYPE_COUNT);
+    }
+    |   COUNT '(' tbName '.' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>($3, $5, $8, Aggregatetype::SV_TYPE_COUNT);
+    }
+
+    |   SUM '(' colName ')'
+    {
+        $$ = std::make_shared<Col>("", $3, "SUM(" + $3 + ")", Aggregatetype::SV_TYPE_SUM);
+    }
+    |   SUM '(' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>("", $3, $6, Aggregatetype::SV_TYPE_SUM);
+    }
+    |   SUM '(' tbName '.' colName ')'
+    {
+        $$ = std::make_shared<Col>($3, $5, "SUM(" + $3 + '.' + $5 + ")", Aggregatetype::SV_TYPE_SUM);
+    }
+    |   SUM '(' tbName '.' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>($3, $5, $8, Aggregatetype::SV_TYPE_SUM);
+    }
+
+    |   MAX '(' colName ')'
+    {
+        $$ = std::make_shared<Col>("", $3, "MAX(" + $3 + ")", Aggregatetype::SV_TYPE_MAX);
+    }
+    |   MAX '(' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>("", $3, $6, Aggregatetype::SV_TYPE_MAX);
+    }
+    |   MAX '(' tbName '.' colName ')'
+    {
+        $$ = std::make_shared<Col>($3, $5, "MAX(" + $3 + '.' + $5 + ")", Aggregatetype::SV_TYPE_MAX);
+    }
+    |   MAX '(' tbName '.' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>($3, $5, $8, Aggregatetype::SV_TYPE_MAX);
+    }
+
+    |   MIN '(' colName ')'
+    {
+        $$ = std::make_shared<Col>("", $3, "MIN(" + $3 + ")", Aggregatetype::SV_TYPE_MIN);
+    }
+    |   MIN '(' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>("", $3, $6, Aggregatetype::SV_TYPE_MIN);
+    }
+    |   MIN '(' tbName '.' colName ')'
+    {
+        $$ = std::make_shared<Col>($3, $5, "MIN(" + $3 + '.' + $5 + ")", Aggregatetype::SV_TYPE_MIN);
+    }
+    |   MIN '(' tbName '.' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>($3, $5, $8, Aggregatetype::SV_TYPE_MIN);
+    }
+
+    |   AVG '(' colName ')'
+    {
+        $$ = std::make_shared<Col>("", $3, "AVG(" + $3 + ")", Aggregatetype::SV_TYPE_AVG);
+    }
+    |   AVG '(' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>("", $3, $6, Aggregatetype::SV_TYPE_AVG);
+    }
+    |   AVG '(' tbName '.' colName ')'
+    {
+        $$ = std::make_shared<Col>($3, $5, "AVG(" + $3 + '.' + $5 + ")", Aggregatetype::SV_TYPE_AVG);
+    }
+    |   AVG '(' tbName '.' colName ')' AS Alias
+    {
+        $$ = std::make_shared<Col>($3, $5, $8, Aggregatetype::SV_TYPE_AVG);
+    }
+    
     ;
 
 colList:
@@ -349,16 +463,98 @@ selector:
 tableList:
         tbName
     {
-        $$ = std::vector<std::string>{$1};
+        $$ = std::vector<Jointree>{Jointree($1, "", JoinType::INNER_JOIN)};
     }
+    | tbName AS Alias
+    {
+        $$ = std::vector<Jointree>{Jointree($1, $3, JoinType::INNER_JOIN)};
+    }
+    | tbName Alias
+    {
+        $$ = std::vector<Jointree>{Jointree($1, $2, JoinType::INNER_JOIN)};
+    }
+
     |   tableList ',' tbName
     {
-        $$.push_back($3);
+        $$.push_back(Jointree($3, "", JoinType::INNER_JOIN));
     }
+    |   tableList ',' tbName AS Alias
+    {
+        $$.push_back(Jointree($3, $5, JoinType::INNER_JOIN));
+    }
+    |   tableList ',' tbName Alias
+    {
+        $$.push_back(Jointree($3, $4, JoinType::INNER_JOIN));
+    }
+
     |   tableList JOIN tbName
+    {
+        $$.push_back(Jointree($3, "", JoinType::INNER_JOIN));
+    }
+    |   tableList JOIN tbName AS Alias
+    {
+        $$.push_back(Jointree($3, $5, JoinType::INNER_JOIN));
+    }
+    |   tableList JOIN tbName Alias
+    {
+        $$.push_back(Jointree($3, $4, JoinType::INNER_JOIN));
+    }
+
+    |   tableList SEMI JOIN tbName ON whereClause
+    {
+        $$.push_back(Jointree($4, "", JoinType::SEMI_JOIN, $6));
+    }
+    |   tableList SEMI JOIN tbName AS Alias ON whereClause
+    {
+        $$.push_back(Jointree($4, $6, JoinType::SEMI_JOIN, $8));
+    }
+    |   tableList SEMI JOIN tbName Alias ON whereClause
+    {
+        $$.push_back(Jointree($4, $5, JoinType::SEMI_JOIN, $7));
+    }
+    ;
+
+opt_having_conds :
+    HAVING having_cond
+    {
+        $$ = $2;
+    }
+    |   /* epsilon */ 
+    { 
+        $$ = {};
+    }
+    ;
+having_cond:
+    condition
+    {
+        $$ = std::vector<std::shared_ptr<BinaryExpr>>{$1};
+    }
+    | having_cond AND condition
     {
         $$.push_back($3);
     }
+    ;
+
+opt_group_clauses:
+    GROUP BY group_clause
+    {
+        $$ = $3;
+    }
+    |   /* epsilon */ 
+    { 
+        $$ = {};
+    }
+    ;
+group_clause:
+    col
+    {
+        $$ = std::vector<std::shared_ptr<Col>>{$1};
+    }
+    | group_clause ',' col
+    {
+        $$.push_back($3);
+    }
+    |   /* epsilon */ { /* ignore*/ }
     ;
 
 opt_order_clause:
@@ -366,13 +562,23 @@ opt_order_clause:
     { 
         $$ = $3; 
     }
-    |   /* epsilon */ { /* ignore*/ }
+    |   /* epsilon */ 
+    { 
+        $$ = {};
+        /* ignore*/ 
+    }
     ;
 
 order_clause:
-      col  opt_asc_desc 
+      col opt_asc_desc 
     { 
-        $$ = std::make_shared<OrderBy>($1, $2);
+        auto x = std::make_shared<OrderBy>($1, $2);
+        $$ = std::vector<std::shared_ptr<OrderBy>>{x};
+    }
+    | order_clause ',' col opt_asc_desc 
+    { 
+        auto x = std::make_shared<OrderBy>($3, $4);
+        $$.push_back(x);
     }
     ;   
 
@@ -387,7 +593,21 @@ set_knob_type:
     |   ENABLE_SORTMERGE { $$ = EnableSortMerge; }
     ;
 
+opt_limit:
+    LIMIT VALUE_INT
+    {
+        $$ = $2;
+    }
+    | /* epsilon */ 
+    {
+        $$ = -1;
+    }
+    ;
+
 tbName: IDENTIFIER;
 
 colName: IDENTIFIER;
+
+Alias: IDENTIFIER;
+
 %%

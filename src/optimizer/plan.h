@@ -40,6 +40,8 @@ typedef enum PlanTag{
     T_SeqScan,
     T_IndexScan,
     T_NestLoop,
+    T_Aggregate,
+    T_Group,
     T_SortMerge,    // sort merge join
     T_Sort,
     T_Projection
@@ -82,13 +84,21 @@ class ScanPlan : public Plan
 class JoinPlan : public Plan
 {
     public:
-        JoinPlan(PlanTag tag, std::shared_ptr<Plan> left, std::shared_ptr<Plan> right, std::vector<Condition> conds)
+        JoinPlan(PlanTag tag, std::shared_ptr<Plan> left, std::shared_ptr<Plan> right, std::vector<Condition> conds, JoinType type_)
         {
             Plan::tag = tag;
             left_ = std::move(left);
             right_ = std::move(right);
             conds_ = std::move(conds);
-            type = INNER_JOIN;
+            type = type_;
+        }
+         JoinPlan(PlanTag tag, std::shared_ptr<Plan> left, std::shared_ptr<Plan> right, std::vector<Condition> conds)
+        {
+            Plan::tag = tag;
+            left_ = std::move(left);
+            right_ = std::move(right);
+            conds_ = std::move(conds);
+            type = JoinType::INNER_JOIN;
         }
         ~JoinPlan(){}
         // 左节点
@@ -119,18 +129,51 @@ class ProjectionPlan : public Plan
 class SortPlan : public Plan
 {
     public:
-        SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan, TabCol sel_col, bool is_desc)
+        SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_col, std::vector<bool> is_desc, int limit)
         {
             Plan::tag = tag;
             subplan_ = std::move(subplan);
             sel_col_ = sel_col;
             is_desc_ = is_desc;
+            limit_ = limit;
         }
         ~SortPlan(){}
         std::shared_ptr<Plan> subplan_;
-        TabCol sel_col_;
-        bool is_desc_;
-        
+        std::vector<TabCol> sel_col_;
+        std::vector<bool> is_desc_;
+        int limit_;
+};
+
+class AggregatePlan : public Plan
+{
+    public:
+        AggregatePlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols)
+        {
+            Plan::tag = tag;
+            subplan_ = std::move(subplan);
+            sel_cols_ = sel_cols;
+        }
+        ~AggregatePlan(){}
+        std::shared_ptr<Plan> subplan_;
+        std::vector<TabCol> sel_cols_;
+};
+
+class GroupPlan : public Plan
+{
+    public:
+        GroupPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols, std::vector<TabCol> group_cols, std::vector<Condition> conds)
+        {
+            Plan::tag = tag;
+            subplan_ = std::move(subplan);
+            sel_cols_ = sel_cols;
+            group_cols_ = group_cols;
+            conds_ = conds;
+        }
+        ~GroupPlan(){}
+        std::shared_ptr<Plan> subplan_;
+        std::vector<TabCol> sel_cols_;
+        std::vector<TabCol> group_cols_;
+        std::vector<Condition> conds_;
 };
 
 // dml语句，包括insert; delete; update; select语句　

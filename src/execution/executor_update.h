@@ -38,7 +38,21 @@ class UpdateExecutor : public AbstractExecutor {
         context_ = context;
     }
     std::unique_ptr<RmRecord> Next() override {
-        
+        for (auto & rid : rids_) {
+            auto rec = fh_->get_record(rid, context_);
+
+            for (auto & t : set_clauses_) {
+                auto lhs = *get_col(tab_.cols, t.lhs);
+                auto value = t.rhs;
+                if (lhs.type != value.type) {
+                    throw IncompatibleTypeError(coltype2str(lhs.type), coltype2str(value.type));
+                }
+                value.init_raw(lhs.len);
+                memcpy(rec->data + lhs.offset, value.raw->data, lhs.len);    
+            }
+            
+            fh_->update_record(rid, rec->data, context_);
+        }
         return nullptr;
     }
 

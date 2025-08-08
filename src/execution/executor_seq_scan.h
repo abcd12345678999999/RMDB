@@ -45,17 +45,49 @@ class SeqScanExecutor : public AbstractExecutor {
         fed_conds_ = conds_;
     }
 
+    size_t tupleLen() const override {
+        return len_;
+    }
+
+    const std::vector<ColMeta> &cols() const override {
+        return cols_;
+    }
+
     void beginTuple() override {
-        
+        scan_ = std::make_unique<RmScan>(fh_);
+        while (!scan_->is_end()) {
+            std::unique_ptr<RmRecord> rec = fh_->get_record(scan_->rid(), context_);
+            rid_ = scan_->rid();
+            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+                return ;
+            }
+            scan_->next();
+        }
+        return ;
     }
 
     void nextTuple() override {
-        
+        scan_->next();
+        while (!scan_->is_end()) {
+            std::unique_ptr<RmRecord> rec = fh_->get_record(scan_->rid(), context_);
+            rid_ = scan_->rid();
+            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+                return ;
+            }
+            scan_->next();
+        }
+        return ;
     }
 
     std::unique_ptr<RmRecord> Next() override {
-        return nullptr;
+        return fh_->get_record(rid_, context_);
+    }
+
+    bool is_end() const override {
+        return scan_->is_end();
     }
 
     Rid &rid() override { return rid_; }
+
+    std::string getType() { return "SeqScanExecutor"; };
 };

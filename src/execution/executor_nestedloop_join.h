@@ -23,7 +23,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     std::vector<ColMeta> cols_;                 // join后获得的记录的字段
 
     std::vector<Condition> fed_conds_;          // join条件
-    bool isend;
+    std::vector<std::unique_ptr<RmRecord>> cnt;
+    int idx;
 
    public:
     NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left, std::unique_ptr<AbstractExecutor> right, 
@@ -38,9 +39,32 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         }
 
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
-        isend = false;
+        idx = 0;
         fed_conds_ = std::move(conds);
+        for (left_->beginTuple(); !left_->is_end(); left_->nextTuple()) {
+            for (right_->beginTuple(); !right_->is_end(); right_->nextTuple()) {
+                auto rec = std::make_unique<RmRecord>(len_);
+                auto l = left_->Next();
+                auto r = right_->Next();
+                memcpy(rec->data, l->data, left_->tupleLen());
+                memcpy(rec->data + left_->tupleLen(), r->data, right_->tupleLen());
+                if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+                    cnt.push_back(std::move(rec));
+                }
+            }
+        }
+    }
 
+    size_t tupleLen() const override {
+        return len_;
+    }
+
+    const std::vector<ColMeta> &cols() const override {
+        return cols_;
+    }
+
+    bool is_end() const override {
+        return idx >= (int)cnt.size();
     }
 
     void beginTuple() override {
@@ -48,11 +72,11 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     }
 
     void nextTuple() override {
-        
+        idx++;
     }
 
     std::unique_ptr<RmRecord> Next() override {
-        return nullptr;
+        return std::move(cnt[idx]);
     }
 
     Rid &rid() override { return _abstract_rid; }
