@@ -14,7 +14,7 @@ See the Mulan PSL v2 for more details. */
 #include <memory>
 
 enum JoinType {
-    INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN
+    INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN, SEMI_JOIN
 };
 namespace ast {
 
@@ -34,6 +34,10 @@ enum OrderByDir {
 
 enum SetKnobType {
     EnableNestLoop, EnableSortMerge
+};
+
+enum Aggregatetype {
+    SV_TYPE_NONE, SV_TYPE_COUNT, SV_TYPE_SUM, SV_TYPE_MAX, SV_TYPE_MIN, SV_TYPE_AVG 
 };
 
 // Base class for tree nodes
@@ -146,9 +150,11 @@ struct BoolLit : public Value {
 struct Col : public Expr {
     std::string tab_name;
     std::string col_name;
-
-    Col(std::string tab_name_, std::string col_name_) :
-            tab_name(std::move(tab_name_)), col_name(std::move(col_name_)) {}
+    std::string as_name;
+    Aggregatetype agg_type;
+    Col(std::string tab_name_, std::string col_name_, 
+        std::string as_name_, Aggregatetype agg_type_) :
+            tab_name(std::move(tab_name_)), col_name(std::move(col_name_)), as_name(as_name_), agg_type(agg_type_) {}
 };
 
 struct SetClause : public TreeNode {
@@ -219,19 +225,40 @@ struct SelectStmt : public TreeNode {
     std::vector<std::string> tabs;
     std::vector<std::shared_ptr<BinaryExpr>> conds;
     std::vector<std::shared_ptr<JoinExpr>> jointree;
-
+    std::vector<std::string> alias;
     
-    bool has_sort;
-    std::shared_ptr<OrderBy> order;
+    bool has_aggregate = false;
+    bool has_sort = false;
+    bool has_group = false;
+
+    std::vector<std::shared_ptr<Col>> group_cols;
+
+    std::vector<std::shared_ptr<BinaryExpr>> having_conds;
+
+    std::vector<std::shared_ptr<OrderBy>> order;
+
+    int limit = -1;
 
 
     SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
                std::vector<std::string> tabs_,
-               std::vector<std::shared_ptr<BinaryExpr>> conds_,
-               std::shared_ptr<OrderBy> order_) :
-            cols(std::move(cols_)), tabs(std::move(tabs_)), conds(std::move(conds_)), 
-            order(std::move(order_)) {
-                has_sort = (bool)order;
+               std::vector<std::string> alias_,
+               std::vector<std::shared_ptr<JoinExpr>> jointree_,
+               std::vector<std::shared_ptr<BinaryExpr>> conds_, std::vector<std::shared_ptr<Col>> group_cols_,
+               std::vector<std::shared_ptr<BinaryExpr>> having_conds_,
+                std::vector<std::shared_ptr<OrderBy>> order_, int limit_) :
+            cols(std::move(cols_)), tabs(std::move(tabs_)), alias(std::move(alias_)), jointree(std::move(jointree_)),
+            conds(std::move(conds_)), group_cols(std::move(group_cols_)),
+            having_conds(std::move(having_conds_)), order(std::move(order_)) {
+                has_sort = (bool)order.size();
+                for (auto & t : cols) {
+                    if (t->agg_type != ast::Aggregatetype::SV_TYPE_NONE) {
+                        has_aggregate = true;
+                        break;
+                    }
+                }
+                has_group = (bool)group_cols.size();
+                limit = limit_;
             }
 };
 
@@ -242,6 +269,19 @@ struct SetStmt : public TreeNode {
 
     SetStmt(SetKnobType &type, bool bool_value) : 
         set_knob_type_(type), bool_val_(bool_value) { }
+};
+
+struct Jointree : public TreeNode {
+    std::string tab;
+    std::string alias;
+    JoinType join_type;
+    std::vector<std::shared_ptr<BinaryExpr>> cond;
+
+    Jointree(std::string tab_, std::string alias_, JoinType join_type_, std::vector<std::shared_ptr<BinaryExpr>> cond_) :
+    tab(tab_), alias(alias_), join_type(join_type_), cond(cond_) {};
+
+    Jointree(std::string tab_, std::string alias_, JoinType join_type_) :
+    tab(tab_), alias(alias_), join_type(join_type_) {};
 };
 
 // Semantic value
@@ -276,7 +316,9 @@ struct SemValue {
     std::shared_ptr<BinaryExpr> sv_cond;
     std::vector<std::shared_ptr<BinaryExpr>> sv_conds;
 
-    std::shared_ptr<OrderBy> sv_orderby;
+    std::vector<std::shared_ptr<OrderBy>> sv_orderby;
+
+    std::vector<Jointree> sv_jointree;
 
     SetKnobType sv_setKnobType;
 };
