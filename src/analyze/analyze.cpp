@@ -44,7 +44,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         }
         // 处理joinconds条件
         for (auto & t : x->jointree) {
-            jointree join = {.left = t->left, .right = t->right, .join_type = t->type};
+            jointree join = {.left = t->left, .right = t->right, .conds = {}, .join_type = t->type};
             get_clause(t->conds, join.conds, query->tables);
             check_clause(join.conds);
             query->join_conds.push_back(join);
@@ -161,6 +161,7 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
         std::string tab_name;
         for (auto &col : all_cols) {
             if (col.name == target.col_name && col.tab_name == alias_tab_map[target.tab_name]) {
+                target.tab_name = alias_tab_map[target.tab_name];
                 return target;
             }
         }
@@ -198,12 +199,8 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
 
         cond.lhs_col = {.tab_name = expr->lhs->tab_name, .col_name = expr->lhs->col_name, 
             .as_name = expr->lhs->as_name, .agg_type = expr->lhs->agg_type};
-        cond.lhs_col = check_column(all_cols, cond.lhs_col);
 
-        if (!alias_tab_map.count(cond.lhs_col.tab_name)) {
-            throw TableNotFoundError(cond.lhs_col.tab_name);
-        }
-        cond.lhs_col.tab_name = alias_tab_map[cond.lhs_col.tab_name];
+        cond.lhs_col = check_column(all_cols, cond.lhs_col);
 
         cond.op = convert_sv_comp_op(expr->op);
         if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
@@ -213,11 +210,8 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
             cond.is_rhs_val = false;
             cond.rhs_col = {.tab_name = rhs_col->tab_name, .col_name = rhs_col->col_name, 
             .as_name = rhs_col->as_name, .agg_type = rhs_col->agg_type};
+
             cond.rhs_col = check_column(all_cols, cond.rhs_col);
-            if (!alias_tab_map.count(cond.rhs_col.tab_name)) {
-                throw TableNotFoundError(cond.rhs_col.tab_name);
-            }
-            cond.rhs_col.tab_name = alias_tab_map[cond.rhs_col.tab_name];
         }
         conds.push_back(cond);
     }

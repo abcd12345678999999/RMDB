@@ -1,0 +1,3 @@
+/home/tbl/桌面/first_question（复件）/rmdb_client/build/CMakeFiles/rmdb_client.dir
+/home/tbl/桌面/first_question（复件）/rmdb_client/build/CMakeFiles/edit_cache.dir
+/home/tbl/桌面/first_question（复件）/rmdb_client/build/CMakeFiles/rebuild_cache.dir
