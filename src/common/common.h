@@ -17,12 +17,14 @@ See the Mulan PSL v2 for more details. */
 #include <vector>
 #include "defs.h"
 #include "record/rm_defs.h"
+#include "parser/ast.h"
 
 
 struct TabCol {
     std::string tab_name;
     std::string col_name;
-
+    std::string as_name;
+    ast::Aggregatetype agg_type;
     friend bool operator<(const TabCol &x, const TabCol &y) {
         return std::make_pair(x.tab_name, x.col_name) < std::make_pair(y.tab_name, y.col_name);
     }
@@ -70,6 +72,20 @@ struct Value {
             memcpy(raw->data, str_val.c_str(), str_val.size());
         }
     }
+
+    void init_raw() {
+        assert(raw == nullptr);
+        if (type == TYPE_INT) {
+            raw = std::make_shared<RmRecord>(sizeof(int));
+            *(int*)(raw->data) = int_val;
+        } else if (type == TYPE_FLOAT) {
+            raw = std::make_shared<RmRecord>(sizeof(float));
+            *(float*)(raw->data) = float_val;
+        } else if (type == TYPE_STRING) {
+            raw = std::make_shared<RmRecord>(str_val.size());
+            memcpy(raw->data, str_val.c_str(), str_val.size());
+        }
+    }
 };
 
 enum CompOp { OP_EQ, OP_NE, OP_LT, OP_GT, OP_LE, OP_GE };
@@ -80,9 +96,17 @@ struct Condition {
     bool is_rhs_val;  // true if right-hand side is a value (not a column)
     TabCol rhs_col;   // right-hand side column
     Value rhs_val;    // right-hand side value
+    JoinType join_type;
 };
 
 struct SetClause {
     TabCol lhs;
     Value rhs;
+};
+
+struct jointree {
+    std::string left;
+    std::string right;
+    std::vector<Condition> conds;
+    JoinType join_type;
 };

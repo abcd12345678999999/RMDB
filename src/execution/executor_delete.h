@@ -29,17 +29,15 @@ class DeleteExecutor : public AbstractExecutor {
                    std::vector<Rid> rids, Context *context) {
         sm_manager_ = sm_manager;
         tab_name_ = tab_name;
-        tab_ = sm_manager_->db_.get_table(tab_name); // 通过表名得到表的表的元数据。
-        fh_ = sm_manager_->fhs_.at(tab_name).get(); // 通过通过fhs_得到数据文件句柄。
+        tab_ = sm_manager_->db_.get_table(tab_name);
+        fh_ = sm_manager_->fhs_.at(tab_name).get();
         conds_ = conds;
         rids_ = rids;
         context_ = context;
     }
-    // 实现delete的接口，删除rids_中每一条对应的记录。
+
     std::unique_ptr<RmRecord> Next() override {
-        // 枚举其中每一条rid，通过数据文件句柄调用delete_record删除rid。
-        // DML语句的调用通过接口实现，delete语句只是一个节点，所以返回值是不存在影响的，直接返回空。
-        for (auto rid : rids_) {
+        for (auto & rid : rids_) {
             fh_->delete_record(rid, context_);
         }
         return nullptr;

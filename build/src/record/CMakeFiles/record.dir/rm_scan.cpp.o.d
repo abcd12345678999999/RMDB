@@ -238,6 +238,7 @@ src/record/CMakeFiles/record.dir/rm_scan.cpp.o: \
  /usr/include/c++/11/unordered_set \
  /usr/include/c++/11/bits/unordered_set.h \
  /home/tbl/桌面/second_question（复件）/src/common/common.h \
+ /home/tbl/桌面/second_question（复件）/src/parser/ast.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/txn_defs.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/concurrency/lock_manager.h \
  /usr/include/c++/11/condition_variable \

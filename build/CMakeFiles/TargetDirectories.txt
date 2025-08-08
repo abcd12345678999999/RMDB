@@ -112,17 +112,6 @@
 /home/tbl/桌面/second_question（复件）/build/src/recovery/CMakeFiles/install.dir
 /home/tbl/桌面/second_question（复件）/build/src/recovery/CMakeFiles/install/local.dir
 /home/tbl/桌面/second_question（复件）/build/src/recovery/CMakeFiles/install/strip.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/disk_manager_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/lru_replacer_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/buffer_pool_manager_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/record_manager_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/b_plus_tree_insert_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/b_plus_tree_delete_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/b_plus_tree_concurrent_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/query_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/transaction_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/regress_test.dir
-/home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/concurrency_test.dir
 /home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/test.dir
 /home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/edit_cache.dir
 /home/tbl/桌面/second_question（复件）/build/src/test/CMakeFiles/rebuild_cache.dir

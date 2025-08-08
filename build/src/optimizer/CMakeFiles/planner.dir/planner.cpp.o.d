@@ -244,6 +244,7 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: \
  /usr/include/c++/11/unordered_set \
  /usr/include/c++/11/bits/unordered_set.h \
  /home/tbl/桌面/second_question（复件）/src/common/common.h \
+ /home/tbl/桌面/second_question（复件）/src/parser/ast.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/txn_defs.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/concurrency/lock_manager.h \
  /usr/include/c++/11/condition_variable \
@@ -265,7 +266,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: \
  /usr/include/c++/11/functional /usr/include/c++/11/bits/std_function.h \
  /home/tbl/桌面/second_question（复件）/src/system/sm_defs.h \
  /home/tbl/桌面/second_question（复件）/src/optimizer/plan.h \
- /home/tbl/桌面/second_question（复件）/src/parser/ast.h \
  /home/tbl/桌面/second_question（复件）/src/parser/parser.h \
  /home/tbl/桌面/second_question（复件）/src/parser/ast_printer.h \
  /home/tbl/桌面/second_question（复件）/src/parser/parser_defs.h \

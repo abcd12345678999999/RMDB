@@ -19,17 +19,15 @@ class UpdateExecutor : public AbstractExecutor {
    private:
     TabMeta tab_;
     std::vector<Condition> conds_;
-    RmFileHandle* fh_;
+    RmFileHandle *fh_;
     std::vector<Rid> rids_;
     std::string tab_name_;
     std::vector<SetClause> set_clauses_;
-    SmManager* sm_manager_;
+    SmManager *sm_manager_;
 
    public:
-    UpdateExecutor(SmManager* sm_manager, const std::string& tab_name,
-                   std::vector<SetClause> set_clauses,
-                   std::vector<Condition> conds, std::vector<Rid> rids,
-                   Context* context) {
+    UpdateExecutor(SmManager *sm_manager, const std::string &tab_name, std::vector<SetClause> set_clauses,
+                   std::vector<Condition> conds, std::vector<Rid> rids, Context *context) {
         sm_manager_ = sm_manager;
         tab_name_ = tab_name;
         set_clauses_ = set_clauses;
@@ -39,35 +37,24 @@ class UpdateExecutor : public AbstractExecutor {
         rids_ = rids;
         context_ = context;
     }
-
     std::unique_ptr<RmRecord> Next() override {
-        // 实现update的next接口。
-        // 首先预处理出set语句中操作符左边对应的列的元数据，后面就可以O(1)的时间获取，加快速度。
-        std::map<TabCol, ColMeta> mp;
-        for (const auto& i : set_clauses_) {
-            ColMeta col = *get_col(tab_.cols, i.lhs);
-            mp[i.lhs] = col;
-        }
-        // 枚举rids_中每一条rid，并且更新对应位置的数据。
-        for (auto rid : rids_) {
+        for (auto & rid : rids_) {
             auto rec = fh_->get_record(rid, context_);
-            for (const auto& i : set_clauses_) {
-                auto col = mp[i.lhs];
-                auto value = i.rhs;
-                if (value.type != col.type) {
-                    throw IncompatibleTypeError(coltype2str(col.type),
-                                                    coltype2str(value.type));
+
+            for (auto & t : set_clauses_) {
+                auto lhs = *get_col(tab_.cols, t.lhs);
+                auto value = t.rhs;
+                if (lhs.type != value.type) {
+                    throw IncompatibleTypeError(coltype2str(lhs.type), coltype2str(value.type));
                 }
-                // 初始化value中的记录数据，并赋值到rec中的对应位置。
-                value.init_raw(col.len);
-                //更新记录数据
-                memcpy(rec->data + col.offset, value.raw->data, col.len);
+                value.init_raw(lhs.len);
+                memcpy(rec->data + lhs.offset, value.raw->data, lhs.len);    
             }
-            // 通过文件句柄调用update_record进行更新记录
+            
             fh_->update_record(rid, rec->data, context_);
         }
         return nullptr;
     }
 
-    Rid& rid() override { return _abstract_rid; }
+    Rid &rid() override { return _abstract_rid; }
 };

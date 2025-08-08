@@ -236,6 +236,7 @@ src/record/CMakeFiles/records.dir/rm_file_handle.cpp.o: \
  /usr/include/c++/11/mutex /usr/include/c++/11/bits/std_mutex.h \
  /usr/include/c++/11/bits/unique_lock.h \
  /home/tbl/桌面/second_question（复件）/src/replacer/replacer.h \
+ /home/tbl/桌面/second_question（复件）/src/parser/ast.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/txn_defs.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/concurrency/lock_manager.h \
  /usr/include/c++/11/condition_variable \

@@ -35,6 +35,14 @@ class Query{
     //insert 的values值
     std::vector<Value> values;
 
+    std::vector<Condition> having_conds;
+
+    std::vector<TabCol> group_cols;
+
+    std::vector<TabCol> order_by;
+
+    std::vector<jointree> join_conds;
+
     Query(){}
 
 };
@@ -52,8 +60,15 @@ public:
 private:
     TabCol check_column(const std::vector<ColMeta> &all_cols, TabCol target);
     void get_all_cols(const std::vector<std::string> &tab_names, std::vector<ColMeta> &all_cols);
-    void get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv_conds, std::vector<Condition> &conds);
-    void check_clause(const std::vector<std::string> &tab_names, std::vector<Condition> &conds);
+    void get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv_conds, std::vector<Condition> &conds, const std::vector<std::string> &tab_names);
+    void set_clause(std::string &tab_name, const std::vector<std::shared_ptr<ast::SetClause>> &sv_set_clauses, std::vector<SetClause> &set_clauses);
+    void check_clause(std::vector<Condition> &conds);
+    void check_group(const std::vector<TabCol>& group_cols, const std::vector<std::string>& tab_names);
+    void check_col_group_and_aggr(const std::vector<TabCol>& cols, const std::vector<TabCol>& group_cols);
+    void check_conds_with_aggregate(const std::vector<Condition>& conds);
+    void check_having_conds(const std::vector<Condition>& having_conds, const std::vector<TabCol>& group_cols);
+    void check_without_group(const std::vector<TabCol>& group_cols, const std::vector<Condition>& having_conds);
+
     Value convert_sv_value(const std::shared_ptr<ast::Value> &sv_val);
     CompOp convert_sv_comp_op(ast::SvCompOp op);
 };

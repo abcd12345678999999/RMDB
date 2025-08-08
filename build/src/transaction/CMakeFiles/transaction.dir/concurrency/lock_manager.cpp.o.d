@@ -232,4 +232,5 @@ src/transaction/CMakeFiles/transaction.dir/concurrency/lock_manager.cpp.o: \
  /home/tbl/桌面/second_question（复件）/src/storage/page.h \
  /home/tbl/桌面/second_question（复件）/src/replacer/lru_replacer.h \
  /home/tbl/桌面/second_question（复件）/src/replacer/replacer.h \
+ /home/tbl/桌面/second_question（复件）/src/parser/ast.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/txn_defs.h

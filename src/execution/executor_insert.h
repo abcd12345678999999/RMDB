@@ -30,7 +30,7 @@ class InsertExecutor : public AbstractExecutor {
         tab_ = sm_manager_->db_.get_table(tab_name);
         values_ = values;
         tab_name_ = tab_name;
-        if (values.size() != tab_.cols.size()) { // 如果插入的元素个数和表中字段个数不一样，需要报错。
+        if (values.size() != tab_.cols.size()) {
             throw InvalidValueCountError();
         }
         fh_ = sm_manager_->fhs_.at(tab_name).get();
@@ -38,25 +38,19 @@ class InsertExecutor : public AbstractExecutor {
     };
 
     std::unique_ptr<RmRecord> Next() override {
-        // 实现insert的next接口，插入一条数据并将返回值赋值给rid_。
         // Make record buffer
-        // 创建一个文件记录rec，大家为记录的大小，可以通过文件头得到信息。
         RmRecord rec(fh_->get_file_hdr().record_size);
-        // 枚举插入的值values_，全部赋值给rec文件，最后再进行插入。
         for (size_t i = 0; i < values_.size(); i++) {
-            auto &col = tab_.cols[i]; // 得到当前字段的元数据。
-            auto &val = values_[i]; // 得到当前的值Value。
-            // 如果col是float类型的，应该是可以插入int类型的，这里做一个处理。
-            // if (col.type == TYPE_FLOAT) {
-            //     if (val.type == TYPE_INT) {
-            //         val.set_float((float)val.int_val);
-            //     }
-            // }
-            // 类型不匹配需要抛出错误。
+            auto &col = tab_.cols[i];
+            auto &val = values_[i];
             if (col.type != val.type) {
-                throw IncompatibleTypeError(coltype2str(col.type), coltype2str(val.type));
+                if (col.type == TYPE_STRING || col.type == TYPE_STRING) {
+                    throw IncompatibleTypeError(coltype2str(col.type), coltype2str(val.type));
+                }
+                if (val.type == TYPE_INT) {
+                    val.set_float((float)val.int_val);
+                }
             }
-            // 初始化val的记录数据，将val的数据拷贝到rec对应的数据中（需要加上偏移量），每次拷贝长度就为col.len.
             val.init_raw(col.len);
             memcpy(rec.data + col.offset, val.raw->data, col.len);
         }

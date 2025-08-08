@@ -238,6 +238,7 @@ src/transaction/CMakeFiles/transaction.dir/transaction_manager.cpp.o: \
  /home/tbl/桌面/second_question（复件）/src/replacer/lru_replacer.h \
  /usr/include/c++/11/mutex /usr/include/c++/11/bits/unique_lock.h \
  /home/tbl/桌面/second_question（复件）/src/replacer/replacer.h \
+ /home/tbl/桌面/second_question（复件）/src/parser/ast.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/txn_defs.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/watermark.h \
  /home/tbl/桌面/second_question（复件）/src/recovery/log_manager.h \

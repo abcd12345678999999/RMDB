@@ -27,12 +27,8 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     // 3. 把开始事务加入到全局事务表中
     // 4. 返回当前事务指针
     // 如果需要支持MVCC请在上述过程中添加代码
-    if (txn == nullptr) {
-        txn = new Transaction(next_txn_id_++);
-    }
-    std::unique_lock<std::mutex> lock(latch_);
-    txn_map.emplace(txn->get_transaction_id(), txn);
-    return txn;
+    
+    return nullptr;
 }
 
 /**

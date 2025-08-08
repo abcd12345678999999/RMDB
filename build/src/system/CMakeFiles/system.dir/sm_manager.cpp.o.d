@@ -237,6 +237,7 @@ src/system/CMakeFiles/system.dir/sm_manager.cpp.o: \
  /usr/include/c++/11/bits/unordered_set.h \
  /home/tbl/桌面/second_question（复件）/src/common/common.h \
  /home/tbl/桌面/second_question（复件）/src/record/rm_defs.h \
+ /home/tbl/桌面/second_question（复件）/src/parser/ast.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/txn_defs.h \
  /home/tbl/桌面/second_question（复件）/src/index/ix_manager.h \
  /home/tbl/桌面/second_question（复件）/src/system/sm_meta.h \

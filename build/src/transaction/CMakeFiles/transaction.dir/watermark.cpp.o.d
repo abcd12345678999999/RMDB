@@ -230,4 +230,5 @@ src/transaction/CMakeFiles/transaction.dir/watermark.cpp.o: \
  /usr/include/c++/11/mutex /usr/include/c++/11/bits/std_mutex.h \
  /usr/include/c++/11/bits/unique_lock.h \
  /home/tbl/桌面/second_question（复件）/src/replacer/replacer.h \
+ /home/tbl/桌面/second_question（复件）/src/parser/ast.h \
  /home/tbl/桌面/second_question（复件）/src/transaction/txn_defs.h
