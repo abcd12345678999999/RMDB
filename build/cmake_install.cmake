@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/db123
+# Install script for directory: /home/tbl/桌面/second_question（复件）
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -44,12 +44,12 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/deps/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/deps/cmake_install.cmake")
 endif()
 
 if(CMAKE_INSTALL_COMPONENT)
@@ -60,5 +60,5 @@ endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
-file(WRITE "/home/tbl/桌面/db123/build/${CMAKE_INSTALL_MANIFEST}"
+file(WRITE "/home/tbl/桌面/second_question（复件）/build/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")

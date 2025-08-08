@@ -8,20 +8,20 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/db123/src/parser/test_parser.cpp" "src/parser/CMakeFiles/test_parser.dir/test_parser.cpp.o" "gcc" "src/parser/CMakeFiles/test_parser.dir/test_parser.cpp.o.d"
+  "/home/tbl/桌面/second_question（复件）/src/parser/test_parser.cpp" "src/parser/CMakeFiles/test_parser.dir/test_parser.cpp.o" "gcc" "src/parser/CMakeFiles/test_parser.dir/test_parser.cpp.o.d"
   )
 
 # Targets to which this target links.
 set(CMAKE_TARGET_LINKED_INFO_FILES
-  "/home/tbl/桌面/db123/build/src/parser/CMakeFiles/parser.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/src/execution/CMakeFiles/execution.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/src/system/CMakeFiles/system.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/src/record/CMakeFiles/record.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/src/transaction/CMakeFiles/transaction.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/src/recovery/CMakeFiles/recovery.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/src/index/CMakeFiles/index.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/src/storage/CMakeFiles/storage.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/src/optimizer/CMakeFiles/planner.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/parser/CMakeFiles/parser.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/execution/CMakeFiles/execution.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/system/CMakeFiles/system.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/record/CMakeFiles/record.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/transaction/CMakeFiles/transaction.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/recovery/CMakeFiles/recovery.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/index/CMakeFiles/index.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/storage/CMakeFiles/storage.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/optimizer/CMakeFiles/planner.dir/DependInfo.cmake"
   )
 
 # Fortran module output directory.

@@ -8,14 +8,14 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/db123/src/test/storage/lru_replacer_test.cpp" "src/test/CMakeFiles/lru_replacer_test.dir/storage/lru_replacer_test.cpp.o" "gcc" "src/test/CMakeFiles/lru_replacer_test.dir/storage/lru_replacer_test.cpp.o.d"
+  "/home/tbl/桌面/second_question（复件）/src/test/storage/lru_replacer_test.cpp" "src/test/CMakeFiles/lru_replacer_test.dir/storage/lru_replacer_test.cpp.o" "gcc" "src/test/CMakeFiles/lru_replacer_test.dir/storage/lru_replacer_test.cpp.o.d"
   )
 
 # Targets to which this target links.
 set(CMAKE_TARGET_LINKED_INFO_FILES
-  "/home/tbl/桌面/db123/build/src/replacer/CMakeFiles/lru_replacer.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/deps/googletest/googletest/CMakeFiles/gtest_main.dir/DependInfo.cmake"
-  "/home/tbl/桌面/db123/build/deps/googletest/googletest/CMakeFiles/gtest.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/src/replacer/CMakeFiles/lru_replacer.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/deps/googletest/googletest/CMakeFiles/gtest_main.dir/DependInfo.cmake"
+  "/home/tbl/桌面/second_question（复件）/build/deps/googletest/googletest/CMakeFiles/gtest.dir/DependInfo.cmake"
   )
 
 # Fortran module output directory.

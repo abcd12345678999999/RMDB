@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/db123/deps
+# Install script for directory: /home/tbl/桌面/second_question（复件）/deps
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -44,6 +44,6 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/deps/googletest/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/deps/googletest/cmake_install.cmake")
 endif()
 

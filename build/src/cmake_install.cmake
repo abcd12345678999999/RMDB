@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/db123/src
+# Install script for directory: /home/tbl/桌面/second_question（复件）/src
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -44,66 +44,66 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/analyze/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/analyze/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/record/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/record/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/index/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/index/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/system/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/system/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/execution/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/execution/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/parser/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/parser/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/optimizer/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/optimizer/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/storage/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/storage/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/common/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/common/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/replacer/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/replacer/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/transaction/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/transaction/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/recovery/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/recovery/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/db123/build/src/test/cmake_install.cmake")
+  include("/home/tbl/桌面/second_question（复件）/build/src/test/cmake_install.cmake")
 endif()
 

@@ -8,8 +8,8 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/db123/src/test/regress/regress_test.cpp" "src/test/CMakeFiles/regress_test.dir/regress/regress_test.cpp.o" "gcc" "src/test/CMakeFiles/regress_test.dir/regress/regress_test.cpp.o.d"
-  "/home/tbl/桌面/db123/src/test/regress/regress_test_main.cpp" "src/test/CMakeFiles/regress_test.dir/regress/regress_test_main.cpp.o" "gcc" "src/test/CMakeFiles/regress_test.dir/regress/regress_test_main.cpp.o.d"
+  "/home/tbl/桌面/second_question（复件）/src/test/regress/regress_test.cpp" "src/test/CMakeFiles/regress_test.dir/regress/regress_test.cpp.o" "gcc" "src/test/CMakeFiles/regress_test.dir/regress/regress_test.cpp.o.d"
+  "/home/tbl/桌面/second_question（复件）/src/test/regress/regress_test_main.cpp" "src/test/CMakeFiles/regress_test.dir/regress/regress_test_main.cpp.o" "gcc" "src/test/CMakeFiles/regress_test.dir/regress/regress_test_main.cpp.o.d"
   )
 
 # Targets to which this target links.

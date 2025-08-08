@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/db123/src/analyze
+# Install script for directory: /home/tbl/桌面/second_question（复件）/src/analyze
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

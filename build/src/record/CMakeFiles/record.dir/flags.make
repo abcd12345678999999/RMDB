@@ -4,7 +4,7 @@
 # compile CXX with /usr/bin/c++
 CXX_DEFINES = 
 
-CXX_INCLUDES = -I/home/tbl/桌面/db123/src
+CXX_INCLUDES = -I/home/tbl/桌面/second_question（复件）/src
 
 CXX_FLAGS = -Wall -O0 -g -ggdb3
 

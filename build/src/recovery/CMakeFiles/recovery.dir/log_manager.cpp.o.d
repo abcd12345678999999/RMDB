@@ -1,5 +1,5 @@
 src/recovery/CMakeFiles/recovery.dir/log_manager.cpp.o: \
- /home/tbl/桌面/db123/src/recovery/log_manager.cpp \
+ /home/tbl/桌面/second_question（复件）/src/recovery/log_manager.cpp \
  /usr/include/stdc-predef.h /usr/include/c++/11/cstring \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++config.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/os_defines.h \
@@ -16,7 +16,8 @@ src/recovery/CMakeFiles/recovery.dir/log_manager.cpp.o: \
  /usr/lib/gcc/x86_64-linux-gnu/11/include/stddef.h \
  /usr/include/x86_64-linux-gnu/bits/types/locale_t.h \
  /usr/include/x86_64-linux-gnu/bits/types/__locale_t.h \
- /usr/include/strings.h /home/tbl/桌面/db123/src/recovery/log_manager.h \
+ /usr/include/strings.h \
+ /home/tbl/桌面/second_question（复件）/src/recovery/log_manager.h \
  /usr/include/c++/11/mutex /usr/include/c++/11/tuple \
  /usr/include/c++/11/utility /usr/include/c++/11/bits/stl_relops.h \
  /usr/include/c++/11/bits/stl_pair.h /usr/include/c++/11/bits/move.h \
@@ -159,16 +160,16 @@ src/recovery/CMakeFiles/recovery.dir/log_manager.cpp.o: \
  /usr/include/c++/11/bits/basic_ios.tcc \
  /usr/include/c++/11/bits/ostream.tcc /usr/include/c++/11/istream \
  /usr/include/c++/11/bits/istream.tcc \
- /home/tbl/桌面/db123/src/recovery/log_defs.h \
- /home/tbl/桌面/db123/src/defs.h /usr/include/c++/11/map \
- /usr/include/c++/11/bits/stl_tree.h \
+ /home/tbl/桌面/second_question（复件）/src/recovery/log_defs.h \
+ /home/tbl/桌面/second_question（复件）/src/defs.h \
+ /usr/include/c++/11/map /usr/include/c++/11/bits/stl_tree.h \
  /usr/include/c++/11/ext/aligned_buffer.h \
  /usr/include/c++/11/bits/node_handle.h \
  /usr/include/c++/11/bits/stl_map.h \
  /usr/include/c++/11/bits/stl_multimap.h \
  /usr/include/c++/11/bits/erase_if.h \
- /home/tbl/桌面/db123/src/storage/disk_manager.h /usr/include/fcntl.h \
- /usr/include/x86_64-linux-gnu/bits/fcntl.h \
+ /home/tbl/桌面/second_question（复件）/src/storage/disk_manager.h \
+ /usr/include/fcntl.h /usr/include/x86_64-linux-gnu/bits/fcntl.h \
  /usr/include/x86_64-linux-gnu/bits/fcntl-linux.h \
  /usr/include/x86_64-linux-gnu/bits/types/struct_iovec.h \
  /usr/include/linux/falloc.h /usr/include/x86_64-linux-gnu/bits/stat.h \
@@ -203,14 +204,14 @@ src/recovery/CMakeFiles/recovery.dir/log_manager.cpp.o: \
  /usr/include/c++/11/bits/hashtable_policy.h \
  /usr/include/c++/11/bits/enable_special_members.h \
  /usr/include/c++/11/bits/unordered_map.h \
- /home/tbl/桌面/db123/src/common/config.h \
- /home/tbl/桌面/db123/src/errors.h \
- /home/tbl/桌面/db123/src/record/rm_defs.h \
- /home/tbl/桌面/db123/src/storage/buffer_pool_manager.h \
+ /home/tbl/桌面/second_question（复件）/src/common/config.h \
+ /home/tbl/桌面/second_question（复件）/src/errors.h \
+ /home/tbl/桌面/second_question（复件）/src/record/rm_defs.h \
+ /home/tbl/桌面/second_question（复件）/src/storage/buffer_pool_manager.h \
  /usr/include/c++/11/cassert /usr/include/assert.h \
  /usr/include/c++/11/list /usr/include/c++/11/bits/stl_list.h \
  /usr/include/c++/11/bits/allocated_ptr.h \
  /usr/include/c++/11/bits/list.tcc \
- /home/tbl/桌面/db123/src/storage/page.h \
- /home/tbl/桌面/db123/src/replacer/lru_replacer.h \
- /home/tbl/桌面/db123/src/replacer/replacer.h
+ /home/tbl/桌面/second_question（复件）/src/storage/page.h \
+ /home/tbl/桌面/second_question（复件）/src/replacer/lru_replacer.h \
+ /home/tbl/桌面/second_question（复件）/src/replacer/replacer.h

@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/db123/src/replacer
+# Install script for directory: /home/tbl/桌面/second_question（复件）/src/replacer
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

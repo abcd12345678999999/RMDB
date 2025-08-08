@@ -8,7 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/db123/src/test/query/query_test.cpp" "src/test/CMakeFiles/query_test.dir/query/query_test.cpp.o" "gcc" "src/test/CMakeFiles/query_test.dir/query/query_test.cpp.o.d"
+  "/home/tbl/桌面/second_question（复件）/src/test/query/query_test.cpp" "src/test/CMakeFiles/query_test.dir/query/query_test.cpp.o" "gcc" "src/test/CMakeFiles/query_test.dir/query/query_test.cpp.o.d"
   )
 
 # Targets to which this target links.

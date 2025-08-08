@@ -8,8 +8,8 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/db123/src/recovery/log_manager.cpp" "src/recovery/CMakeFiles/recoverys.dir/log_manager.cpp.o" "gcc" "src/recovery/CMakeFiles/recoverys.dir/log_manager.cpp.o.d"
-  "/home/tbl/桌面/db123/src/recovery/log_recovery.cpp" "src/recovery/CMakeFiles/recoverys.dir/log_recovery.cpp.o" "gcc" "src/recovery/CMakeFiles/recoverys.dir/log_recovery.cpp.o.d"
+  "/home/tbl/桌面/second_question（复件）/src/recovery/log_manager.cpp" "src/recovery/CMakeFiles/recoverys.dir/log_manager.cpp.o" "gcc" "src/recovery/CMakeFiles/recoverys.dir/log_manager.cpp.o.d"
+  "/home/tbl/桌面/second_question（复件）/src/recovery/log_recovery.cpp" "src/recovery/CMakeFiles/recoverys.dir/log_recovery.cpp.o" "gcc" "src/recovery/CMakeFiles/recoverys.dir/log_recovery.cpp.o.d"
   )
 
 # Targets to which this target links.

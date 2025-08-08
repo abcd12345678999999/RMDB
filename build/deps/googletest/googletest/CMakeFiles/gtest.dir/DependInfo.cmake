@@ -8,7 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/db123/deps/googletest/googletest/src/gtest-all.cc" "deps/googletest/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o" "gcc" "deps/googletest/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o.d"
+  "/home/tbl/桌面/second_question（复件）/deps/googletest/googletest/src/gtest-all.cc" "deps/googletest/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o" "gcc" "deps/googletest/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o.d"
   )
 
 # Targets to which this target links.

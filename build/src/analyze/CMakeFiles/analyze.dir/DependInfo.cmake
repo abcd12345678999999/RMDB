@@ -8,7 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/db123/src/analyze/analyze.cpp" "src/analyze/CMakeFiles/analyze.dir/analyze.cpp.o" "gcc" "src/analyze/CMakeFiles/analyze.dir/analyze.cpp.o.d"
+  "/home/tbl/桌面/second_question（复件）/src/analyze/analyze.cpp" "src/analyze/CMakeFiles/analyze.dir/analyze.cpp.o" "gcc" "src/analyze/CMakeFiles/analyze.dir/analyze.cpp.o.d"
   )
 
 # Targets to which this target links.

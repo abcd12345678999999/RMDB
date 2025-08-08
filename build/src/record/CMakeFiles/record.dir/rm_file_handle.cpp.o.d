@@ -1,8 +1,9 @@
 src/record/CMakeFiles/record.dir/rm_file_handle.cpp.o: \
- /home/tbl/桌面/db123/src/record/rm_file_handle.cpp \
+ /home/tbl/桌面/second_question（复件）/src/record/rm_file_handle.cpp \
  /usr/include/stdc-predef.h \
- /home/tbl/桌面/db123/src/record/rm_file_handle.h /usr/include/assert.h \
- /usr/include/features.h /usr/include/features-time64.h \
+ /home/tbl/桌面/second_question（复件）/src/record/rm_file_handle.h \
+ /usr/include/assert.h /usr/include/features.h \
+ /usr/include/features-time64.h \
  /usr/include/x86_64-linux-gnu/bits/wordsize.h \
  /usr/include/x86_64-linux-gnu/bits/timesize.h \
  /usr/include/x86_64-linux-gnu/sys/cdefs.h \
@@ -117,11 +118,12 @@ src/record/CMakeFiles/record.dir/rm_file_handle.cpp.o: \
  /usr/include/c++/11/backward/auto_ptr.h \
  /usr/include/c++/11/pstl/glue_memory_defs.h \
  /usr/include/c++/11/pstl/execution_defs.h \
- /home/tbl/桌面/db123/src/record/bitmap.h /usr/include/c++/11/cinttypes \
- /usr/include/c++/11/cstdint /usr/include/inttypes.h \
- /usr/include/c++/11/cstring /usr/include/string.h /usr/include/strings.h \
- /home/tbl/桌面/db123/src/common/context.h \
- /home/tbl/桌面/db123/src/transaction/transaction.h \
+ /home/tbl/桌面/second_question（复件）/src/record/bitmap.h \
+ /usr/include/c++/11/cinttypes /usr/include/c++/11/cstdint \
+ /usr/include/inttypes.h /usr/include/c++/11/cstring \
+ /usr/include/string.h /usr/include/strings.h \
+ /home/tbl/桌面/second_question（复件）/src/common/context.h \
+ /home/tbl/桌面/second_question（复件）/src/transaction/transaction.h \
  /usr/include/c++/11/atomic /usr/include/c++/11/deque \
  /usr/include/c++/11/bits/stl_deque.h /usr/include/c++/11/bits/deque.tcc \
  /usr/include/c++/11/string /usr/include/c++/11/bits/char_traits.h \
@@ -169,10 +171,11 @@ src/record/CMakeFiles/record.dir/rm_file_handle.cpp.o: \
  /usr/include/c++/11/bits/stl_vector.h \
  /usr/include/c++/11/bits/stl_bvector.h \
  /usr/include/c++/11/bits/vector.tcc \
- /home/tbl/桌面/db123/src/common/common.h /usr/include/c++/11/cassert \
- /home/tbl/桌面/db123/src/defs.h /usr/include/c++/11/iostream \
- /usr/include/c++/11/ostream /usr/include/c++/11/ios \
- /usr/include/c++/11/bits/ios_base.h \
+ /home/tbl/桌面/second_question（复件）/src/common/common.h \
+ /usr/include/c++/11/cassert \
+ /home/tbl/桌面/second_question（复件）/src/defs.h \
+ /usr/include/c++/11/iostream /usr/include/c++/11/ostream \
+ /usr/include/c++/11/ios /usr/include/c++/11/bits/ios_base.h \
  /usr/include/c++/11/bits/locale_classes.h \
  /usr/include/c++/11/bits/locale_classes.tcc \
  /usr/include/c++/11/system_error \
@@ -191,8 +194,8 @@ src/record/CMakeFiles/record.dir/rm_file_handle.cpp.o: \
  /usr/include/c++/11/bits/istream.tcc /usr/include/c++/11/map \
  /usr/include/c++/11/bits/stl_tree.h /usr/include/c++/11/bits/stl_map.h \
  /usr/include/c++/11/bits/stl_multimap.h \
- /home/tbl/桌面/db123/src/record/rm_defs.h \
- /home/tbl/桌面/db123/src/storage/buffer_pool_manager.h \
+ /home/tbl/桌面/second_question（复件）/src/record/rm_defs.h \
+ /home/tbl/桌面/second_question（复件）/src/storage/buffer_pool_manager.h \
  /usr/include/fcntl.h /usr/include/x86_64-linux-gnu/bits/fcntl.h \
  /usr/include/x86_64-linux-gnu/bits/fcntl-linux.h \
  /usr/include/x86_64-linux-gnu/bits/types/struct_iovec.h \
@@ -208,7 +211,7 @@ src/record/CMakeFiles/record.dir/rm_file_handle.cpp.o: \
  /usr/include/c++/11/bits/stl_list.h /usr/include/c++/11/bits/list.tcc \
  /usr/include/c++/11/unordered_map \
  /usr/include/c++/11/bits/unordered_map.h \
- /home/tbl/桌面/db123/src/storage/disk_manager.h \
+ /home/tbl/桌面/second_question（复件）/src/storage/disk_manager.h \
  /usr/include/x86_64-linux-gnu/sys/stat.h \
  /usr/include/x86_64-linux-gnu/bits/statx.h /usr/include/linux/stat.h \
  /usr/include/linux/types.h /usr/include/x86_64-linux-gnu/asm/types.h \
@@ -226,15 +229,15 @@ src/record/CMakeFiles/record.dir/rm_file_handle.cpp.o: \
  /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h \
  /usr/include/c++/11/bits/fstream.tcc \
- /home/tbl/桌面/db123/src/common/config.h \
- /home/tbl/桌面/db123/src/errors.h \
- /home/tbl/桌面/db123/src/storage/page.h \
- /home/tbl/桌面/db123/src/replacer/lru_replacer.h \
+ /home/tbl/桌面/second_question（复件）/src/common/config.h \
+ /home/tbl/桌面/second_question（复件）/src/errors.h \
+ /home/tbl/桌面/second_question（复件）/src/storage/page.h \
+ /home/tbl/桌面/second_question（复件）/src/replacer/lru_replacer.h \
  /usr/include/c++/11/mutex /usr/include/c++/11/bits/std_mutex.h \
  /usr/include/c++/11/bits/unique_lock.h \
- /home/tbl/桌面/db123/src/replacer/replacer.h \
- /home/tbl/桌面/db123/src/transaction/txn_defs.h \
- /home/tbl/桌面/db123/src/transaction/concurrency/lock_manager.h \
+ /home/tbl/桌面/second_question（复件）/src/replacer/replacer.h \
+ /home/tbl/桌面/second_question（复件）/src/transaction/txn_defs.h \
+ /home/tbl/桌面/second_question（复件）/src/transaction/concurrency/lock_manager.h \
  /usr/include/c++/11/condition_variable \
- /home/tbl/桌面/db123/src/recovery/log_manager.h \
- /home/tbl/桌面/db123/src/recovery/log_defs.h
+ /home/tbl/桌面/second_question（复件）/src/recovery/log_manager.h \
+ /home/tbl/桌面/second_question（复件）/src/recovery/log_defs.h

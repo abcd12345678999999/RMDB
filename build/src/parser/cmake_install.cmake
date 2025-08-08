@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/db123/src/parser
+# Install script for directory: /home/tbl/桌面/second_question（复件）/src/parser
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
