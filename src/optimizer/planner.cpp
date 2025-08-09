@@ -102,6 +102,9 @@ std::vector<Condition> pop_conds(std::vector<Condition>& conds,
     // };
 
     // 删除右表中不是列的选项，放入到slove_conds中，方便后续进行连接查询。
+    if (conds.size() == 0) {
+        return std::vector<Condition>();
+    }
     std::vector<Condition> solved_conds;
     auto it = conds.begin();
     while (it != conds.end()) {
@@ -117,70 +120,15 @@ std::vector<Condition> pop_conds(std::vector<Condition>& conds,
     return solved_conds;
 }
 
-int push_conds(Condition* cond, std::shared_ptr<Plan> plan) {
-    if (auto x = std::dynamic_pointer_cast<ScanPlan>(plan)) {
-        if (x->tab_name_.compare(cond->lhs_col.tab_name) == 0) {
-            return 1;
-        } else if (x->tab_name_.compare(cond->rhs_col.tab_name) == 0) {
-            return 2;
-        } else {
-            return 0;
-        }
-    } else if (auto x = std::dynamic_pointer_cast<JoinPlan>(plan)) {
-        int left_res = push_conds(cond, x->left_);
-        // 条件已经下推到左子节点
-        if (left_res == 3) {
-            return 3;
-        }
-        int right_res = push_conds(cond, x->right_);
-        // 条件已经下推到右子节点
-        if (right_res == 3) {
-            return 3;
-        }
-        // 左子节点或右子节点有一个没有匹配到条件的列
-        if (left_res == 0 || right_res == 0) {
-            return left_res + right_res;
-        }
-        // 左子节点匹配到条件的右边
-        if (left_res == 2) {
-            // 需要将左右两边的条件变换位置
-            std::map<CompOp, CompOp> swap_op = {
-                {OP_EQ, OP_EQ}, {OP_NE, OP_NE}, {OP_LT, OP_GT},
-                {OP_GT, OP_LT}, {OP_LE, OP_GE}, {OP_GE, OP_LE},
-            };
-            std::swap(cond->lhs_col, cond->rhs_col);
-            cond->op = swap_op.at(cond->op);
-        }
-        x->conds_.emplace_back(std::move(*cond));
-        return 3;
-    }
-    return false;
-}
-
-std::shared_ptr<Plan> pop_scan(int* scantbl, std::string table,
-                               std::vector<std::string>& joined_tables,
-                               std::vector<std::shared_ptr<Plan>> plans) {
-    // 找到table表格中所属的谓词计划。
-    for (size_t i = 0; i < plans.size(); i++) {
-        auto x = std::dynamic_pointer_cast<ScanPlan>(plans[i]);
-        if (x->tab_name_.compare(table) == 0) {
-            scantbl[i] = 1;
-            joined_tables.emplace_back(x->tab_name_);
-            return plans[i];
-        }
-    }
-    return nullptr;
-}
-
 void Planner:: check_query_col(std::shared_ptr<Query> &query, Condition & cond) {
     // 自己编写的函数，用于筛选查询连接条件。
+    // if (cond == nullptr) return ;
     int right = 0;
     for (int i = 0; i < query->tables.size(); i++) {
         if (query->tables[i] == cond.rhs_col.tab_name) {
             right = i;
         }
     }
-    
     if (query->tab_join[right].jointype == JoinType::SEMI_JOIN) {
         for (int i = 0; i < query->cols.size(); i++) {
             auto & t = query->cols;
@@ -248,155 +196,25 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
         return table_scan_executors[0];
     }
     // 获取where条件
-    // 然后处理一个条件中的两个表，确保左右边不可以被改变了。
-    for (auto & t : query->conds) {
-        int l = std::find(query->tables.begin(), query->tables.end(), t.lhs_col.tab_name) 
-            - query->tables.begin();
-
-        int r = std::find(query->tables.begin(), query->tables.end(), t.rhs_col.tab_name) 
-            - query->tables.begin();
-        if (l > r) {
-            std::swap(t.lhs_col, t.rhs_col);
-        }
-    }
-    auto conds = std::move(query->conds);
     std::shared_ptr<Plan> table_join_executors;
 
-    int scantbl[tables.size()];
-    for (size_t i = 0; i < tables.size(); i++) {
-        scantbl[i] = -1;
+    table_join_executors = table_scan_executors[0];
+
+    for (int i = 1; i < query->tables.size(); i++) {
+        std::vector<Condition>cnt;
+        if (i == query->tables.size() - 1) {
+            cnt.insert(cnt.end(), query->join_on_conds.begin(), query->join_on_conds.end());
+        }
+        table_join_executors = std::make_shared<JoinPlan>(
+                T_NestLoop, std::move(table_join_executors),
+                std::move(table_scan_executors[i]), cnt, query->tab_join[i].jointype);
+        if (query->tab_join[i].jointype == JoinType::SEMI_JOIN) check_query_col(query, query->join_on_conds[i - 1]);
+    }
+    if (query->conds.size()) {
+        table_join_executors = std::make_shared<ConditionPlan>(
+                T_NestLoop, std::move(table_join_executors), query->conds);
     }
     // 假设在ast中已经添加了jointree，这里需要修改的逻辑是，先处理jointree，然后再考虑剩下的部分
-    // 进行多表连接操作，预选处理一个表a，然后实现第二个条件的连接b，然后a再和b结合，不断地迭代下去。
-    if (conds.size() >= 1) {
-        // 有连接条件
-
-        // 根据连接条件，生成第一层join
-        std::vector<std::string> joined_tables(tables.size()); // 方便后续处理。
-        auto it = conds.begin();
-        while (it != conds.end()) {
-            std::shared_ptr<Plan> left, right;
-            left = pop_scan(scantbl, it->lhs_col.tab_name, joined_tables,
-                            table_scan_executors);
-            right = pop_scan(scantbl, it->rhs_col.tab_name, joined_tables,
-                             table_scan_executors);
-            std::vector<Condition> join_conds{*it};
-            //建立join
-            // 判断使用哪种join方式
-            PlanTag join_plan_type;
-            if (it->jointype == JoinType::SEMI_JOIN) {
-                if (!enable_nestedloop_join && !enable_sortmerge_join) {
-                    throw RMDBError("No join executor selected!");
-                }
-                join_plan_type = (enable_nestedloop_join ? T_SemiJoin : T_SortMerge);
-            } else if (it->jointype == JoinType::INNER_JOIN) {
-                if (!enable_nestedloop_join && !enable_sortmerge_join) {
-                    throw RMDBError("No join executor selected!");
-                }
-                join_plan_type = (enable_nestedloop_join ? T_NestLoop : T_SortMerge);
-            }else if (it->jointype == JoinType::LEFT_JOIN) {
-                if (!enable_nestedloop_join && !enable_sortmerge_join) {
-                    throw RMDBError("No join executor selected!");
-                }
-                join_plan_type = (enable_nestedloop_join ? T_LeftJoin : T_SortMerge);
-            }
-            check_query_col(query, *it);
-            table_join_executors = std::make_shared<JoinPlan>(
-                    join_plan_type, std::move(left), std::move(right), join_conds);
-            it = conds.erase(it);
-            break;
-        }
-        // 根据连接条件，生成第2-n层join
-        // 根据第一次的结果，先生成后面两次的结果之后再进行拼接，构建一颗查询计划树。
-        it = conds.begin();
-        while (it != conds.end()) {
-            PlanTag join_plan_tag;
-            if (it->jointype == JoinType::SEMI_JOIN) {
-                join_plan_tag = T_SemiJoin;
-            }else if (it->jointype == JoinType::LEFT_JOIN) {
-                join_plan_tag = T_LeftJoin;
-            }else {
-                join_plan_tag = T_NestLoop;
-            }
-            std::shared_ptr<Plan> left_need_to_join_executors = nullptr;
-            std::shared_ptr<Plan> right_need_to_join_executors = nullptr;
-            bool isneedreverse = false;
-            // 如果当前选择的表格中左表和右表都查询不到，就弹出一个扫描计划进行拼接。
-            if (std::find(joined_tables.begin(), joined_tables.end(),
-                          it->lhs_col.tab_name) == joined_tables.end()) {
-                left_need_to_join_executors =
-                    pop_scan(scantbl, it->lhs_col.tab_name, joined_tables,
-                             table_scan_executors);
-            }
-            if (std::find(joined_tables.begin(), joined_tables.end(),
-                          it->rhs_col.tab_name) == joined_tables.end()) {
-                right_need_to_join_executors =
-                    pop_scan(scantbl, it->rhs_col.tab_name, joined_tables,
-                             table_scan_executors);
-                isneedreverse = true;
-            }
-
-            // 如果左右表都没有被选择，先由左右表形成一个joinplan，然后再和之前计划的进行拼接。
-            // 如果有一个为空，那么直接和之前的计划进行拼接。
-            // 否则就都存在过，进行谓词下推。
-            if (left_need_to_join_executors != nullptr &&
-                right_need_to_join_executors != nullptr) {
-                std::vector<Condition> join_conds{*it};
-
-                std::shared_ptr<Plan> temp_join_executors =
-                    std::make_shared<JoinPlan>(
-                        join_plan_tag, std::move(left_need_to_join_executors),
-                        std::move(right_need_to_join_executors), join_conds);
-
-                table_join_executors = std::make_shared<JoinPlan>(
-                    join_plan_tag, std::move(table_join_executors),
-                    std::move(temp_join_executors), std::vector<Condition>());
-
-            } else if (left_need_to_join_executors != nullptr ||
-                       right_need_to_join_executors != nullptr) {
-                if (isneedreverse) {
-                    std::map<CompOp, CompOp> swap_op = {
-                        {OP_EQ, OP_EQ}, {OP_NE, OP_NE}, {OP_LT, OP_GT},
-                        {OP_GT, OP_LT}, {OP_LE, OP_GE}, {OP_GE, OP_LE},
-                    };
-                    std::swap(it->lhs_col, it->rhs_col);
-                    it->op = swap_op.at(it->op);
-                    left_need_to_join_executors =
-                        std::move(right_need_to_join_executors);
-                }
-                std::vector<Condition> join_conds{*it};
-                table_join_executors = std::make_shared<JoinPlan>(
-                    join_plan_tag, std::move(left_need_to_join_executors),
-                    std::move(table_join_executors), join_conds);
-            } else {
-                push_conds(std::move(&(*it)), table_join_executors);
-            }
-            check_query_col(query, *it);
-            it = conds.erase(it);
-        }
-    } else {
-        table_join_executors = table_scan_executors[0];
-        scantbl[0] = 1;
-    }
-
-    //连接剩余表
-    // 最后可能有些表并不存在限制条件，我们直接和之前的计划进行拼接。
-    for (size_t i = 0; i < tables.size(); i++) {
-        if (scantbl[i] == -1) {
-            PlanTag join_plan_tag;
-            auto it = query->tab_join[i];
-            if (it.jointype == JoinType::SEMI_JOIN) {
-                join_plan_tag = T_SemiJoin;
-            }else if (it.jointype == JoinType::LEFT_JOIN) {
-                join_plan_tag = T_LeftJoin;
-            }else {
-                join_plan_tag = T_NestLoop;
-            }
-            table_join_executors = std::make_shared<JoinPlan>(
-                join_plan_tag, std::move(table_join_executors),
-                std::move(table_scan_executors[i]), std::vector<Condition>());
-        }
-    }
 
     return table_join_executors;
 }

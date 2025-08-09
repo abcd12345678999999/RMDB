@@ -202,11 +202,13 @@ class Query {
     // TODO jointree
     // where条件
     std::vector<Condition> conds;
+    std::vector<Condition> join_on_conds;
     // 投影列
     std::vector<TabCol> cols;
     // 表名
     std::vector<QTAB> tab_join;
     std::vector<std::string> tables;
+    
     // update 的set 值
     std::vector<SetClause> set_clauses;
     //insert 的values值

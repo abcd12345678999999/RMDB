@@ -28,6 +28,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution/executor_semi_join.h"
 #include "common/common.h"
 #include "execution/executor_left_join.h"
+#include "execution/executor_condition_scan.h"
 
 typedef enum portalTag{
     PORTAL_Invalid_Query = 0,
@@ -191,22 +192,24 @@ class Portal
             std::unique_ptr<AbstractExecutor> left = convert_plan_executor(x->left_, context);
             std::unique_ptr<AbstractExecutor> right = convert_plan_executor(x->right_, context);
 
-            if (x->tag == PlanTag::T_SemiJoin) {
+            if (x->type == JoinType::SEMI_JOIN) {
                 std::unique_ptr<AbstractExecutor> join = std::make_unique<SemiJoinExecutor>(
                                 std::move(left), 
                                 std::move(right), std::move(x->conds_));
                                 return join;
-            }else if (x->tag == PlanTag::T_NestLoop) {
+            }else if (x->type == JoinType::INNER_JOIN) {
                 std::unique_ptr<AbstractExecutor> join = std::make_unique<NestedLoopJoinExecutor>(
                                 std::move(left), 
                                 std::move(right), std::move(x->conds_));
                                 return join;
-            }else if (x->tag == PlanTag::T_LeftJoin) {
+            }else if (x->type == JoinType::LEFT_JOIN) {
                 std::unique_ptr<AbstractExecutor> join = std::make_unique<LeftJoinExecutor>(
                                 std::move(left), 
                                 std::move(right), std::move(x->conds_));
                                 return join;
             }
+        } else if (auto x = std::dynamic_pointer_cast<ConditionPlan>(plan)) {
+            return std::make_unique<ConditionScanExecutor>(convert_plan_executor(x->subplan_, context), x->conds_);
         } else if (auto x = std::dynamic_pointer_cast<AggregationPlan>(plan)) {
             // std::cerr << "AggregationPlan" << std::endl;
             return std::make_unique<AggregateExecutor>(convert_plan_executor(x->subplan_, context), 

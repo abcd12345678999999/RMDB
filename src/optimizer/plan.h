@@ -110,6 +110,18 @@ class JoinPlan : public Plan {
     JoinType type;
 };
 
+class ConditionPlan : public Plan {
+   public:
+    ConditionPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<Condition> conds) {
+        Plan::tag = tag;
+        subplan_ = std::move(subplan);
+        conds_ = std::move(conds);
+    }
+    ~ConditionPlan() {}
+    std::shared_ptr<Plan> subplan_;
+    std::vector<Condition> conds_;
+};
+
 class ProjectionPlan : public Plan {
    public:
     ProjectionPlan(PlanTag tag, std::shared_ptr<Plan> subplan,

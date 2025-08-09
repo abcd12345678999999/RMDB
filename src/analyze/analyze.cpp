@@ -22,6 +22,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
         // 处理表名
         query->tables.clear();
         query->tab_join.clear();
+        std::vector<std::shared_ptr<ast::BinaryExpr>> sv_join_on_conds;
         auto find_as_name = [&] (std::vector<QTAB> &tab_join, std::string &target) -> bool {
             for (auto & t : tab_join) {
                 if (t.as_name != "" && t.as_name == target) {
@@ -50,7 +51,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
                         throw ColumnNotFoundError(rhs_col->tab_name + '.' + rhs_col->col_name);
                     }
                 }
-                x->conds.insert(x->conds.begin(), t->sv_cond);
+                sv_join_on_conds.push_back(t->sv_cond);
             }
         } 
         if (x->tabs.size() > 1) {
@@ -114,6 +115,10 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse,
         // 处理where条件
         get_clause(query->tab_join, x->conds, query->conds, context);
         check_clause(query->tab_join, query->tables, query->conds);
+
+        get_clause(query->tab_join, sv_join_on_conds, query->join_on_conds, context);
+        check_clause(query->tab_join, query->tables, query->join_on_conds);
+
         // 处理having条件
         get_clause(query->tab_join, x->having_conds, query->having_conds, context);
         check_clause(query->tab_join, query->tables, query->having_conds);
