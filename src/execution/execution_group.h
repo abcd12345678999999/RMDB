@@ -14,7 +14,6 @@ class GroupExecutor : public AbstractExecutor {
     std::vector<ColMeta> group_cols_;
     std::vector<Condition> having_conds_;
     std::map<std::string, std::vector<std::unique_ptr<RmRecord>>>::iterator cnt;
-    std::unique_ptr<RmRecord> current_tuple;
    public:
     std::map<std::string, std::vector<std::unique_ptr<RmRecord>>> grouped_records;
 
@@ -39,7 +38,6 @@ class GroupExecutor : public AbstractExecutor {
             group_cols_.push_back(*get_col(prev_->cols(), group_col));
         }
         having_conds_ = conds;
-        current_tuple = nullptr;
     }
 
     void beginTuple() override {
@@ -72,8 +70,7 @@ class GroupExecutor : public AbstractExecutor {
     }
 
     std::unique_ptr<RmRecord> Next() override {
-        current_tuple = std::move(cnt->second.front());
-        return std::move(current_tuple);
+        return std::move(cnt->second.front());
     }
 
     const std::vector<ColMeta>& cols() const override { return prev_->cols(); }

@@ -59,7 +59,6 @@ class SortExecutor : public AbstractExecutor {
             }
             return false;
         });
-        std::cout << cnt.size() << std::endl;
     }
 
     void nextTuple() override {
@@ -82,4 +81,6 @@ class SortExecutor : public AbstractExecutor {
     }
 
     Rid &rid() override { return _abstract_rid; }
+
+    std::string getType() { return "AggregateExecutor"; };
 };
