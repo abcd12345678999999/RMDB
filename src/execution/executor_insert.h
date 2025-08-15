@@ -56,6 +56,9 @@ class InsertExecutor : public AbstractExecutor {
         }
         // Insert into record file
         rid_ = fh_->insert_record(rec.data, context_);
+
+        tab_.row_count++;
+        sm_manager_->update_table_row_count(tab_name_, tab_.row_count);
         
         // Insert into index
         for(size_t i = 0; i < tab_.indexes.size(); ++i) {

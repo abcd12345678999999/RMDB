@@ -44,7 +44,8 @@ typedef enum PlanTag{
     T_Group,
     T_SortMerge,    // sort merge join
     T_Sort,
-    T_Projection
+    T_Projection,
+    T_Filter
 } PlanTag;
 
 // 查询执行计划
@@ -53,6 +54,8 @@ class Plan
 public:
     PlanTag tag;
     virtual ~Plan() = default;
+    // explain 输出接口
+    virtual void Explain(std::ostream& os, int indent = 0) const = 0;
 };
 
 class ScanPlan : public Plan
@@ -78,7 +81,23 @@ class ScanPlan : public Plan
         size_t len_;                               
         std::vector<Condition> fed_conds_;
         std::vector<std::string> index_col_names_;
+        void Explain(std::ostream& os, int indent = 0) const override;
     
+};
+
+class FilterPlan : public Plan 
+{
+    public:
+        FilterPlan(std::shared_ptr<Plan> subplan, std::vector<Condition> conds)
+        {
+            Plan::tag = T_Filter;
+            subplan_ = std::move(subplan);
+            conds_ = std::move(conds);
+        }
+        ~FilterPlan(){}
+        std::shared_ptr<Plan> subplan_;
+        std::vector<Condition> conds_;
+        void Explain(std::ostream& os, int indent = 0) const override;
 };
 
 class JoinPlan : public Plan
@@ -109,20 +128,24 @@ class JoinPlan : public Plan
         std::vector<Condition> conds_;
         // future TODO: 后续可以支持的连接类型
         JoinType type;
+        void Explain(std::ostream& os, int indent = 0) const override;
 };
 
 class ProjectionPlan : public Plan
 {
     public:
-        ProjectionPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols)
+        ProjectionPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols, bool is_select_all = false)
         {
             Plan::tag = tag;
             subplan_ = std::move(subplan);
             sel_cols_ = std::move(sel_cols);
+            is_select_all_ = is_select_all;
         }
         ~ProjectionPlan(){}
         std::shared_ptr<Plan> subplan_;
         std::vector<TabCol> sel_cols_;
+        bool is_select_all_;
+        void Explain(std::ostream& os, int indent = 0) const override;
         
 };
 
@@ -142,6 +165,7 @@ class SortPlan : public Plan
         std::vector<TabCol> sel_col_;
         std::vector<bool> is_desc_;
         int limit_;
+        void Explain(std::ostream& os, int indent) const override;
 };
 
 class AggregatePlan : public Plan
@@ -156,6 +180,7 @@ class AggregatePlan : public Plan
         ~AggregatePlan(){}
         std::shared_ptr<Plan> subplan_;
         std::vector<TabCol> sel_cols_;
+        void Explain(std::ostream& os, int indent = 0) const override {}
 };
 
 class GroupPlan : public Plan
@@ -174,6 +199,7 @@ class GroupPlan : public Plan
         std::vector<TabCol> sel_cols_;
         std::vector<TabCol> group_cols_;
         std::vector<Condition> conds_;
+        void Explain(std::ostream& os, int indent = 0) const override {}
 };
 
 // dml语句，包括insert; delete; update; select语句　
@@ -197,6 +223,11 @@ class DMLPlan : public Plan
         std::vector<Value> values_;
         std::vector<Condition> conds_;
         std::vector<SetClause> set_clauses_;
+        void Explain(std::ostream& os, int indent = 0) const override {
+            if (tag == T_select && subplan_) {
+                subplan_->Explain(os, indent);
+            }
+        }
 };
 
 // ddl语句, 包括create/drop table; create/drop index;
@@ -214,6 +245,7 @@ class DDLPlan : public Plan
         std::string tab_name_;
         std::vector<std::string> tab_col_names_;
         std::vector<ColDef> cols_;
+        void Explain(std::ostream& os, int indent = 0) const override {}
 };
 
 // help; show tables; desc tables; begin; abort; commit; rollback语句对应的plan
@@ -227,6 +259,7 @@ class OtherPlan : public Plan
         }
         ~OtherPlan(){}
         std::string tab_name_;
+        void Explain(std::ostream& os, int indent = 0) const override {}
 };
 
 // Set Knob Plan
@@ -240,6 +273,7 @@ class SetKnobPlan : public Plan
         }
     ast::SetKnobType set_knob_type_;
     bool bool_value_;
+    void Explain(std::ostream& os, int indent = 0) const override {}
 };
 
 class plannerInfo{

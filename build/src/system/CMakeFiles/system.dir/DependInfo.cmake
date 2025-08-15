@@ -8,16 +8,16 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/first_question（复件）/src/system/sm_manager.cpp" "src/system/CMakeFiles/system.dir/sm_manager.cpp.o" "gcc" "src/system/CMakeFiles/system.dir/sm_manager.cpp.o.d"
+  "/home/tbl/桌面/four_question/src/system/sm_manager.cpp" "src/system/CMakeFiles/system.dir/sm_manager.cpp.o" "gcc" "src/system/CMakeFiles/system.dir/sm_manager.cpp.o.d"
   )
 
 # Targets to which this target links.
 set(CMAKE_TARGET_LINKED_INFO_FILES
-  "/home/tbl/桌面/first_question（复件）/build/src/index/CMakeFiles/index.dir/DependInfo.cmake"
-  "/home/tbl/桌面/first_question（复件）/build/src/record/CMakeFiles/record.dir/DependInfo.cmake"
-  "/home/tbl/桌面/first_question（复件）/build/src/storage/CMakeFiles/storage.dir/DependInfo.cmake"
-  "/home/tbl/桌面/first_question（复件）/build/src/transaction/CMakeFiles/transaction.dir/DependInfo.cmake"
-  "/home/tbl/桌面/first_question（复件）/build/src/recovery/CMakeFiles/recovery.dir/DependInfo.cmake"
+  "/home/tbl/桌面/four_question/build/src/index/CMakeFiles/index.dir/DependInfo.cmake"
+  "/home/tbl/桌面/four_question/build/src/record/CMakeFiles/record.dir/DependInfo.cmake"
+  "/home/tbl/桌面/four_question/build/src/storage/CMakeFiles/storage.dir/DependInfo.cmake"
+  "/home/tbl/桌面/four_question/build/src/transaction/CMakeFiles/transaction.dir/DependInfo.cmake"
+  "/home/tbl/桌面/four_question/build/src/recovery/CMakeFiles/recovery.dir/DependInfo.cmake"
   )
 
 # Fortran module output directory.

@@ -31,6 +31,7 @@ ON WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN
 %token <sv_int> VALUE_INT
 %token <sv_float> VALUE_FLOAT
 %token <sv_bool> VALUE_BOOL
+%token EXPLAIN
 
 // specify types for non-terminal symbol
 %type <sv_node> stmt dbStmt ddl dml txnStmt setStmt
@@ -59,6 +60,13 @@ start:
         stmt ';'
     {
         parse_tree = $1;
+        YYACCEPT;
+    }
+    |   EXPLAIN stmt ';'
+    {
+        // 标记为 explain
+        if ($2) $2->is_explain = true;
+        parse_tree = $2;
         YYACCEPT;
     }
     |   HELP
@@ -498,6 +506,19 @@ tableList:
     |   tableList JOIN tbName Alias
     {
         $$.push_back(Jointree($3, $4, JoinType::INNER_JOIN));
+    }
+
+    |   tableList JOIN tbName ON whereClause
+    {
+        $$.push_back(Jointree($3, "", JoinType::INNER_JOIN, $5));
+    }
+    |   tableList JOIN tbName AS Alias ON whereClause
+    {
+        $$.push_back(Jointree($3, $5, JoinType::INNER_JOIN, $7));
+    }
+    |   tableList JOIN tbName Alias ON whereClause
+    {
+        $$.push_back(Jointree($3, $4, JoinType::INNER_JOIN, $6));
     }
 
     |   tableList SEMI JOIN tbName ON whereClause

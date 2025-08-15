@@ -42,6 +42,7 @@ enum Aggregatetype {
 
 // Base class for tree nodes
 struct TreeNode {
+    bool is_explain = false;
     virtual ~TreeNode() = default;  // enable polymorphism
 };
 

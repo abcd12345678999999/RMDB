@@ -1,7 +1,7 @@
 src/transaction/CMakeFiles/transaction.dir/watermark.cpp.o: \
- /home/tbl/桌面/first_question（复件）/src/transaction/watermark.cpp \
+ /home/tbl/桌面/four_question/src/transaction/watermark.cpp \
  /usr/include/stdc-predef.h \
- /home/tbl/桌面/first_question（复件）/src/transaction/watermark.h \
+ /home/tbl/桌面/four_question/src/transaction/watermark.h \
  /usr/include/c++/11/map /usr/include/c++/11/bits/stl_tree.h \
  /usr/include/c++/11/bits/stl_algobase.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++config.h \
@@ -55,7 +55,7 @@ src/transaction/CMakeFiles/transaction.dir/watermark.cpp.o: \
  /usr/include/c++/11/bits/hashtable_policy.h \
  /usr/include/c++/11/bits/enable_special_members.h \
  /usr/include/c++/11/bits/unordered_map.h \
- /home/tbl/桌面/first_question（复件）/src/transaction/transaction.h \
+ /home/tbl/桌面/four_question/src/transaction/transaction.h \
  /usr/include/c++/11/atomic /usr/include/c++/11/bits/atomic_base.h \
  /usr/lib/gcc/x86_64-linux-gnu/11/include/stdint.h /usr/include/stdint.h \
  /usr/include/x86_64-linux-gnu/bits/libc-header-start.h \
@@ -168,12 +168,12 @@ src/transaction/CMakeFiles/transaction.dir/watermark.cpp.o: \
  /usr/include/c++/11/bits/stl_vector.h \
  /usr/include/c++/11/bits/stl_bvector.h \
  /usr/include/c++/11/bits/vector.tcc \
- /home/tbl/桌面/first_question（复件）/src/common/common.h \
+ /home/tbl/桌面/four_question/src/common/common.h \
  /usr/include/c++/11/cassert /usr/include/assert.h \
  /usr/include/c++/11/cstring /usr/include/string.h /usr/include/strings.h \
- /home/tbl/桌面/first_question（复件）/src/defs.h \
- /usr/include/c++/11/iostream /usr/include/c++/11/ostream \
- /usr/include/c++/11/ios /usr/include/c++/11/bits/ios_base.h \
+ /home/tbl/桌面/four_question/src/defs.h /usr/include/c++/11/iostream \
+ /usr/include/c++/11/ostream /usr/include/c++/11/ios \
+ /usr/include/c++/11/bits/ios_base.h \
  /usr/include/c++/11/bits/locale_classes.h \
  /usr/include/c++/11/bits/locale_classes.tcc \
  /usr/include/c++/11/system_error \
@@ -190,8 +190,8 @@ src/transaction/CMakeFiles/transaction.dir/watermark.cpp.o: \
  /usr/include/c++/11/bits/basic_ios.tcc \
  /usr/include/c++/11/bits/ostream.tcc /usr/include/c++/11/istream \
  /usr/include/c++/11/bits/istream.tcc \
- /home/tbl/桌面/first_question（复件）/src/record/rm_defs.h \
- /home/tbl/桌面/first_question（复件）/src/storage/buffer_pool_manager.h \
+ /home/tbl/桌面/four_question/src/record/rm_defs.h \
+ /home/tbl/桌面/four_question/src/storage/buffer_pool_manager.h \
  /usr/include/fcntl.h /usr/include/x86_64-linux-gnu/bits/fcntl.h \
  /usr/include/x86_64-linux-gnu/bits/fcntl-linux.h \
  /usr/include/x86_64-linux-gnu/bits/types/struct_iovec.h \
@@ -205,7 +205,7 @@ src/transaction/CMakeFiles/transaction.dir/watermark.cpp.o: \
  /usr/include/x86_64-linux-gnu/bits/unistd_ext.h \
  /usr/include/linux/close_range.h /usr/include/c++/11/list \
  /usr/include/c++/11/bits/stl_list.h /usr/include/c++/11/bits/list.tcc \
- /home/tbl/桌面/first_question（复件）/src/storage/disk_manager.h \
+ /home/tbl/桌面/four_question/src/storage/disk_manager.h \
  /usr/include/x86_64-linux-gnu/sys/stat.h \
  /usr/include/x86_64-linux-gnu/bits/statx.h /usr/include/linux/stat.h \
  /usr/include/linux/types.h /usr/include/x86_64-linux-gnu/asm/types.h \
@@ -223,12 +223,12 @@ src/transaction/CMakeFiles/transaction.dir/watermark.cpp.o: \
  /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h \
  /usr/include/c++/11/bits/fstream.tcc \
- /home/tbl/桌面/first_question（复件）/src/common/config.h \
- /home/tbl/桌面/first_question（复件）/src/errors.h \
- /home/tbl/桌面/first_question（复件）/src/storage/page.h \
- /home/tbl/桌面/first_question（复件）/src/replacer/lru_replacer.h \
+ /home/tbl/桌面/four_question/src/common/config.h \
+ /home/tbl/桌面/four_question/src/errors.h \
+ /home/tbl/桌面/four_question/src/storage/page.h \
+ /home/tbl/桌面/four_question/src/replacer/lru_replacer.h \
  /usr/include/c++/11/mutex /usr/include/c++/11/bits/std_mutex.h \
  /usr/include/c++/11/bits/unique_lock.h \
- /home/tbl/桌面/first_question（复件）/src/replacer/replacer.h \
- /home/tbl/桌面/first_question（复件）/src/parser/ast.h \
- /home/tbl/桌面/first_question（复件）/src/transaction/txn_defs.h
+ /home/tbl/桌面/four_question/src/replacer/replacer.h \
+ /home/tbl/桌面/four_question/src/parser/ast.h \
+ /home/tbl/桌面/four_question/src/transaction/txn_defs.h

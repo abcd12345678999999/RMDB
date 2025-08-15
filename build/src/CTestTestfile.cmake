@@ -1,6 +1,6 @@
 # CMake generated Testfile for 
-# Source directory: /home/tbl/桌面/first_question（复件）/src
-# Build directory: /home/tbl/桌面/first_question（复件）/build/src
+# Source directory: /home/tbl/桌面/four_question/src
+# Build directory: /home/tbl/桌面/four_question/build/src
 # 
 # This file includes the relevant testing commands required for 
 # testing this directory and lists subdirectories to be tested as well.

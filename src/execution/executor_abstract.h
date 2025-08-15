@@ -54,6 +54,29 @@ class AbstractExecutor {
         return pos;
     }
 
+    int compare(const char* lhs, const char* rhs, ColType lhs_type, ColType rhs_type, int len) {
+        // 如果类型一致，直接调用ix_compare进行比较（字符串比较必须要用memcmp）。
+        // 否则如果是int和float类型导致不一样，我们就全部转化为float进行比价。其他情况就不合法，抛出错误。
+        if (rhs_type != lhs_type) {
+            if (lhs_type == TYPE_STRING || rhs_type == TYPE_STRING) {
+                throw InternalError("convert::Unexpected value type");
+            }
+            float a, b;
+            if (lhs_type == TYPE_INT) {
+                a = (float)(*(int *)lhs);
+            }else {
+                a = *(float*)lhs;
+            }
+            if (rhs_type == TYPE_INT) {
+                b = (float)(*(int *)rhs);
+            }else {
+                b = *(float*)rhs;
+            }
+            return (a < b ? -1 : (a > b ? 1 : 0));
+        }
+        return ix_compare(lhs, rhs, lhs_type, len);
+    }
+
     bool eval_cond(const std::vector<ColMeta> &cols, const Condition & condition, const RmRecord *rec) {
         auto lhs = get_col(cols, condition.lhs_col);
         ColType lhs_type = lhs->type;
@@ -69,13 +92,7 @@ class AbstractExecutor {
             rhs_date = rec->data + rhs->offset;
         }
 
-        if (lhs_type != rhs_type) {
-            if (lhs_type == TYPE_STRING || rhs_type == TYPE_STRING) {
-                throw IncompatibleTypeError(coltype2str(lhs_type), coltype2str(rhs_type));
-            }
-            rhs_type = TYPE_FLOAT;
-        }
-        int cmp = ix_compare(lhs_date, rhs_date, rhs_type, lhs->len);
+        int cmp = compare(lhs_date, rhs_date, lhs_type, rhs_type, lhs->len);
         
         if (condition.op == OP_EQ) {
             return cmp == 0;

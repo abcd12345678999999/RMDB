@@ -1,7 +1,7 @@
 src/storage/CMakeFiles/storage.dir/__/replacer/lru_replacer.cpp.o: \
- /home/tbl/桌面/first_question（复件）/src/replacer/lru_replacer.cpp \
+ /home/tbl/桌面/four_question/src/replacer/lru_replacer.cpp \
  /usr/include/stdc-predef.h \
- /home/tbl/桌面/first_question（复件）/src/replacer/lru_replacer.h \
+ /home/tbl/桌面/four_question/src/replacer/lru_replacer.h \
  /usr/include/c++/11/list /usr/include/c++/11/bits/stl_algobase.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++config.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/os_defines.h \
@@ -149,10 +149,10 @@ src/storage/CMakeFiles/storage.dir/__/replacer/lru_replacer.cpp.o: \
  /usr/include/c++/11/bits/stl_vector.h \
  /usr/include/c++/11/bits/stl_bvector.h \
  /usr/include/c++/11/bits/vector.tcc \
- /home/tbl/桌面/first_question（复件）/src/common/config.h \
+ /home/tbl/桌面/four_question/src/common/config.h \
  /usr/include/c++/11/atomic /usr/include/c++/11/bits/atomic_base.h \
  /usr/include/c++/11/bits/atomic_lockfree_defines.h \
- /home/tbl/桌面/first_question（复件）/src/replacer/replacer.h \
+ /home/tbl/桌面/four_question/src/replacer/replacer.h \
  /usr/include/c++/11/unordered_map /usr/include/c++/11/bits/hashtable.h \
  /usr/include/c++/11/bits/hashtable_policy.h \
  /usr/include/c++/11/bits/enable_special_members.h \

@@ -621,11 +621,8 @@ src/parser/CMakeFiles/parser.dir/yacc.tab.cpp.o: ../src/parser/yacc.tab.cpp \
   /usr/include/c++/11/bits/basic_ios.tcc \
   /usr/include/c++/11/bits/ostream.tcc \
   /usr/include/c++/11/istream \
-  /usr/include/c++/11/bits/istream.tcc \
-  ../src/parser/yacc.tab.hpp
+  /usr/include/c++/11/bits/istream.tcc
 
-
-../src/parser/yacc.tab.hpp:
 
 /usr/include/x86_64-linux-gnu/bits/unistd_ext.h:
 

@@ -27,6 +27,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution/execution_group.h"
 #include "execution/executor_semi_join.h"
 #include "common/common.h"
+#include <sstream>
 
 typedef enum portalTag{
     PORTAL_Invalid_Query = 0,
@@ -60,6 +61,13 @@ class Portal
     // 将查询执行计划转换成对应的算子树
     std::shared_ptr<PortalStmt> start(std::shared_ptr<Plan> plan, Context *context)
     {
+        // 检查是否为 EXPLAIN 查询
+        if (context && context->parse_tree && context->parse_tree->is_explain) {
+            std::ostringstream oss;
+            plan->Explain(oss, 0);
+            context->output = oss.str();
+            return nullptr; // EXPLAIN 不需要 PortalStmt
+        }
         // 这里可以将select进行拆分，例如：一个select，带有return的select等
         if (auto x = std::dynamic_pointer_cast<OtherPlan>(plan)) {
             return std::make_shared<PortalStmt>(PORTAL_CMD_UTILITY, std::vector<TabCol>(), std::unique_ptr<AbstractExecutor>(),plan);
@@ -188,6 +196,19 @@ class Portal
             return std::make_unique<AggregateExecutor>(convert_plan_executor(x->subplan_, context), x->sel_cols_);
         } else if (auto x = std::dynamic_pointer_cast<GroupPlan>(plan)) {
             return std::make_unique<GroupExecutor>(convert_plan_executor(x->subplan_, context), x->sel_cols_, x->group_cols_, x->conds_);
+        } else if (auto x = std::dynamic_pointer_cast<FilterPlan>(plan)) {
+            auto child_plan = x->subplan_;
+            auto scan_plan = std::static_pointer_cast<ScanPlan>(child_plan);
+
+            // 将 FilterPlan 的条件合并到 ScanPlan 的条件中
+            std::vector<Condition> merged_conditions = scan_plan->fed_conds_;
+            merged_conditions.insert(merged_conditions.end(), x->conds_.begin(), x->conds_.end());
+
+            // 创建新的 ScanPlan，包含合并后的条件
+            auto new_scan_plan = std::make_shared<ScanPlan>(scan_plan->tag, this->sm_manager_, scan_plan->tab_name_, 
+                merged_conditions, std::vector<std::string>());
+            // 递归处理新的 ScanPlan
+            return convert_plan_executor(new_scan_plan, context);
         }
         return nullptr;
     }

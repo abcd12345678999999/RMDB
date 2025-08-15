@@ -53,10 +53,10 @@ RM = /usr/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/tbl/桌面/first_question（复件）
+CMAKE_SOURCE_DIR = /home/tbl/桌面/four_question
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/tbl/桌面/first_question（复件）/build
+CMAKE_BINARY_DIR = /home/tbl/桌面/four_question/build
 
 # Include any dependencies generated for this target.
 include deps/googletest/googletest/CMakeFiles/gtest_main.dir/depend.make
@@ -72,16 +72,16 @@ include deps/googletest/googletest/CMakeFiles/gtest_main.dir/flags.make
 deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o: deps/googletest/googletest/CMakeFiles/gtest_main.dir/flags.make
 deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o: ../deps/googletest/googletest/src/gtest_main.cc
 deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o: deps/googletest/googletest/CMakeFiles/gtest_main.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/tbl/桌面/first_question（复件）/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o"
-	cd /home/tbl/桌面/first_question（复件）/build/deps/googletest/googletest && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o -MF CMakeFiles/gtest_main.dir/src/gtest_main.cc.o.d -o CMakeFiles/gtest_main.dir/src/gtest_main.cc.o -c /home/tbl/桌面/first_question（复件）/deps/googletest/googletest/src/gtest_main.cc
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/tbl/桌面/four_question/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o"
+	cd /home/tbl/桌面/four_question/build/deps/googletest/googletest && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o -MF CMakeFiles/gtest_main.dir/src/gtest_main.cc.o.d -o CMakeFiles/gtest_main.dir/src/gtest_main.cc.o -c /home/tbl/桌面/four_question/deps/googletest/googletest/src/gtest_main.cc
 
 deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/gtest_main.dir/src/gtest_main.cc.i"
-	cd /home/tbl/桌面/first_question（复件）/build/deps/googletest/googletest && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/tbl/桌面/first_question（复件）/deps/googletest/googletest/src/gtest_main.cc > CMakeFiles/gtest_main.dir/src/gtest_main.cc.i
+	cd /home/tbl/桌面/four_question/build/deps/googletest/googletest && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/tbl/桌面/four_question/deps/googletest/googletest/src/gtest_main.cc > CMakeFiles/gtest_main.dir/src/gtest_main.cc.i
 
 deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/gtest_main.dir/src/gtest_main.cc.s"
-	cd /home/tbl/桌面/first_question（复件）/build/deps/googletest/googletest && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/tbl/桌面/first_question（复件）/deps/googletest/googletest/src/gtest_main.cc -o CMakeFiles/gtest_main.dir/src/gtest_main.cc.s
+	cd /home/tbl/桌面/four_question/build/deps/googletest/googletest && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/tbl/桌面/four_question/deps/googletest/googletest/src/gtest_main.cc -o CMakeFiles/gtest_main.dir/src/gtest_main.cc.s
 
 # Object files for target gtest_main
 gtest_main_OBJECTS = \
@@ -93,19 +93,19 @@ gtest_main_EXTERNAL_OBJECTS =
 lib/libgtest_main.a: deps/googletest/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
 lib/libgtest_main.a: deps/googletest/googletest/CMakeFiles/gtest_main.dir/build.make
 lib/libgtest_main.a: deps/googletest/googletest/CMakeFiles/gtest_main.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/tbl/桌面/first_question（复件）/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Linking CXX static library ../../../lib/libgtest_main.a"
-	cd /home/tbl/桌面/first_question（复件）/build/deps/googletest/googletest && $(CMAKE_COMMAND) -P CMakeFiles/gtest_main.dir/cmake_clean_target.cmake
-	cd /home/tbl/桌面/first_question（复件）/build/deps/googletest/googletest && $(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/gtest_main.dir/link.txt --verbose=$(VERBOSE)
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/tbl/桌面/four_question/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Linking CXX static library ../../../lib/libgtest_main.a"
+	cd /home/tbl/桌面/four_question/build/deps/googletest/googletest && $(CMAKE_COMMAND) -P CMakeFiles/gtest_main.dir/cmake_clean_target.cmake
+	cd /home/tbl/桌面/four_question/build/deps/googletest/googletest && $(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/gtest_main.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.
 deps/googletest/googletest/CMakeFiles/gtest_main.dir/build: lib/libgtest_main.a
 .PHONY : deps/googletest/googletest/CMakeFiles/gtest_main.dir/build
 
 deps/googletest/googletest/CMakeFiles/gtest_main.dir/clean:
-	cd /home/tbl/桌面/first_question（复件）/build/deps/googletest/googletest && $(CMAKE_COMMAND) -P CMakeFiles/gtest_main.dir/cmake_clean.cmake
+	cd /home/tbl/桌面/four_question/build/deps/googletest/googletest && $(CMAKE_COMMAND) -P CMakeFiles/gtest_main.dir/cmake_clean.cmake
 .PHONY : deps/googletest/googletest/CMakeFiles/gtest_main.dir/clean
 
 deps/googletest/googletest/CMakeFiles/gtest_main.dir/depend:
-	cd /home/tbl/桌面/first_question（复件）/build && $(CMAKE_COMMAND) -E cmake_depends "Unix Makefiles" /home/tbl/桌面/first_question（复件） /home/tbl/桌面/first_question（复件）/deps/googletest/googletest /home/tbl/桌面/first_question（复件）/build /home/tbl/桌面/first_question（复件）/build/deps/googletest/googletest /home/tbl/桌面/first_question（复件）/build/deps/googletest/googletest/CMakeFiles/gtest_main.dir/DependInfo.cmake --color=$(COLOR)
+	cd /home/tbl/桌面/four_question/build && $(CMAKE_COMMAND) -E cmake_depends "Unix Makefiles" /home/tbl/桌面/four_question /home/tbl/桌面/four_question/deps/googletest/googletest /home/tbl/桌面/four_question/build /home/tbl/桌面/four_question/build/deps/googletest/googletest /home/tbl/桌面/four_question/build/deps/googletest/googletest/CMakeFiles/gtest_main.dir/DependInfo.cmake --color=$(COLOR)
 .PHONY : deps/googletest/googletest/CMakeFiles/gtest_main.dir/depend
 

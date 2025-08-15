@@ -57,10 +57,10 @@ RM = /usr/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/tbl/桌面/first_question（复件）
+CMAKE_SOURCE_DIR = /home/tbl/桌面/four_question
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/tbl/桌面/first_question（复件）/build
+CMAKE_BINARY_DIR = /home/tbl/桌面/four_question/build
 
 #=============================================================================
 # Targets provided globally by CMake.
@@ -142,14 +142,14 @@ install/strip/fast: preinstall/fast
 
 # The main all target
 all: cmake_check_build_system
-	cd /home/tbl/桌面/first_question（复件）/build && $(CMAKE_COMMAND) -E cmake_progress_start /home/tbl/桌面/first_question（复件）/build/CMakeFiles /home/tbl/桌面/first_question（复件）/build/src/optimizer//CMakeFiles/progress.marks
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/tbl/桌面/first_question（复件）/build/CMakeFiles 0
+	cd /home/tbl/桌面/four_question/build && $(CMAKE_COMMAND) -E cmake_progress_start /home/tbl/桌面/four_question/build/CMakeFiles /home/tbl/桌面/four_question/build/src/optimizer//CMakeFiles/progress.marks
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/tbl/桌面/four_question/build/CMakeFiles 0
 .PHONY : all
 
 # The main clean target
 clean:
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/clean
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/clean
 .PHONY : clean
 
 # The main clean target
@@ -158,22 +158,22 @@ clean/fast: clean
 
 # Prepare targets for installation.
 preinstall: all
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/preinstall
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/preinstall
 .PHONY : preinstall
 
 # Prepare targets for installation.
 preinstall/fast:
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/preinstall
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/preinstall
 .PHONY : preinstall/fast
 
 # clear depends
 depend:
-	cd /home/tbl/桌面/first_question（复件）/build && $(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 1
+	cd /home/tbl/桌面/four_question/build && $(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 1
 .PHONY : depend
 
 # Convenience name for target.
 src/optimizer/CMakeFiles/planner.dir/rule:
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/CMakeFiles/planner.dir/rule
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 src/optimizer/CMakeFiles/planner.dir/rule
 .PHONY : src/optimizer/CMakeFiles/planner.dir/rule
 
 # Convenience name for target.
@@ -182,7 +182,7 @@ planner: src/optimizer/CMakeFiles/planner.dir/rule
 
 # fast build rule for target.
 planner/fast:
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f src/optimizer/CMakeFiles/planner.dir/build.make src/optimizer/CMakeFiles/planner.dir/build
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f src/optimizer/CMakeFiles/planner.dir/build.make src/optimizer/CMakeFiles/planner.dir/build
 .PHONY : planner/fast
 
 planner.o: planner.cpp.o
@@ -190,7 +190,7 @@ planner.o: planner.cpp.o
 
 # target to build an object file
 planner.cpp.o:
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f src/optimizer/CMakeFiles/planner.dir/build.make src/optimizer/CMakeFiles/planner.dir/planner.cpp.o
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f src/optimizer/CMakeFiles/planner.dir/build.make src/optimizer/CMakeFiles/planner.dir/planner.cpp.o
 .PHONY : planner.cpp.o
 
 planner.i: planner.cpp.i
@@ -198,7 +198,7 @@ planner.i: planner.cpp.i
 
 # target to preprocess a source file
 planner.cpp.i:
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f src/optimizer/CMakeFiles/planner.dir/build.make src/optimizer/CMakeFiles/planner.dir/planner.cpp.i
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f src/optimizer/CMakeFiles/planner.dir/build.make src/optimizer/CMakeFiles/planner.dir/planner.cpp.i
 .PHONY : planner.cpp.i
 
 planner.s: planner.cpp.s
@@ -206,7 +206,7 @@ planner.s: planner.cpp.s
 
 # target to generate assembly for a file
 planner.cpp.s:
-	cd /home/tbl/桌面/first_question（复件）/build && $(MAKE) $(MAKESILENT) -f src/optimizer/CMakeFiles/planner.dir/build.make src/optimizer/CMakeFiles/planner.dir/planner.cpp.s
+	cd /home/tbl/桌面/four_question/build && $(MAKE) $(MAKESILENT) -f src/optimizer/CMakeFiles/planner.dir/build.make src/optimizer/CMakeFiles/planner.dir/planner.cpp.s
 .PHONY : planner.cpp.s
 
 # Help Target
@@ -237,6 +237,6 @@ help:
 # No rule that depends on this can have commands that come from listfiles
 # because they might be regenerated.
 cmake_check_build_system:
-	cd /home/tbl/桌面/first_question（复件）/build && $(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 0
+	cd /home/tbl/桌面/four_question/build && $(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 0
 .PHONY : cmake_check_build_system
 

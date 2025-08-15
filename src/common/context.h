@@ -14,7 +14,8 @@ See the Mulan PSL v2 for more details. */
 #include "transaction/concurrency/lock_manager.h"
 #include "recovery/log_manager.h"
 
-// class TransactionManager;
+class TransactionManager;
+class SmManager;
 
 // used for data_send
 static int const_offset = -1;
@@ -35,4 +36,7 @@ public:
     char *data_send_;
     int *offset_;
     bool ellipsis_;
+    std::shared_ptr<ast::TreeNode> parse_tree;
+    std::string output;
+    std::string tab_name_; // 当前操作的表名
 };

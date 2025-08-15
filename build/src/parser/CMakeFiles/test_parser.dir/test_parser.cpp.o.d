@@ -1,5 +1,5 @@
 src/parser/CMakeFiles/test_parser.dir/test_parser.cpp.o: \
- /home/tbl/桌面/first_question（复件）/src/parser/test_parser.cpp \
+ /home/tbl/桌面/four_question/src/parser/test_parser.cpp \
  /usr/include/stdc-predef.h /usr/include/c++/11/cassert \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++config.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/os_defines.h \
@@ -12,9 +12,9 @@ src/parser/CMakeFiles/test_parser.dir/test_parser.cpp.o: \
  /usr/include/x86_64-linux-gnu/gnu/stubs-64.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/cpu_defines.h \
  /usr/include/c++/11/pstl/pstl_config.h /usr/include/assert.h \
- /home/tbl/桌面/first_question（复件）/src/parser/parser.h \
- /home/tbl/桌面/first_question（复件）/src/parser/ast_printer.h \
- /home/tbl/桌面/first_question（复件）/src/parser/ast.h \
+ /home/tbl/桌面/four_question/src/parser/parser.h \
+ /home/tbl/桌面/four_question/src/parser/ast_printer.h \
+ /home/tbl/桌面/four_question/src/parser/ast.h \
  /usr/include/c++/11/vector /usr/include/c++/11/bits/stl_algobase.h \
  /usr/include/c++/11/bits/functexcept.h \
  /usr/include/c++/11/bits/exception_defines.h \
@@ -180,5 +180,5 @@ src/parser/CMakeFiles/test_parser.dir/test_parser.cpp.o: \
  /usr/include/c++/11/bits/stl_map.h \
  /usr/include/c++/11/bits/stl_multimap.h \
  /usr/include/c++/11/bits/erase_if.h \
- /home/tbl/桌面/first_question（复件）/src/parser/parser_defs.h \
- /home/tbl/桌面/first_question（复件）/src/defs.h
+ /home/tbl/桌面/four_question/src/parser/parser_defs.h \
+ /home/tbl/桌面/four_question/src/defs.h

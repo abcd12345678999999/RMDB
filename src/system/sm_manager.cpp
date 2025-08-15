@@ -216,6 +216,7 @@ void SmManager::create_table(const std::string& tab_name, const std::vector<ColD
         curr_offset += col_def.len;
         tab.cols.push_back(col);
     }
+    tab.row_count = 0;
     // Create & open record file
     int record_size = curr_offset;  // record_size就是col meta所占的大小（表的元数据也是以记录的形式进行存储的）
     rm_manager_->create_file(tab_name, record_size);
@@ -243,6 +244,12 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
     rm_manager_->destroy_file(tab_name);//删除表的数据文件
     db_.tabs_.erase(tab_name);//删去数据库中表记录
 
+    flush_meta();
+}
+
+void SmManager::update_table_row_count(const std::string& tab_name, int row_count) {
+    if (!db_.is_table(tab_name)) return;
+    db_.get_table(tab_name).row_count = row_count;
     flush_meta();
 }
 

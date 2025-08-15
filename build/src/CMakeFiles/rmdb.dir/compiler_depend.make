@@ -407,8 +407,12 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: ../src/rmdb.cpp \
   /usr/include/c++/11/bits/stl_numeric.h \
   /usr/include/c++/11/pstl/glue_numeric_defs.h \
   ../src/execution/execution_group.h \
-  ../src/execution/executor_semi_join.h
+  ../src/execution/executor_semi_join.h \
+  /usr/include/c++/11/sstream \
+  /usr/include/c++/11/bits/sstream.tcc
 
+
+/usr/include/c++/11/sstream:
 
 /usr/include/c++/11/bits/stl_numeric.h:
 
@@ -717,6 +721,8 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: ../src/rmdb.cpp \
 /usr/include/x86_64-linux-gnu/bits/types/stack_t.h:
 
 /usr/include/x86_64-linux-gnu/bits/sigevent-consts.h:
+
+/usr/include/c++/11/bits/sstream.tcc:
 
 /usr/include/c++/11/climits:
 

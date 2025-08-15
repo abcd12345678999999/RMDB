@@ -339,6 +339,9 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
   ../src/transaction/watermark.h \
   ../src/common/exception.h \
   ../src/analyze/analyze.h \
+  /usr/include/c++/11/set \
+  /usr/include/c++/11/bits/stl_set.h \
+  /usr/include/c++/11/bits/stl_multiset.h \
   ../src/execution/executor_delete.h \
   ../src/execution/executor_index_scan.h \
   ../src/execution/executor_insert.h \
@@ -381,6 +384,10 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
 ../src/execution/executor_update.h:
 
 ../src/execution/executor_nestedloop_join.h:
+
+/usr/include/c++/11/bits/stl_multiset.h:
+
+/usr/include/c++/11/set:
 
 ../src/transaction/watermark.h:
 
@@ -549,6 +556,8 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
 /usr/include/x86_64-linux-gnu/bits/time.h:
 
 /usr/include/x86_64-linux-gnu/bits/select.h:
+
+/usr/include/c++/11/bits/stl_set.h:
 
 /usr/include/x86_64-linux-gnu/bits/struct_stat.h:
 

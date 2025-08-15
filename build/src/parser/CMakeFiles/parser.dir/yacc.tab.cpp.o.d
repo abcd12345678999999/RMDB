@@ -1,7 +1,7 @@
 src/parser/CMakeFiles/parser.dir/yacc.tab.cpp.o: \
- /home/tbl/桌面/first_question（复件）/src/parser/yacc.tab.cpp \
+ /home/tbl/桌面/four_question/src/parser/yacc.tab.cpp \
  /usr/include/stdc-predef.h \
- /home/tbl/桌面/first_question（复件）/src/parser/ast.h \
+ /home/tbl/桌面/four_question/src/parser/ast.h \
  /usr/include/c++/11/vector /usr/include/c++/11/bits/stl_algobase.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++config.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/os_defines.h \
@@ -155,7 +155,7 @@ src/parser/CMakeFiles/parser.dir/yacc.tab.cpp.o: \
  /usr/include/c++/11/backward/auto_ptr.h \
  /usr/include/c++/11/pstl/glue_memory_defs.h \
  /usr/include/c++/11/pstl/execution_defs.h \
- /home/tbl/桌面/first_question（复件）/src/parser/yacc.tab.h \
+ /home/tbl/桌面/four_question/src/parser/yacc.tab.h \
  /usr/include/c++/11/iostream /usr/include/c++/11/ostream \
  /usr/include/c++/11/ios /usr/include/c++/11/bits/ios_base.h \
  /usr/include/c++/11/bits/locale_classes.h \
@@ -173,5 +173,4 @@ src/parser/CMakeFiles/parser.dir/yacc.tab.cpp.o: \
  /usr/include/c++/11/bits/locale_facets.tcc \
  /usr/include/c++/11/bits/basic_ios.tcc \
  /usr/include/c++/11/bits/ostream.tcc /usr/include/c++/11/istream \
- /usr/include/c++/11/bits/istream.tcc \
- /home/tbl/桌面/first_question（复件）/src/parser/yacc.tab.hpp
+ /usr/include/c++/11/bits/istream.tcc

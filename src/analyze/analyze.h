@@ -43,6 +43,11 @@ class Query{
 
     std::vector<jointree> join_conds;
 
+    std::unordered_map<std::string, std::string> alias_tab_map; // 表名对应别名的映射
+    std::map<std::string, std::vector<TabCol>> table_projections;  // 投影下推：每个表需要的列
+
+    bool is_select_all = false;
+
     Query(){}
 
 };

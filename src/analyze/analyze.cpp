@@ -32,10 +32,12 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
             if (!sm_manager_->db_.is_table(query->tables[i])) {
                 throw TableNotFoundError(query->tables[i]);
             }
+            // 处理别名和表名的映射关系。
             if (x->alias[i] == "") {
                 x->alias[i] = query->tables[i];
             }
             alias_tab_map[x->alias[i]] = query->tables[i];
+            query->alias_tab_map[x->alias[i]] = query->tables[i];
         }
         // 处理target list，再target list中添加上表名，例如 a.id
         for (auto &sv_sel_col : x->cols) {
@@ -54,6 +56,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         get_all_cols(query->tables, all_cols);
         if (query->cols.empty()) {
             // select all columns
+            query->is_select_all = true;
             for (auto &col : all_cols) {
                 TabCol sel_col = {.tab_name = col.tab_name, .col_name = col.name};
                 query->cols.push_back(sel_col);
@@ -139,9 +142,13 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
         std::string tab_name;
         for (auto &col : all_cols) {
             if (col.name == target.col_name) {
-                if (!tab_name.empty()) {
-                    throw AmbiguousColumnError(target.col_name);
-                }
+                // to-do.当列名或者表名取了别名之后应该如何处理。
+                // if (!tab_name.empty()) {
+                //     throw AmbiguousColumnError(target.col_name);
+                // }
+                // if (!alias_tab_map.count(col.tab_name)) {
+                //     throw TableNotFoundError(col.tab_name);
+                // }
                 tab_name = col.tab_name;
                 break;
             }
@@ -155,12 +162,16 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
         target.tab_name = tab_name;
     } else {
         /** TODO: Make sure target column exists */
+        // 如果没有找到就一定是不合法的，表名一旦设置了别名就不可以用原先的名字了。
         if (!alias_tab_map.count(target.tab_name)) {
             throw TableNotFoundError(target.tab_name);
         }
         std::string tab_name;
         for (auto &col : all_cols) {
             if (col.name == target.col_name && col.tab_name == alias_tab_map[target.tab_name]) {
+                if (target.tab_name != alias_tab_map[target.tab_name]) {
+                    target.as_name = target.tab_name;
+                }
                 target.tab_name = alias_tab_map[target.tab_name];
                 return target;
             }
@@ -196,7 +207,6 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
     get_all_cols(tab_names, all_cols);
     for (auto &expr : sv_conds) {
         Condition cond;
-
         cond.lhs_col = {.tab_name = expr->lhs->tab_name, .col_name = expr->lhs->col_name, 
             .as_name = expr->lhs->as_name, .agg_type = expr->lhs->agg_type};
 

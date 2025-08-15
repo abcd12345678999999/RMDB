@@ -1,7 +1,7 @@
 src/recovery/CMakeFiles/recovery.dir/log_recovery.cpp.o: \
- /home/tbl/桌面/first_question（复件）/src/recovery/log_recovery.cpp \
+ /home/tbl/桌面/four_question/src/recovery/log_recovery.cpp \
  /usr/include/stdc-predef.h \
- /home/tbl/桌面/first_question（复件）/src/recovery/log_recovery.h \
+ /home/tbl/桌面/four_question/src/recovery/log_recovery.h \
  /usr/include/c++/11/map /usr/include/c++/11/bits/stl_tree.h \
  /usr/include/c++/11/bits/stl_algobase.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++config.h \
@@ -55,7 +55,7 @@ src/recovery/CMakeFiles/recovery.dir/log_recovery.cpp.o: \
  /usr/include/c++/11/bits/hashtable_policy.h \
  /usr/include/c++/11/bits/enable_special_members.h \
  /usr/include/c++/11/bits/unordered_map.h \
- /home/tbl/桌面/first_question（复件）/src/recovery/log_manager.h \
+ /home/tbl/桌面/four_question/src/recovery/log_manager.h \
  /usr/include/c++/11/mutex /usr/include/c++/11/chrono \
  /usr/include/c++/11/ratio /usr/include/c++/11/cstdint \
  /usr/lib/gcc/x86_64-linux-gnu/11/include/stdint.h /usr/include/stdint.h \
@@ -171,9 +171,9 @@ src/recovery/CMakeFiles/recovery.dir/log_recovery.cpp.o: \
  /usr/include/c++/11/bits/basic_ios.tcc \
  /usr/include/c++/11/bits/ostream.tcc /usr/include/c++/11/istream \
  /usr/include/c++/11/bits/istream.tcc \
- /home/tbl/桌面/first_question（复件）/src/recovery/log_defs.h \
- /home/tbl/桌面/first_question（复件）/src/defs.h \
- /home/tbl/桌面/first_question（复件）/src/storage/disk_manager.h \
+ /home/tbl/桌面/four_question/src/recovery/log_defs.h \
+ /home/tbl/桌面/four_question/src/defs.h \
+ /home/tbl/桌面/four_question/src/storage/disk_manager.h \
  /usr/include/fcntl.h /usr/include/x86_64-linux-gnu/bits/fcntl.h \
  /usr/include/x86_64-linux-gnu/bits/fcntl-linux.h \
  /usr/include/x86_64-linux-gnu/bits/types/struct_iovec.h \
@@ -205,24 +205,24 @@ src/recovery/CMakeFiles/recovery.dir/log_recovery.cpp.o: \
  /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h \
  /usr/include/c++/11/bits/fstream.tcc \
- /home/tbl/桌面/first_question（复件）/src/common/config.h \
- /home/tbl/桌面/first_question（复件）/src/errors.h \
- /usr/include/c++/11/cstring /usr/include/string.h /usr/include/strings.h \
- /home/tbl/桌面/first_question（复件）/src/record/rm_defs.h \
- /home/tbl/桌面/first_question（复件）/src/storage/buffer_pool_manager.h \
+ /home/tbl/桌面/four_question/src/common/config.h \
+ /home/tbl/桌面/four_question/src/errors.h /usr/include/c++/11/cstring \
+ /usr/include/string.h /usr/include/strings.h \
+ /home/tbl/桌面/four_question/src/record/rm_defs.h \
+ /home/tbl/桌面/four_question/src/storage/buffer_pool_manager.h \
  /usr/include/c++/11/cassert /usr/include/assert.h \
  /usr/include/c++/11/list /usr/include/c++/11/bits/stl_list.h \
  /usr/include/c++/11/bits/allocated_ptr.h \
  /usr/include/c++/11/bits/list.tcc \
- /home/tbl/桌面/first_question（复件）/src/storage/page.h \
- /home/tbl/桌面/first_question（复件）/src/replacer/lru_replacer.h \
- /home/tbl/桌面/first_question（复件）/src/replacer/replacer.h \
- /home/tbl/桌面/first_question（复件）/src/system/sm_manager.h \
- /home/tbl/桌面/first_question（复件）/src/index/ix.h \
- /home/tbl/桌面/first_question（复件）/src/index/ix_scan.h \
- /home/tbl/桌面/first_question（复件）/src/index/ix_defs.h \
- /home/tbl/桌面/first_question（复件）/src/index/ix_index_handle.h \
- /home/tbl/桌面/first_question（复件）/src/transaction/transaction.h \
+ /home/tbl/桌面/four_question/src/storage/page.h \
+ /home/tbl/桌面/four_question/src/replacer/lru_replacer.h \
+ /home/tbl/桌面/four_question/src/replacer/replacer.h \
+ /home/tbl/桌面/four_question/src/system/sm_manager.h \
+ /home/tbl/桌面/four_question/src/index/ix.h \
+ /home/tbl/桌面/four_question/src/index/ix_scan.h \
+ /home/tbl/桌面/four_question/src/index/ix_defs.h \
+ /home/tbl/桌面/four_question/src/index/ix_index_handle.h \
+ /home/tbl/桌面/four_question/src/transaction/transaction.h \
  /usr/include/c++/11/deque /usr/include/c++/11/bits/stl_deque.h \
  /usr/include/c++/11/bits/deque.tcc /usr/include/c++/11/memory \
  /usr/include/c++/11/bits/stl_tempbuf.h \
@@ -240,21 +240,21 @@ src/recovery/CMakeFiles/recovery.dir/log_recovery.cpp.o: \
  /usr/include/c++/11/bits/this_thread_sleep.h \
  /usr/include/c++/11/unordered_set \
  /usr/include/c++/11/bits/unordered_set.h \
- /home/tbl/桌面/first_question（复件）/src/common/common.h \
- /home/tbl/桌面/first_question（复件）/src/parser/ast.h \
- /home/tbl/桌面/first_question（复件）/src/transaction/txn_defs.h \
- /home/tbl/桌面/first_question（复件）/src/index/ix_manager.h \
- /home/tbl/桌面/first_question（复件）/src/system/sm_meta.h \
+ /home/tbl/桌面/four_question/src/common/common.h \
+ /home/tbl/桌面/four_question/src/parser/ast.h \
+ /home/tbl/桌面/four_question/src/transaction/txn_defs.h \
+ /home/tbl/桌面/four_question/src/index/ix_manager.h \
+ /home/tbl/桌面/four_question/src/system/sm_meta.h \
  /usr/include/c++/11/algorithm /usr/include/c++/11/bits/stl_algo.h \
  /usr/include/c++/11/bits/algorithmfwd.h \
  /usr/include/c++/11/bits/stl_heap.h \
  /usr/include/c++/11/bits/uniform_int_dist.h \
  /usr/include/c++/11/pstl/glue_algorithm_defs.h \
  /usr/include/c++/11/functional /usr/include/c++/11/bits/std_function.h \
- /home/tbl/桌面/first_question（复件）/src/system/sm_defs.h \
- /home/tbl/桌面/first_question（复件）/src/record/rm_file_handle.h \
- /home/tbl/桌面/first_question（复件）/src/record/bitmap.h \
+ /home/tbl/桌面/four_question/src/system/sm_defs.h \
+ /home/tbl/桌面/four_question/src/record/rm_file_handle.h \
+ /home/tbl/桌面/four_question/src/record/bitmap.h \
  /usr/include/c++/11/cinttypes /usr/include/inttypes.h \
- /home/tbl/桌面/first_question（复件）/src/common/context.h \
- /home/tbl/桌面/first_question（复件）/src/transaction/concurrency/lock_manager.h \
+ /home/tbl/桌面/four_question/src/common/context.h \
+ /home/tbl/桌面/four_question/src/transaction/concurrency/lock_manager.h \
  /usr/include/c++/11/condition_variable

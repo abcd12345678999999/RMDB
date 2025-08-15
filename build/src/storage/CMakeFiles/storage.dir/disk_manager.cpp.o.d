@@ -1,7 +1,7 @@
 src/storage/CMakeFiles/storage.dir/disk_manager.cpp.o: \
- /home/tbl/桌面/first_question（复件）/src/storage/disk_manager.cpp \
+ /home/tbl/桌面/four_question/src/storage/disk_manager.cpp \
  /usr/include/stdc-predef.h \
- /home/tbl/桌面/first_question（复件）/src/storage/disk_manager.h \
+ /home/tbl/桌面/four_question/src/storage/disk_manager.h \
  /usr/include/fcntl.h /usr/include/features.h \
  /usr/include/features-time64.h \
  /usr/include/x86_64-linux-gnu/bits/wordsize.h \
@@ -191,17 +191,16 @@ src/storage/CMakeFiles/storage.dir/disk_manager.cpp.o: \
  /usr/include/c++/11/bits/node_handle.h \
  /usr/include/c++/11/bits/unordered_map.h \
  /usr/include/c++/11/bits/erase_if.h \
- /home/tbl/桌面/first_question（复件）/src/common/config.h \
+ /home/tbl/桌面/four_question/src/common/config.h \
  /usr/include/c++/11/chrono /usr/include/c++/11/ratio \
  /usr/include/c++/11/limits /usr/include/c++/11/ctime \
  /usr/include/c++/11/bits/parse_numbers.h \
- /home/tbl/桌面/first_question（复件）/src/errors.h \
- /usr/include/c++/11/cstring /usr/include/string.h /usr/include/strings.h \
- /usr/include/c++/11/vector /usr/include/c++/11/bits/stl_uninitialized.h \
+ /home/tbl/桌面/four_question/src/errors.h /usr/include/c++/11/cstring \
+ /usr/include/string.h /usr/include/strings.h /usr/include/c++/11/vector \
+ /usr/include/c++/11/bits/stl_uninitialized.h \
  /usr/include/c++/11/bits/stl_vector.h \
  /usr/include/c++/11/bits/stl_bvector.h \
  /usr/include/c++/11/bits/vector.tcc /usr/include/assert.h \
- /home/tbl/桌面/first_question（复件）/src/defs.h \
- /usr/include/c++/11/map /usr/include/c++/11/bits/stl_tree.h \
- /usr/include/c++/11/bits/stl_map.h \
+ /home/tbl/桌面/four_question/src/defs.h /usr/include/c++/11/map \
+ /usr/include/c++/11/bits/stl_tree.h /usr/include/c++/11/bits/stl_map.h \
  /usr/include/c++/11/bits/stl_multimap.h

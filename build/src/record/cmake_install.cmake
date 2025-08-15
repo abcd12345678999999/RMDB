@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/first_question（复件）/src/record
+# Install script for directory: /home/tbl/桌面/four_question/src/record
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
