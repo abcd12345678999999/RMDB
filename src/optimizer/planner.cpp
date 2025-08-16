@@ -135,7 +135,7 @@ std::shared_ptr<Plan> pop_scan(int *scantbl, std::string table, std::vector<std:
 
 std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> query, Context *context)
 {
-    // 给where条件赋值每一个连接类型，然后将join和where条件合并了。
+    // 给where条件赋值每一个连接类型，然后将join和where条件合并了.
     for (int i = 0; i < (int)query->conds.size(); i++) {
         query->conds[i].join_type = JoinType::INNER_JOIN;
     }
@@ -144,8 +144,7 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
             query->conds.insert(query->conds.begin(), t.conds.begin(), t.conds.end());
         }
     }
-    query->table_projections.clear();
-    if (!query->is_select_all) {
+    if (!query->join_conds.empty() && !query->is_select_all) {
         std::map<std::string, std::set<std::string>> select_cols;  // 最终SELECT需要的列
         std::map<std::string, std::set<std::string>> join_cols;    // JOIN条件需要的列
         std::map<std::string, TabCol> cnt;  // WHERE条件需要的列
@@ -165,12 +164,23 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
         }
         
         // 3. 从JOIN条件中收集需要的列（这些列用于连接）
-        for (const auto& cond : query->conds) {
-            auto lhs_col = cond.lhs_col;
-            join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
-            if (!cond.is_rhs_val) {
-                auto rhs_col = cond.rhs_col;
-                join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
+        // for (const auto& cond : query->conds) {
+        //     auto lhs_col = cond.lhs_col;
+        //     join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
+        //     if (!cond.is_rhs_val) {
+        //         auto rhs_col = cond.rhs_col;
+        //         join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
+        //     }
+        // }
+
+        for (const auto& join_expr : query->join_conds) {
+            for (const auto& cond_expr : join_expr.conds) {
+                auto lhs_col = cond_expr.lhs_col;
+                join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
+                if (!cond_expr.is_rhs_val) {
+                    auto rhs_col = cond_expr.rhs_col;
+                    join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
+                }
             }
         }
         
