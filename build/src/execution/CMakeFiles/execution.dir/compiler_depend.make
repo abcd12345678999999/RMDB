@@ -333,10 +333,6 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: ../src/execution
   ../src/parser/parser_defs.h \
   ../src/execution/executor_abstract.h \
   ../src/transaction/transaction_manager.h \
-  /usr/include/c++/11/optional \
-  /usr/include/c++/11/shared_mutex \
-  ../src/transaction/watermark.h \
-  ../src/common/exception.h \
   ../src/optimizer/planner.h \
   ../src/analyze/analyze.h \
   ../src/execution/executor_delete.h \
@@ -382,12 +378,6 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: ../src/execution
 ../src/execution/executor_update.h:
 
 ../src/execution/executor_nestedloop_join.h:
-
-../src/common/exception.h:
-
-../src/transaction/watermark.h:
-
-/usr/include/c++/11/optional:
 
 ../src/transaction/transaction_manager.h:
 
@@ -458,8 +448,6 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: ../src/execution
 /usr/include/c++/11/fstream:
 
 /usr/include/c++/11/atomic:
-
-/usr/include/c++/11/shared_mutex:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_statx.h:
 

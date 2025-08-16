@@ -38,9 +38,14 @@ class DeleteExecutor : public AbstractExecutor {
 
     std::unique_ptr<RmRecord> Next() override {
         for (auto & rid : rids_) {
+            auto rec = fh_->get_record(rid, context_);
             fh_->delete_record(rid, context_);
             tab_.row_count--;
             sm_manager_->update_table_row_count(tab_name_, tab_.row_count);
+
+            //更新事务
+            auto* wr = new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid, *rec);
+            context_->txn_->append_write_record(wr);
         }
         return nullptr;
     }

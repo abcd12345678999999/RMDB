@@ -380,6 +380,149 @@ recoverys/fast:
 .PHONY : recoverys/fast
 
 #=============================================================================
+# Target rules for targets named disk_manager_test
+
+# Build rule for target.
+disk_manager_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 disk_manager_test
+.PHONY : disk_manager_test
+
+# fast build rule for target.
+disk_manager_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/disk_manager_test.dir/build.make src/test/CMakeFiles/disk_manager_test.dir/build
+.PHONY : disk_manager_test/fast
+
+#=============================================================================
+# Target rules for targets named lru_replacer_test
+
+# Build rule for target.
+lru_replacer_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 lru_replacer_test
+.PHONY : lru_replacer_test
+
+# fast build rule for target.
+lru_replacer_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/lru_replacer_test.dir/build.make src/test/CMakeFiles/lru_replacer_test.dir/build
+.PHONY : lru_replacer_test/fast
+
+#=============================================================================
+# Target rules for targets named buffer_pool_manager_test
+
+# Build rule for target.
+buffer_pool_manager_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 buffer_pool_manager_test
+.PHONY : buffer_pool_manager_test
+
+# fast build rule for target.
+buffer_pool_manager_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/buffer_pool_manager_test.dir/build.make src/test/CMakeFiles/buffer_pool_manager_test.dir/build
+.PHONY : buffer_pool_manager_test/fast
+
+#=============================================================================
+# Target rules for targets named record_manager_test
+
+# Build rule for target.
+record_manager_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 record_manager_test
+.PHONY : record_manager_test
+
+# fast build rule for target.
+record_manager_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/record_manager_test.dir/build.make src/test/CMakeFiles/record_manager_test.dir/build
+.PHONY : record_manager_test/fast
+
+#=============================================================================
+# Target rules for targets named b_plus_tree_insert_test
+
+# Build rule for target.
+b_plus_tree_insert_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 b_plus_tree_insert_test
+.PHONY : b_plus_tree_insert_test
+
+# fast build rule for target.
+b_plus_tree_insert_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/b_plus_tree_insert_test.dir/build.make src/test/CMakeFiles/b_plus_tree_insert_test.dir/build
+.PHONY : b_plus_tree_insert_test/fast
+
+#=============================================================================
+# Target rules for targets named b_plus_tree_delete_test
+
+# Build rule for target.
+b_plus_tree_delete_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 b_plus_tree_delete_test
+.PHONY : b_plus_tree_delete_test
+
+# fast build rule for target.
+b_plus_tree_delete_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/b_plus_tree_delete_test.dir/build.make src/test/CMakeFiles/b_plus_tree_delete_test.dir/build
+.PHONY : b_plus_tree_delete_test/fast
+
+#=============================================================================
+# Target rules for targets named b_plus_tree_concurrent_test
+
+# Build rule for target.
+b_plus_tree_concurrent_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 b_plus_tree_concurrent_test
+.PHONY : b_plus_tree_concurrent_test
+
+# fast build rule for target.
+b_plus_tree_concurrent_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/b_plus_tree_concurrent_test.dir/build.make src/test/CMakeFiles/b_plus_tree_concurrent_test.dir/build
+.PHONY : b_plus_tree_concurrent_test/fast
+
+#=============================================================================
+# Target rules for targets named query_test
+
+# Build rule for target.
+query_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 query_test
+.PHONY : query_test
+
+# fast build rule for target.
+query_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/query_test.dir/build.make src/test/CMakeFiles/query_test.dir/build
+.PHONY : query_test/fast
+
+#=============================================================================
+# Target rules for targets named transaction_test
+
+# Build rule for target.
+transaction_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 transaction_test
+.PHONY : transaction_test
+
+# fast build rule for target.
+transaction_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/transaction_test.dir/build.make src/test/CMakeFiles/transaction_test.dir/build
+.PHONY : transaction_test/fast
+
+#=============================================================================
+# Target rules for targets named regress_test
+
+# Build rule for target.
+regress_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 regress_test
+.PHONY : regress_test
+
+# fast build rule for target.
+regress_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/regress_test.dir/build.make src/test/CMakeFiles/regress_test.dir/build
+.PHONY : regress_test/fast
+
+#=============================================================================
+# Target rules for targets named concurrency_test
+
+# Build rule for target.
+concurrency_test: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 concurrency_test
+.PHONY : concurrency_test
+
+# fast build rule for target.
+concurrency_test/fast:
+	$(MAKE) $(MAKESILENT) -f src/test/CMakeFiles/concurrency_test.dir/build.make src/test/CMakeFiles/concurrency_test.dir/build
+.PHONY : concurrency_test/fast
+
+#=============================================================================
 # Target rules for targets named gmock
 
 # Build rule for target.
@@ -445,6 +588,12 @@ help:
 	@echo "... rebuild_cache"
 	@echo "... test"
 	@echo "... analyze"
+	@echo "... b_plus_tree_concurrent_test"
+	@echo "... b_plus_tree_delete_test"
+	@echo "... b_plus_tree_insert_test"
+	@echo "... buffer_pool_manager_test"
+	@echo "... concurrency_test"
+	@echo "... disk_manager_test"
 	@echo "... execution"
 	@echo "... gmock"
 	@echo "... gmock_main"
@@ -452,17 +601,22 @@ help:
 	@echo "... gtest_main"
 	@echo "... index"
 	@echo "... lru_replacer"
+	@echo "... lru_replacer_test"
 	@echo "... parser"
 	@echo "... planner"
+	@echo "... query_test"
 	@echo "... record"
+	@echo "... record_manager_test"
 	@echo "... records"
 	@echo "... recovery"
 	@echo "... recoverys"
+	@echo "... regress_test"
 	@echo "... rmdb"
 	@echo "... storage"
 	@echo "... system"
 	@echo "... test_parser"
 	@echo "... transaction"
+	@echo "... transaction_test"
 	@echo "... unit_test"
 .PHONY : help
 

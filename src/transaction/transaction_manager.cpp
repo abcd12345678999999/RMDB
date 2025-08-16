@@ -31,13 +31,6 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     if (txn == nullptr) {
         // 生成新的事务ID
         txn = new Transaction(next_txn_id_++);
-        // 设置为显式事务模式
-        txn->set_txn_mode(true);
-    }
-
-    // 确保事务状态为DEFAULT
-    if(txn->get_state() != TransactionState::DEFAULT) {
-        txn->set_state(TransactionState::DEFAULT);
     }
     std::unique_lock<std::mutex> lock(latch_);
     txn_map.emplace(txn->get_transaction_id(), txn);
@@ -94,9 +87,6 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
     // 如果需要支持MVCC请在上述过程中添加代码
     
     Context context(lock_manager_, log_manager, txn);
-
-    // 更新事务状态为已终止
-    txn->set_state(TransactionState::ABORTED);
 
     auto write_set = txn->get_write_set();
     while (!write_set->empty()) {

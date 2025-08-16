@@ -334,10 +334,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
   ../src/parser/parser_defs.h \
   ../src/execution/executor_abstract.h \
   ../src/transaction/transaction_manager.h \
-  /usr/include/c++/11/optional \
-  /usr/include/c++/11/shared_mutex \
-  ../src/transaction/watermark.h \
-  ../src/common/exception.h \
   ../src/analyze/analyze.h \
   /usr/include/c++/11/set \
   /usr/include/c++/11/bits/stl_set.h \
@@ -389,10 +385,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
 /usr/include/c++/11/bits/stl_multiset.h:
 
 /usr/include/c++/11/set:
-
-../src/transaction/watermark.h:
-
-/usr/include/c++/11/optional:
 
 ../src/transaction/transaction_manager.h:
 
@@ -463,8 +455,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
 /usr/include/c++/11/fstream:
 
 /usr/include/c++/11/atomic:
-
-/usr/include/c++/11/shared_mutex:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_statx.h:
 
@@ -627,8 +617,6 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
 ../src/record/rm_file_handle.h:
 
 /usr/include/c++/11/bits/stl_relops.h:
-
-../src/common/exception.h:
 
 ../src/optimizer/planner.cpp:
 

@@ -55,6 +55,10 @@ class UpdateExecutor : public AbstractExecutor {
             }
             
             fh_->update_record(rid, rec->data, context_);
+
+            //更新事务
+            auto* wr = new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *rec);
+            context_->txn_->append_write_record(wr);
         }
         return nullptr;
     }

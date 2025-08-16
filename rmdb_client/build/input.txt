@@ -6,8 +6,10 @@ begin;
 
 insert into student values (2, 'xiaoming', 99.0);
 
-delete from student where id = 2;
+insert into student values (3, 'w', 98.0);
 
 abort;
 
 select * from student;
+
+drop table student;
