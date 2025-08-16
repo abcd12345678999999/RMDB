@@ -376,6 +376,10 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: ../src/rmdb.cpp \
   ../src/parser/parser_defs.h \
   ../src/execution/executor_abstract.h \
   ../src/transaction/transaction_manager.h \
+  /usr/include/c++/11/optional \
+  /usr/include/c++/11/shared_mutex \
+  ../src/transaction/watermark.h \
+  ../src/common/exception.h \
   ../src/optimizer/planner.h \
   ../src/analyze/analyze.h \
   ../src/recovery/log_recovery.h \
@@ -429,6 +433,8 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: ../src/rmdb.cpp \
 ../src/execution/executor_nestedloop_join.h:
 
 ../src/portal.h:
+
+/usr/include/c++/11/optional:
 
 ../src/transaction/transaction_manager.h:
 
@@ -497,6 +503,8 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: ../src/rmdb.cpp \
 /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h:
 
 /usr/include/c++/11/fstream:
+
+/usr/include/c++/11/shared_mutex:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_statx.h:
 
@@ -676,6 +684,8 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: ../src/rmdb.cpp \
 
 ../src/recovery/log_recovery.h:
 
+../src/transaction/watermark.h:
+
 /usr/include/readline/readline.h:
 
 /usr/include/x86_64-linux-gnu/bits/floatn-common.h:
@@ -813,6 +823,8 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: ../src/rmdb.cpp \
 ../src/record/rm_manager.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
+
+../src/common/exception.h:
 
 /usr/include/netinet/in.h:
 

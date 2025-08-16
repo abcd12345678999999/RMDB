@@ -40,7 +40,7 @@ class UpdateExecutor : public AbstractExecutor {
     std::unique_ptr<RmRecord> Next() override {
         for (auto & rid : rids_) {
             auto rec = fh_->get_record(rid, context_);
-
+            auto old_rec = fh_->get_record(rid, context_);
             for (auto & t : set_clauses_) {
                 auto lhs = *get_col(tab_.cols, t.lhs);
                 auto value = t.rhs;
@@ -57,7 +57,7 @@ class UpdateExecutor : public AbstractExecutor {
             fh_->update_record(rid, rec->data, context_);
 
             //更新事务
-            auto* wr = new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *rec);
+            auto* wr = new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *old_rec);
             context_->txn_->append_write_record(wr);
         }
         return nullptr;

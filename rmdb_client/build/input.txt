@@ -4,9 +4,7 @@ insert into student values (1, 'xiaohong', 90.0);
 
 begin;
 
-insert into student values (2, 'xiaoming', 99.0);
-
-insert into student values (3, 'w', 98.0);
+update student set name = 'psq' where id = 1;
 
 abort;
 
