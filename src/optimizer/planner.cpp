@@ -140,9 +140,7 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
         query->conds[i].join_type = JoinType::INNER_JOIN;
     }
     for (auto & t : query->join_conds) {
-        for (auto & k : t.conds) {
-            query->conds.insert(query->conds.begin(), k);
-        }
+        query->conds.insert(query->conds.begin(), t.conds.begin(), t.conds.end());
     }
 
     if (!query->join_conds.empty() && !query->is_select_all) {
@@ -164,30 +162,21 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
             }
         }
         
-        // 3. 从JOIN条件中收集需要的列（这些列用于连接）
+        // 2. 对选择的where条件进行投影下推操作。
         for (const auto& cond : query->conds) {
             auto lhs_col = cond.lhs_col;
-            join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
-            cnt[lhs_col.tab_name] = lhs_col;
+            // 如果当前不需要进行谓词下推，我们才进行投影。
+            // 这里必须先判断再全部投影，不可以先写左边然后再判断右边是否合法。
             if (!cond.is_rhs_val) {
+                // 投影左边
+                join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
+                cnt[lhs_col.tab_name] = lhs_col;
+                // 投影右边
                 auto rhs_col = cond.rhs_col;
                 join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
                 cnt[rhs_col.tab_name] = rhs_col;
             }
         }
-
-        // for (const auto& join_expr : query->join_conds) {
-        //     for (const auto& cond_expr : join_expr.conds) {
-        //         auto lhs_col = cond_expr.lhs_col;
-        //         join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
-        //         cnt[lhs_col.tab_name] = lhs_col;
-        //         if (!cond_expr.is_rhs_val) {
-        //             auto rhs_col = cond_expr.rhs_col;
-        //             join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
-        //             cnt[rhs_col.tab_name] = rhs_col;
-        //         }
-        //     }
-        // }
         
         for (const auto& table : query->tables) {
             query->table_projections[table] = std::vector<TabCol>();
