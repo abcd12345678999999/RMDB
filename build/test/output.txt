@@ -536,3 +536,120 @@ Project(columns=[a.id,b.age])
 | id | age |
 | 2 | 16 |
 | 3 | 17 |
+| id |
+| 2 |
+| 3 |
+failure
+Project(columns=[t1.id,t3.age])
+	Join(tables=[t1,t2,t3],condition=[])
+		Join(tables=[t1,t2],condition=[t1.id=t2.id])
+			Project(columns=[t1.id])
+				Scan(table=t1)
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+		Project(columns=[t3.age])
+			Scan(table=t3)
+Project(columns=[t1.id,t3.age])
+	Join(tables=[t1,t2,t3],condition=[t2.age=t3.age])
+		Join(tables=[t1,t2],condition=[t1.id=t2.id])
+			Project(columns=[t1.id])
+				Scan(table=t1)
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+		Project(columns=[t3.age])
+			Scan(table=t3)
+| id | age |
+| 2 | 16 |
+| 3 | 17 |
+failure
+Project(columns=[t1.id,t3.age])
+	Join(tables=[t1,t2,t3],condition=[])
+		Join(tables=[t2,t3],condition=[t2.age=t3.age])
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+			Project(columns=[t3.age])
+				Scan(table=t3)
+		Project(columns=[t1.id])
+			Scan(table=t1)
+| id | id | age | id | age | name |
+| 1 | 2 | 16 | 3 | 17 | t |
+| 1 | 2 | 16 | 4 | 18 | p |
+| 1 | 2 | 16 | 2 | 16 | z |
+| 1 | 3 | 17 | 3 | 17 | t |
+| 1 | 3 | 17 | 4 | 18 | p |
+| 1 | 3 | 17 | 2 | 16 | z |
+| 1 | 4 | 18 | 3 | 17 | t |
+| 1 | 4 | 18 | 4 | 18 | p |
+| 1 | 4 | 18 | 2 | 16 | z |
+| 2 | 2 | 16 | 3 | 17 | t |
+| 2 | 2 | 16 | 4 | 18 | p |
+| 2 | 2 | 16 | 2 | 16 | z |
+| 2 | 3 | 17 | 3 | 17 | t |
+| 2 | 3 | 17 | 4 | 18 | p |
+| 2 | 3 | 17 | 2 | 16 | z |
+| 2 | 4 | 18 | 3 | 17 | t |
+| 2 | 4 | 18 | 4 | 18 | p |
+| 2 | 4 | 18 | 2 | 16 | z |
+| 3 | 2 | 16 | 3 | 17 | t |
+| 3 | 2 | 16 | 4 | 18 | p |
+| 3 | 2 | 16 | 2 | 16 | z |
+| 3 | 3 | 17 | 3 | 17 | t |
+| 3 | 3 | 17 | 4 | 18 | p |
+| 3 | 3 | 17 | 2 | 16 | z |
+| 3 | 4 | 18 | 3 | 17 | t |
+| 3 | 4 | 18 | 4 | 18 | p |
+| 3 | 4 | 18 | 2 | 16 | z |
+| id | id | age | id | age | name |
+| 1 | 2 | 16 | 2 | 16 | z |
+| 1 | 3 | 17 | 2 | 16 | z |
+| 1 | 4 | 18 | 2 | 16 | z |
+| 2 | 2 | 16 | 2 | 16 | z |
+| 2 | 3 | 17 | 2 | 16 | z |
+| 2 | 4 | 18 | 2 | 16 | z |
+| 3 | 2 | 16 | 2 | 16 | z |
+| 3 | 3 | 17 | 2 | 16 | z |
+| 3 | 4 | 18 | 2 | 16 | z |
+failure
+| id | id | age | id | age | name |
+| 2 | 2 | 16 | 2 | 16 | z |
+| 3 | 3 | 17 | 2 | 16 | z |
+Project(columns=[t1.id])
+	Join(tables=[t1,t2],condition=[t1.id=t2.id])
+		Project(columns=[t1.id])
+			Scan(table=t1)
+		Project(columns=[t2.id])
+			Scan(table=t2)
+Project(columns=[t1.id])
+	Join(tables=[t1,t2,t2,t3],condition=[])
+		Join(tables=[t1,t2],condition=[t1.id=t2.id])
+			Project(columns=[t1.id])
+				Scan(table=t1)
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+		Join(tables=[t2,t3],condition=[t2.age=t3.age])
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+			Project(columns=[t3.age])
+				Scan(table=t3)
+| id |
+| 2 |
+| 3 |
+failure
+failure
+failure
+failure
+Project(columns=[t1.id,t2.age])
+	Join(tables=[t1,t2,t2,t3],condition=[])
+		Join(tables=[t1,t2],condition=[t1.id=t2.id])
+			Project(columns=[t1.id])
+				Scan(table=t1)
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+		Join(tables=[t2,t3],condition=[t2.age=t3.age])
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+			Project(columns=[t3.age])
+				Scan(table=t3)
+| id |
+| 2 |
+| 3 |

@@ -267,71 +267,30 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
 
     std::vector<bool> used((int)tables.size(), false);
 
-    // 先处理semi_join，和普通的不太一样。
-
-    std::shared_ptr<Plan> current_plan = nullptr;
+    // 处理semi_join，这里只支持两表之间的semi_join, 多表semi_join连接以及和semi_join和join搭配使用待完善。
 
     if (!query->join_conds.empty()) {
+        std::shared_ptr<Plan> semi_join_plan = nullptr;
         for (int i = 0; i < (int)query->join_conds.size(); i++) {
+
             if (query->join_conds[i].join_type == JoinType::SEMI_JOIN) {
 
-                auto left_it = std::find(query->tables.begin(), query->tables.end(), query->join_conds[i].left);
-                auto right_it = std::find(query->tables.begin(), query->tables.end(), query->join_conds[i].right);
-
-                if (left_it == query->tables.end() || right_it == query->tables.end()) {
-                    continue; // 跳过无效的表名
-                }
-
-                auto left_idx = std::distance(query->tables.begin(), left_it);
-                auto right_idx = std::distance(query->tables.begin(), right_it);
+                auto left_idx = std::find(query->tables.begin(), query->tables.end(), query->join_conds[i].left) - query->tables.begin();
+                auto right_idx = std::find(query->tables.begin(), query->tables.end(), query->join_conds[i].right) - query->tables.begin();
 
                 auto left_plan = table_scan_executors[left_idx];
                 auto right_plan = table_scan_executors[right_idx];
 
-                // 标记表为已使用
-                used[left_idx] = true;
-                used[right_idx] = true;
-
                 // 创建SEMI JOIN计划
-                auto semi_join_plan = std::make_shared<JoinPlan>(T_NestLoop, std::move(left_plan), std::move(right_plan), query->join_conds[i].conds, JoinType::SEMI_JOIN);
-        
-                if (!current_plan) {
-                    current_plan = std::move(semi_join_plan);
-                } else {
-                    // 如果已经有其他连接，将SEMI JOIN与现有计划合并
-                    current_plan = std::make_shared<JoinPlan>(enable_nestedloop_join ? T_NestLoop : T_SortMerge, std::move(current_plan), std::move(semi_join_plan), std::vector<Condition>(), JoinType::SEMI_JOIN);
-                }
-
+                semi_join_plan = std::make_shared<JoinPlan>(T_NestLoop, std::move(left_plan), std::move(right_plan), query->join_conds[i].conds, JoinType::SEMI_JOIN);
             }
         }
-    }
-    // 计算出此时还剩余多少表格可以使用，如果此时没有表格了就全部舍弃了，不然后面就会出问题。
-    int count = 0;
-    for (int i = 0; i < tables.size(); i++) {
-        if (!used[i]) count++; 
-    }
-    if (current_plan && count == 0) {
-        return current_plan;
+        return semi_join_plan;
     }
     
-    // 由于我们的连接价值就是记录数的方案，所以每次从最小的记录数开始选择就可以了，不需要预处理两个表格。
-    // 1. 先选基数最小的两个表
-    // int min1 = -1, min2 = -1;
-    // for (int i = 0; i < (int)tables.size(); ++i) {
-    //     if (!used[i] && (min1 == -1 || table_cardinalities[i] < table_cardinalities[min1])) min1 = i;
-    // }
-    // for (int i = 0; i < (int)tables.size(); ++i) {
-    //     if (!used[i] && i != min1 && (min2 == -1 || table_cardinalities[i] < table_cardinalities[min2])) min2 = i;
-    // }
-
-    // used[min1] = used[min2] = true;
-    // join_order.push_back(table_scan_executors[min1]);
-    // join_order.push_back(table_scan_executors[min2]);
-    // join_order_names.push_back(tables[min1]);
-    // join_order_names.push_back(tables[min2]);
-    
-    // 2. 每次从剩余表中选择基数最小的表加入
-    while (count--) {
+    // 两表的连接价值就是记录的个数，每次需要两个表连接价值最小，从最小的方案开始就是最合适的。
+    // 从剩余表中依次选择价值最小的表，放入到join_order中去。
+    for (int k = 0; k < tables.size(); k++) {
         int min_next = -1;
         for (int i = 0; i < (int)tables.size(); ++i) {
             if (!used[i] && (min_next == -1 || table_cardinalities[i] < table_cardinalities[min_next])) min_next = i;
@@ -348,7 +307,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         std::vector<Condition> join_conds;
         std::string new_table = join_order_names[i];
         
-        // 收集左子树中的所有表名
+        // 递归收集左子树中的所有表名，便于查找是否存在与当前表有where条件的。
         std::set<std::string> left_tables;
         std::function<void(const Plan*)> collect_left_tables = [&](const Plan* p) {
             if (auto scan = dynamic_cast<const ScanPlan*>(p)) {
@@ -372,7 +331,8 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
                 bool lhs_in_left = left_tables.count(cond.lhs_col.tab_name) > 0;
                 bool rhs_in_left = left_tables.count(cond.rhs_col.tab_name) > 0;
                 
-                // 条件连接新表和左子树中的表
+                // 如果where条件中存在一个表是新表，另一个表是左子树中的一个表，说明此时where条件成立，进行连接操作。
+                // 并且这里我们也不需要担心重复的操作，因为每次连接表都是依次相连，依次操作就会统计出所有where条件，不存在不合法情况。
                 if ((lhs_is_new && rhs_in_left) || (rhs_is_new && lhs_in_left)) {
                     join_conds.push_back(cond);
                 }
@@ -380,10 +340,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         }
         
         plan = std::make_shared<JoinPlan>(T_NestLoop, plan, join_order[i], join_conds);
-    }
-
-    if (current_plan) {
-        plan = std::make_shared<JoinPlan>(T_NestLoop, plan, current_plan,  std::vector<Condition>(), JoinType::SEMI_JOIN);
     }
 
     return plan;
@@ -522,6 +478,8 @@ std::shared_ptr<Plan> Planner::do_planner(std::shared_ptr<Query> query, Context 
     }
     return plannerRoot;
 }
+
+// 用来实现explain接口打印
 
 void print_indent(std::ostream& os, int indent) {
     for (int i = 0; i < indent; ++i) os << '\t';  // 一个tab缩进
