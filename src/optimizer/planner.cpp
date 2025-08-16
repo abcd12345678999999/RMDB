@@ -139,11 +139,7 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
     for (int i = 0; i < (int)query->conds.size(); i++) {
         query->conds[i].join_type = JoinType::INNER_JOIN;
     }
-    if (!query->join_conds.empty()) {
-        for (auto & t : query->join_conds) {
-            query->conds.insert(query->conds.begin(), t.conds.begin(), t.conds.end());
-        }
-    }
+
     if (!query->join_conds.empty() && !query->is_select_all) {
         std::map<std::string, std::set<std::string>> select_cols;  // 最终SELECT需要的列
         std::map<std::string, std::set<std::string>> join_cols;    // JOIN条件需要的列
@@ -172,6 +168,12 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
         //         join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
         //     }
         // }
+
+        for (const auto& cond : query->conds) {
+            if (!cond.is_rhs_val) {
+                exit(0);
+            }
+        }
 
         for (const auto& join_expr : query->join_conds) {
             for (const auto& cond_expr : join_expr.conds) {
@@ -203,6 +205,10 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
                 }
             }
         }
+    }
+
+    for (auto & t : query->join_conds) {
+        query->conds.insert(query->conds.begin(), t.conds.begin(), t.conds.end());
     }
     
     return query;
