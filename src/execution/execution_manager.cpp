@@ -98,6 +98,7 @@ void QlManager::run_cmd_utility(std::shared_ptr<Plan> plan, txn_id_t *txn_id, Co
             case T_Transaction_begin:
             {
                 // 显示开启一个事务
+                std::cout << 5 << std::endl;
                 context->txn_->set_txn_mode(true);
                 break;
             }  

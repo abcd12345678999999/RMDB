@@ -28,7 +28,22 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     // 4. 返回当前事务指针
     // 如果需要支持MVCC请在上述过程中添加代码
     
-    return nullptr;
+    if (txn == nullptr) {
+        // 生成新的事务ID
+        txn_id_t new_id = next_txn_id_.fetch_add(1);
+        txn = new Transaction(new_id);
+        // 设置为显式事务模式
+        txn->set_txn_mode(true);
+    }
+
+    // 确保事务状态为DEFAULT
+    if(txn->get_state() != TransactionState::DEFAULT) {
+        txn->set_state(TransactionState::DEFAULT);
+    }
+    std::unique_lock<std::mutex> lock(latch_);
+    txn_map.emplace(txn->get_transaction_id(), txn);
+
+    return txn;
 }
 
 /**
@@ -44,7 +59,19 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     // 4. 把事务日志刷入磁盘中
     // 5. 更新事务状态
     // 如果需要支持MVCC请在上述过程中添加代码
+    
+    // auto lock_set = txn->get_lock_set();
+    // for (auto i : *lock_set) {
+    //     lock_manager_->unlock(txn, i);
+    // }
+    // txn->clear();
 
+    // auto* log = new CommitLogRecord(txn->get_transaction_id());
+    // log->prev_lsn_ = txn->get_prev_lsn();
+    // log_manager->add_log_to_buffer(log);
+    // txn->set_prev_lsn(log->lsn_);
+
+    // txn->set_state(TransactionState::COMMITTED);
 }
 
 /**
@@ -61,4 +88,75 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
     // 5. 更新事务状态
     // 如果需要支持MVCC请在上述过程中添加代码
     
+    // Context context(lock_manager_, log_manager, txn);
+
+    // // 更新事务状态为已终止
+    // txn->set_state(TransactionState::ABORTED);
+
+    // auto write_set = txn->get_write_set();
+    // while (!write_set->empty()) {
+    //     auto write_record = write_set->back();
+    //     write_set->pop_back();
+    //     auto write_type = write_record->GetWriteType();
+    //     auto table_name = write_record->GetTableName();
+    //     auto record = write_record->GetRecord();
+    //     auto rid = write_record->GetRid();
+    //     if (!sm_manager_->db_.is_table(table_name)) {
+    //         throw TableExistsError(table_name);
+    //     }
+    //     auto file_handle = sm_manager_->fhs_.at(table_name).get();
+    //     // 皆反
+    //     switch (write_type) {
+    //         case WType::INSERT_TUPLE: {
+    //             auto log_record = std::make_unique<DeleteLogRecord>(
+    //                 txn->get_transaction_id(), record, rid, table_name);
+    //             log_record->prev_lsn_ = txn->get_prev_lsn();
+    //             log_manager->add_log_to_buffer(log_record.get());
+    //             txn->set_prev_lsn(log_record->lsn_);
+
+    //             // delete_record_in_index(txn, table_name, &record, rid);
+    //             file_handle->delete_record(rid, &context);
+    //             break;
+    //         }
+    //         case WType::UPDATE_TUPLE: {
+    //             auto old_record = file_handle->get_record(rid, &context);
+
+    //             auto log_record = std::make_unique<UpdateLogRecord>(
+    //                 txn->get_transaction_id(), *old_record, record, rid,
+    //                 table_name);
+    //             log_record->prev_lsn_ = txn->get_prev_lsn();
+    //             log_manager->add_log_to_buffer(log_record.get());
+    //             txn->set_prev_lsn(log_record->lsn_);
+
+    //             // delete_record_in_index(txn, table_name, old_record.get(), rid);
+    //             file_handle->update_record(rid, record.data, &context);
+    //             // insert_record_in_index(txn, table_name, &record, rid);
+    //             break;
+    //         }
+    //         case WType::DELETE_TUPLE: {
+    //             auto log_record = std::make_unique<InsertLogRecord>(
+    //                 txn->get_transaction_id(), record, rid, table_name);
+    //             log_record->prev_lsn_ = txn->get_prev_lsn();
+    //             log_manager->add_log_to_buffer(log_record.get());
+    //             txn->set_prev_lsn(log_record->lsn_);
+
+    //             // insert_record_in_index(txn, table_name, &record, rid);
+    //             file_handle->insert_record(rid, record.data);
+    //             break;
+    //         }
+    //         default:
+    //             throw InternalError("Unexpected write type");
+    //     }
+    // }
+    // auto lock_set = txn->get_lock_set();
+    // for (auto i : *lock_set) {
+    //     lock_manager_->unlock(txn, i);
+    // }
+    // txn->clear();
+
+    // auto log = std::make_unique<AbortLogRecord>(txn->get_transaction_id());
+    // log->prev_lsn_ = txn->get_prev_lsn();
+    // log_manager->add_log_to_buffer(log.get());
+    // txn->set_prev_lsn(log->lsn_);
+    // txn->set_state(TransactionState::ABORTED);
 }

@@ -285,7 +285,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
                 semi_join_plan = std::make_shared<JoinPlan>(T_NestLoop, std::move(left_plan), std::move(right_plan), query->join_conds[i].conds, JoinType::SEMI_JOIN);
             }
         }
-        return semi_join_plan;
+        if (semi_join_plan != nullptr) return semi_join_plan;
     }
     
     // 两表的连接价值就是记录的个数，每次需要两个表连接价值最小，从最小的方案开始就是最合适的。

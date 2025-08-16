@@ -75,6 +75,13 @@ class Transaction {
     inline void set_txn_mode(bool txn_mode) { txn_mode_ = txn_mode; }
     inline bool get_txn_mode() { return txn_mode_; }
 
+    inline void clear() {
+        write_set_->clear();
+        lock_set_->clear();
+        index_latch_page_set_->clear();
+        index_deleted_page_set_->clear();
+    }
+
     inline void set_start_ts(timestamp_t start_ts) { start_ts_ = start_ts; }
     inline timestamp_t get_start_ts() { return start_ts_; }
 
