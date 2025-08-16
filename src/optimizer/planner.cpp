@@ -179,9 +179,11 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
             for (const auto& cond_expr : join_expr.conds) {
                 auto lhs_col = cond_expr.lhs_col;
                 join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
+                cnt[lhs_col.tab_name] = lhs_col;
                 if (!cond_expr.is_rhs_val) {
                     auto rhs_col = cond_expr.rhs_col;
                     join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
+                    cnt[rhs_col.tab_name] = rhs_col;
                 }
             }
         }
