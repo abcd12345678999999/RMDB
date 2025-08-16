@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/four_question/deps/googletest
+# Install script for directory: /home/tbl/桌面/All_Code/deps/googletest
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -44,7 +44,7 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for each subdirectory.
-  include("/home/tbl/桌面/four_question/build/deps/googletest/googlemock/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/deps/googletest/googlemock/cmake_install.cmake")
 
 endif()
 

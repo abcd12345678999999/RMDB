@@ -8,20 +8,20 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/four_question/src/unit_test.cpp" "src/CMakeFiles/unit_test.dir/unit_test.cpp.o" "gcc" "src/CMakeFiles/unit_test.dir/unit_test.cpp.o.d"
+  "/home/tbl/桌面/All_Code/src/unit_test.cpp" "src/CMakeFiles/unit_test.dir/unit_test.cpp.o" "gcc" "src/CMakeFiles/unit_test.dir/unit_test.cpp.o.d"
   )
 
 # Targets to which this target links.
 set(CMAKE_TARGET_LINKED_INFO_FILES
-  "/home/tbl/桌面/four_question/build/src/storage/CMakeFiles/storage.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/replacer/CMakeFiles/lru_replacer.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/record/CMakeFiles/record.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/deps/googletest/googletest/CMakeFiles/gtest_main.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/system/CMakeFiles/system.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/transaction/CMakeFiles/transaction.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/recovery/CMakeFiles/recovery.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/index/CMakeFiles/index.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/deps/googletest/googletest/CMakeFiles/gtest.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/storage/CMakeFiles/storage.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/replacer/CMakeFiles/lru_replacer.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/record/CMakeFiles/record.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/deps/googletest/googletest/CMakeFiles/gtest_main.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/system/CMakeFiles/system.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/transaction/CMakeFiles/transaction.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/recovery/CMakeFiles/recovery.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/index/CMakeFiles/index.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/deps/googletest/googletest/CMakeFiles/gtest.dir/DependInfo.cmake"
   )
 
 # Fortran module output directory.

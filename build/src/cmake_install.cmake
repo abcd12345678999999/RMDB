@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/four_question/src
+# Install script for directory: /home/tbl/桌面/All_Code/src
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -44,66 +44,66 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/analyze/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/analyze/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/record/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/record/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/index/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/index/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/system/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/system/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/execution/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/execution/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/parser/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/parser/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/optimizer/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/optimizer/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/storage/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/storage/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/common/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/common/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/replacer/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/replacer/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/transaction/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/transaction/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/recovery/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/recovery/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/tbl/桌面/four_question/build/src/test/cmake_install.cmake")
+  include("/home/tbl/桌面/All_Code/build/src/test/cmake_install.cmake")
 endif()
 

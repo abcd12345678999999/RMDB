@@ -149,7 +149,6 @@ class Portal
             }
             case PORTAL_CMD_UTILITY:
             {
-                std::cout << 4 << std::endl;
                 ql->run_cmd_utility(portal->plan, txn_id, context);
                 break;
             }

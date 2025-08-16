@@ -4,7 +4,7 @@
 # compile CXX with /usr/bin/c++
 CXX_DEFINES = 
 
-CXX_INCLUDES = -I/home/tbl/桌面/four_question/src -isystem /home/tbl/桌面/four_question/deps/googletest/googletest/include -isystem /home/tbl/桌面/four_question/deps/googletest/googletest
+CXX_INCLUDES = -I/home/tbl/桌面/All_Code/src -isystem /home/tbl/桌面/All_Code/deps/googletest/googletest/include -isystem /home/tbl/桌面/All_Code/deps/googletest/googletest
 
 CXX_FLAGS = -Wall -O0 -g -ggdb3
 

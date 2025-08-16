@@ -8,7 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/four_question/rmdb_client/main.cpp" "CMakeFiles/rmdb_client.dir/main.cpp.o" "gcc" "CMakeFiles/rmdb_client.dir/main.cpp.o.d"
+  "/home/tbl/桌面/All_Code/rmdb_client/main.cpp" "CMakeFiles/rmdb_client.dir/main.cpp.o" "gcc" "CMakeFiles/rmdb_client.dir/main.cpp.o.d"
   )
 
 # Targets to which this target links.

@@ -1,5 +1,5 @@
 src/recovery/CMakeFiles/recoverys.dir/log_manager.cpp.o: \
- /home/tbl/桌面/four_question/src/recovery/log_manager.cpp \
+ /home/tbl/桌面/All_Code/src/recovery/log_manager.cpp \
  /usr/include/stdc-predef.h /usr/include/c++/11/cstring \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++config.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/os_defines.h \
@@ -17,7 +17,7 @@ src/recovery/CMakeFiles/recoverys.dir/log_manager.cpp.o: \
  /usr/include/x86_64-linux-gnu/bits/types/locale_t.h \
  /usr/include/x86_64-linux-gnu/bits/types/__locale_t.h \
  /usr/include/strings.h \
- /home/tbl/桌面/four_question/src/recovery/log_manager.h \
+ /home/tbl/桌面/All_Code/src/recovery/log_manager.h \
  /usr/include/c++/11/mutex /usr/include/c++/11/tuple \
  /usr/include/c++/11/utility /usr/include/c++/11/bits/stl_relops.h \
  /usr/include/c++/11/bits/stl_pair.h /usr/include/c++/11/bits/move.h \
@@ -160,15 +160,15 @@ src/recovery/CMakeFiles/recoverys.dir/log_manager.cpp.o: \
  /usr/include/c++/11/bits/basic_ios.tcc \
  /usr/include/c++/11/bits/ostream.tcc /usr/include/c++/11/istream \
  /usr/include/c++/11/bits/istream.tcc \
- /home/tbl/桌面/four_question/src/recovery/log_defs.h \
- /home/tbl/桌面/four_question/src/defs.h /usr/include/c++/11/map \
+ /home/tbl/桌面/All_Code/src/recovery/log_defs.h \
+ /home/tbl/桌面/All_Code/src/defs.h /usr/include/c++/11/map \
  /usr/include/c++/11/bits/stl_tree.h \
  /usr/include/c++/11/ext/aligned_buffer.h \
  /usr/include/c++/11/bits/node_handle.h \
  /usr/include/c++/11/bits/stl_map.h \
  /usr/include/c++/11/bits/stl_multimap.h \
  /usr/include/c++/11/bits/erase_if.h \
- /home/tbl/桌面/four_question/src/storage/disk_manager.h \
+ /home/tbl/桌面/All_Code/src/storage/disk_manager.h \
  /usr/include/fcntl.h /usr/include/x86_64-linux-gnu/bits/fcntl.h \
  /usr/include/x86_64-linux-gnu/bits/fcntl-linux.h \
  /usr/include/x86_64-linux-gnu/bits/types/struct_iovec.h \
@@ -204,14 +204,14 @@ src/recovery/CMakeFiles/recoverys.dir/log_manager.cpp.o: \
  /usr/include/c++/11/bits/hashtable_policy.h \
  /usr/include/c++/11/bits/enable_special_members.h \
  /usr/include/c++/11/bits/unordered_map.h \
- /home/tbl/桌面/four_question/src/common/config.h \
- /home/tbl/桌面/four_question/src/errors.h \
- /home/tbl/桌面/four_question/src/record/rm_defs.h \
- /home/tbl/桌面/four_question/src/storage/buffer_pool_manager.h \
+ /home/tbl/桌面/All_Code/src/common/config.h \
+ /home/tbl/桌面/All_Code/src/errors.h \
+ /home/tbl/桌面/All_Code/src/record/rm_defs.h \
+ /home/tbl/桌面/All_Code/src/storage/buffer_pool_manager.h \
  /usr/include/c++/11/cassert /usr/include/assert.h \
  /usr/include/c++/11/list /usr/include/c++/11/bits/stl_list.h \
  /usr/include/c++/11/bits/allocated_ptr.h \
  /usr/include/c++/11/bits/list.tcc \
- /home/tbl/桌面/four_question/src/storage/page.h \
- /home/tbl/桌面/four_question/src/replacer/lru_replacer.h \
- /home/tbl/桌面/four_question/src/replacer/replacer.h
+ /home/tbl/桌面/All_Code/src/storage/page.h \
+ /home/tbl/桌面/All_Code/src/replacer/lru_replacer.h \
+ /home/tbl/桌面/All_Code/src/replacer/replacer.h

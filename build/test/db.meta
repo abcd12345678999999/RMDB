@@ -1,45 +1,17 @@
 test
-6
-d
 2
-d d_name 2 5 0 0
-d id 0 4 5 0
-0
-2
-
 student
 3
 student id 0 4 0 0
 student name 2 8 4 0
 student score 1 4 12 0
 0
-3
-
-t
-2
-t id 0 4 0 0
-t t_name 2 3 4 0
-0
-3
+1
 
 t1
-1
-t1 id 0 4 0 0
-0
-3
-
-t2
 2
-t2 id 0 4 0 0
-t2 age 0 4 4 0
-0
-3
-
-t3
-3
-t3 id 0 4 0 0
-t3 age 0 4 4 0
-t3 name 2 10 8 0
+t1 id 0 4 0 0
+t1 age 0 4 4 0
 0
 3
 

@@ -11,5 +11,3 @@ delete from student where id = 2;
 abort;
 
 select * from student;
-
-drop table student;

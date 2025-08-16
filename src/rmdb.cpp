@@ -117,7 +117,6 @@ void *client_handler(void *sock_fd) {
         // 开启事务，初始化系统所需的上下文信息（包括事务对象指针、锁管理器指针、日志管理器指针、存放结果的buffer、记录结果长度的变量）
         Context *context = new Context(lock_manager.get(), log_manager.get(), nullptr, data_send, &offset);
         SetTransaction(&txn_id, context);
-        std::cout << 1 << std::endl;
         // 用于判断是否已经调用了yy_delete_buffer来删除buf
         bool finish_analyze = false;
         pthread_mutex_lock(buffer_mutex);
@@ -125,7 +124,6 @@ void *client_handler(void *sock_fd) {
         if (yyparse() == 0) {
             if (ast::parse_tree != nullptr) {
                 try {
-                    std::cout << 2 << std::endl;
                     // analyze and rewrite
                     std::shared_ptr<Query> query = analyze->do_analyze(ast::parse_tree);
                     yy_delete_buffer(buf);
@@ -150,7 +148,6 @@ void *client_handler(void *sock_fd) {
                         outfile << explain_output;
                         outfile.close();
                     }else {
-                        std::cout << 3 << std::endl;
                         portal->run(portalStmt, ql_manager.get(), &txn_id, context);
                         portal->drop();
                     }

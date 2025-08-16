@@ -1,7 +1,7 @@
 src/transaction/CMakeFiles/transaction.dir/concurrency/lock_manager.cpp.o: \
- /home/tbl/桌面/four_question/src/transaction/concurrency/lock_manager.cpp \
+ /home/tbl/桌面/All_Code/src/transaction/concurrency/lock_manager.cpp \
  /usr/include/stdc-predef.h \
- /home/tbl/桌面/four_question/src/transaction/concurrency/lock_manager.h \
+ /home/tbl/桌面/All_Code/src/transaction/concurrency/lock_manager.h \
  /usr/include/c++/11/mutex /usr/include/c++/11/tuple \
  /usr/include/c++/11/utility \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++config.h \
@@ -148,7 +148,7 @@ src/transaction/CMakeFiles/transaction.dir/concurrency/lock_manager.cpp.o: \
  /usr/include/c++/11/bits/refwrap.h /usr/include/c++/11/bits/unique_ptr.h \
  /usr/include/c++/11/ext/aligned_buffer.h \
  /usr/include/c++/11/ext/concurrence.h \
- /home/tbl/桌面/four_question/src/transaction/transaction.h \
+ /home/tbl/桌面/All_Code/src/transaction/transaction.h \
  /usr/include/c++/11/atomic /usr/include/c++/11/bits/atomic_base.h \
  /usr/include/c++/11/bits/atomic_lockfree_defines.h \
  /usr/include/c++/11/deque /usr/include/c++/11/bits/stl_uninitialized.h \
@@ -171,10 +171,10 @@ src/transaction/CMakeFiles/transaction.dir/concurrency/lock_manager.cpp.o: \
  /usr/include/c++/11/bits/stl_vector.h \
  /usr/include/c++/11/bits/stl_bvector.h \
  /usr/include/c++/11/bits/vector.tcc \
- /home/tbl/桌面/four_question/src/common/common.h \
+ /home/tbl/桌面/All_Code/src/common/common.h \
  /usr/include/c++/11/cassert /usr/include/assert.h \
  /usr/include/c++/11/cstring /usr/include/string.h /usr/include/strings.h \
- /home/tbl/桌面/four_question/src/defs.h /usr/include/c++/11/iostream \
+ /home/tbl/桌面/All_Code/src/defs.h /usr/include/c++/11/iostream \
  /usr/include/c++/11/ostream /usr/include/c++/11/ios \
  /usr/include/c++/11/bits/ios_base.h \
  /usr/include/c++/11/bits/locale_classes.h \
@@ -192,8 +192,8 @@ src/transaction/CMakeFiles/transaction.dir/concurrency/lock_manager.cpp.o: \
  /usr/include/c++/11/bits/istream.tcc /usr/include/c++/11/map \
  /usr/include/c++/11/bits/stl_tree.h /usr/include/c++/11/bits/stl_map.h \
  /usr/include/c++/11/bits/stl_multimap.h \
- /home/tbl/桌面/four_question/src/record/rm_defs.h \
- /home/tbl/桌面/four_question/src/storage/buffer_pool_manager.h \
+ /home/tbl/桌面/All_Code/src/record/rm_defs.h \
+ /home/tbl/桌面/All_Code/src/storage/buffer_pool_manager.h \
  /usr/include/fcntl.h /usr/include/x86_64-linux-gnu/bits/fcntl.h \
  /usr/include/x86_64-linux-gnu/bits/fcntl-linux.h \
  /usr/include/x86_64-linux-gnu/bits/types/struct_iovec.h \
@@ -209,7 +209,7 @@ src/transaction/CMakeFiles/transaction.dir/concurrency/lock_manager.cpp.o: \
  /usr/include/c++/11/bits/stl_list.h /usr/include/c++/11/bits/list.tcc \
  /usr/include/c++/11/unordered_map \
  /usr/include/c++/11/bits/unordered_map.h \
- /home/tbl/桌面/four_question/src/storage/disk_manager.h \
+ /home/tbl/桌面/All_Code/src/storage/disk_manager.h \
  /usr/include/x86_64-linux-gnu/sys/stat.h \
  /usr/include/x86_64-linux-gnu/bits/statx.h /usr/include/linux/stat.h \
  /usr/include/linux/types.h /usr/include/x86_64-linux-gnu/asm/types.h \
@@ -227,10 +227,10 @@ src/transaction/CMakeFiles/transaction.dir/concurrency/lock_manager.cpp.o: \
  /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h \
  /usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h \
  /usr/include/c++/11/bits/fstream.tcc \
- /home/tbl/桌面/four_question/src/common/config.h \
- /home/tbl/桌面/four_question/src/errors.h \
- /home/tbl/桌面/four_question/src/storage/page.h \
- /home/tbl/桌面/four_question/src/replacer/lru_replacer.h \
- /home/tbl/桌面/four_question/src/replacer/replacer.h \
- /home/tbl/桌面/four_question/src/parser/ast.h \
- /home/tbl/桌面/four_question/src/transaction/txn_defs.h
+ /home/tbl/桌面/All_Code/src/common/config.h \
+ /home/tbl/桌面/All_Code/src/errors.h \
+ /home/tbl/桌面/All_Code/src/storage/page.h \
+ /home/tbl/桌面/All_Code/src/replacer/lru_replacer.h \
+ /home/tbl/桌面/All_Code/src/replacer/replacer.h \
+ /home/tbl/桌面/All_Code/src/parser/ast.h \
+ /home/tbl/桌面/All_Code/src/transaction/txn_defs.h

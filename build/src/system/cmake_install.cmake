@@ -1,4 +1,4 @@
-# Install script for directory: /home/tbl/桌面/four_question/src/system
+# Install script for directory: /home/tbl/桌面/All_Code/src/system
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

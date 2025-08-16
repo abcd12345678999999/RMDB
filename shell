@@ -1,7 +1,5 @@
 # shell
 git init
 git add .
-git commit -m "查询优化"
-git branch -d four_question
-git branch four_question
-git push first four_question -f
+git commit -m "事务处理部分"
+git push first main -f

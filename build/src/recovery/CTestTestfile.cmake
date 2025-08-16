@@ -1,6 +1,6 @@
 # CMake generated Testfile for 
-# Source directory: /home/tbl/桌面/four_question/src/recovery
-# Build directory: /home/tbl/桌面/four_question/build/src/recovery
+# Source directory: /home/tbl/桌面/All_Code/src/recovery
+# Build directory: /home/tbl/桌面/All_Code/build/src/recovery
 # 
 # This file includes the relevant testing commands required for 
 # testing this directory and lists subdirectories to be tested as well.

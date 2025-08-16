@@ -8,21 +8,21 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/home/tbl/桌面/four_question/src/rmdb.cpp" "src/CMakeFiles/rmdb.dir/rmdb.cpp.o" "gcc" "src/CMakeFiles/rmdb.dir/rmdb.cpp.o.d"
+  "/home/tbl/桌面/All_Code/src/rmdb.cpp" "src/CMakeFiles/rmdb.dir/rmdb.cpp.o" "gcc" "src/CMakeFiles/rmdb.dir/rmdb.cpp.o.d"
   )
 
 # Targets to which this target links.
 set(CMAKE_TARGET_LINKED_INFO_FILES
-  "/home/tbl/桌面/four_question/build/src/parser/CMakeFiles/parser.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/execution/CMakeFiles/execution.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/optimizer/CMakeFiles/planner.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/analyze/CMakeFiles/analyze.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/system/CMakeFiles/system.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/record/CMakeFiles/record.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/transaction/CMakeFiles/transaction.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/recovery/CMakeFiles/recovery.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/index/CMakeFiles/index.dir/DependInfo.cmake"
-  "/home/tbl/桌面/four_question/build/src/storage/CMakeFiles/storage.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/parser/CMakeFiles/parser.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/execution/CMakeFiles/execution.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/optimizer/CMakeFiles/planner.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/analyze/CMakeFiles/analyze.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/system/CMakeFiles/system.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/record/CMakeFiles/record.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/transaction/CMakeFiles/transaction.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/recovery/CMakeFiles/recovery.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/index/CMakeFiles/index.dir/DependInfo.cmake"
+  "/home/tbl/桌面/All_Code/build/src/storage/CMakeFiles/storage.dir/DependInfo.cmake"
   )
 
 # Fortran module output directory.
