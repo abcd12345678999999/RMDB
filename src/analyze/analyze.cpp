@@ -142,7 +142,7 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
         std::string tab_name;
         for (auto &col : all_cols) {
             if (col.name == target.col_name) {
-                // to-do.当列名或者表名取了别名之后应该如何处理。
+                // to-do.当列名或者表名取了别名之后应该如何处理,semi_join部分如何处理
                 // if (!tab_name.empty()) {
                 //     throw AmbiguousColumnError(target.col_name);
                 // }

@@ -24,3 +24,379 @@ Project(columns=[c.name,o.order_id])
 			Scan(table=customers)
 		Project(columns=[o.customer_id,o.order_id])
 			Scan(table=orders)
+| Tables |
+| t1 |
+| t2 |
+| t3 |
+| id |
+| 1 |
+| 2 |
+| 3 |
+failure
+| id |
+| -131067 |
+| -131070 |
+| 536760659 |
+| id |
+| -1428062203 |
+| -1428062206 |
+| -1293823661 |
+| id |
+| 1 |
+| 2 |
+| 3 |
+| id | age |
+| 2 | 16 |
+| 3 | 17 |
+| 4 | 18 |
+| id |
+| -1428062202 |
+| -1293823035 |
+| -1293819661 |
+| id |
+| -1764167534 |
+| -1764191757 |
+| -1764191659 |
+| -1764191691 |
+| -1764191419 |
+| -1764191323 |
+| -1764191259 |
+| -1764191195 |
+| -1764191131 |
+Project(columns=[t1.id])
+	Join(tables=[t1,t2],condition=[t1.id=t2.id])
+		Project(columns=[t1.id])
+			Scan(table=t1)
+		Project(columns=[t2.id])
+			Scan(table=t2)
+failure
+| id |
+| 1 |
+| 2 |
+| 3 |
+| id | id | age |
+| 1 | 2 | 16 |
+| 1 | 3 | 17 |
+| 1 | 4 | 18 |
+| 2 | 2 | 16 |
+| 2 | 3 | 17 |
+| 2 | 4 | 18 |
+| 3 | 2 | 16 |
+| 3 | 3 | 17 |
+| 3 | 4 | 18 |
+| id | id | age |
+| 1 | 2 | 16 |
+| 1 | 3 | 17 |
+| 1 | 4 | 18 |
+| 2 | 2 | 16 |
+| 2 | 3 | 17 |
+| 2 | 4 | 18 |
+| 3 | 2 | 16 |
+| 3 | 3 | 17 |
+| 3 | 4 | 18 |
+| id | id | age |
+| 2 | 2 | 16 |
+| 3 | 3 | 17 |
+failure
+| id |
+| 1714962438 |
+| -499642731 |
+| -499638811 |
+| id |
+| -499638842 |
+| -499634571 |
+| -499615310 |
+| -499615642 |
+| -499638812 |
+| -499633243 |
+| -499633177 |
+| -499633113 |
+| -499633049 |
+failure
+| id |
+| 2 |
+| 3 |
+| 4 |
+| 2 |
+| 3 |
+| 4 |
+| 2 |
+| 3 |
+| 4 |
+| id |
+| 2 |
+| 3 |
+| 4 |
+| 2 |
+| 3 |
+| 4 |
+| 2 |
+| 3 |
+| 4 |
+| id |
+| 2 |
+| 3 |
+| 4 |
+| 2 |
+| 3 |
+| 4 |
+| 2 |
+| 3 |
+| 4 |
+| id |
+| -499632169 |
+| -499615641 |
+| -499644329 |
+| -499618652 |
+| -499632953 |
+| -499634538 |
+| -499631193 |
+| -499596584 |
+| -499596520 |
+| id |
+| -1177620334 |
+| -1177644557 |
+| -1177644459 |
+| -1177644491 |
+| -1177644219 |
+| -1177644123 |
+| -1177644059 |
+| -1177643995 |
+| -1177643931 |
+| id |
+| 1 |
+| 2 |
+| 3 |
+| id | age |
+| 2 | 16 |
+| 3 | 17 |
+| 4 | 18 |
+| id | id | age |
+| 1 | 2 | 16 |
+| 1 | 3 | 17 |
+| 1 | 4 | 18 |
+| 2 | 2 | 16 |
+| 2 | 3 | 17 |
+| 2 | 4 | 18 |
+| 3 | 2 | 16 |
+| 3 | 3 | 17 |
+| 3 | 4 | 18 |
+| id | id | age |
+| 1 | 2 | 16 |
+| 1 | 3 | 17 |
+| 1 | 4 | 18 |
+| 2 | 2 | 16 |
+| 2 | 3 | 17 |
+| 2 | 4 | 18 |
+| 3 | 2 | 16 |
+| 3 | 3 | 17 |
+| 3 | 4 | 18 |
+| id | id | age |
+| 2 | 2 | 16 |
+| 3 | 3 | 17 |
+failure
+| id |
+| 1439612935 |
+| -1177621197 |
+| -1177637914 |
+| id |
+| 1 |
+| 2 |
+| 3 |
+| id | age |
+| 2 | 16 |
+| 3 | 17 |
+| 4 | 18 |
+| id | id | age |
+| 1 | 2 | 16 |
+| 1 | 3 | 17 |
+| 1 | 4 | 18 |
+| 2 | 2 | 16 |
+| 2 | 3 | 17 |
+| 2 | 4 | 18 |
+| 3 | 2 | 16 |
+| 3 | 3 | 17 |
+| 3 | 4 | 18 |
+| id | id | age |
+| 2 | 2 | 16 |
+| 3 | 3 | 17 |
+| id | id | age |
+| 2 | 2 | 16 |
+| 3 | 3 | 17 |
+failure
+| id |
+| 2065383430 |
+| -820307531 |
+| -820309739 |
+| id |
+| -131067 |
+| -131070 |
+| 536760659 |
+| id |
+| 608387077 |
+| 608387074 |
+| 272830803 |
+| id |
+| -1179975675 |
+| -1179975678 |
+| 162222419 |
+| id |
+| 2 |
+| 3 |
+| id |
+| 0 |
+| 1959395331 |
+| -724945853 |
+| id |
+| 0 |
+| -1681506301 |
+| -3771325 |
+Project(columns=[t1.id])
+	Join(tables=[t1,t2],condition=[t1.id=t2.id])
+		Project(columns=[t1.id])
+			Scan(table=t1)
+		Scan(table=t2)
+Project(columns=[t1.id])
+	Join(tables=[t1,t2],condition=[t1.id=t2.id])
+		Project(columns=[t1.id])
+			Scan(table=t1)
+		Project(columns=[t2.id])
+			Scan(table=t2)
+| id |
+| -56410107 |
+| -56410110 |
+| -928834829 |
+| id |
+| 491525 |
+| 491522 |
+| 2013778259 |
+Project(columns=[t1.id])
+	Join(tables=[t1,t2],condition=[t1.id=t2.id])
+		Project(columns=[t1.id])
+			Scan(table=t1)
+		Project(columns=[t2.id])
+			Scan(table=t2)
+| id |
+| -131067 |
+| -131070 |
+| 536760659 |
+| id |
+| 536761189 |
+| 536753237 |
+| 536761186 |
+| id | age |
+| 2 | 16 |
+| 3 | 17 |
+| 4 | 18 |
+| id |
+| 794247173 |
+| 794247173 |
+| 794247173 |
+| id |
+| -162906107 |
+| -162906107 |
+| -162906107 |
+| id |
+| 868483077 |
+| 868483077 |
+| 868483077 |
+| id |
+| -462913531 |
+| -462913531 |
+| -462913531 |
+| id |
+| -1867530235 |
+| -1867530235 |
+| -1867530235 |
+| id |
+| -1169309691 |
+| -1169309691 |
+| -1169309691 |
+| id |
+| 2 |
+| 3 |
+| id | age | name |
+| 3 | 17 | t |
+| 4 | 18 | p |
+| 2 | 16 | z |
+| id | age |
+| 2 | 16 |
+| 3 | 17 |
+| 4 | 18 |
+| age |
+| 16 |
+| 17 |
+| 18 |
+failure
+failure
+failure
+failure
+| age |
+Project(columns=[t1.id])
+	Join(tables=[t1,t2,t3],condition=[t2.age=t3.age])
+		Join(tables=[t1,t2],condition=[t1.id=t2.id])
+			Project(columns=[t1.id])
+				Scan(table=t1)
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+		Project(columns=[t3.age])
+			Scan(table=t3)
+Project(columns=[t1.id])
+	Join(tables=[t1,t2,t3],condition=[t2.age=t3.age])
+		Join(tables=[t1,t2],condition=[t1.id=t2.id])
+			Project(columns=[t1.id])
+				Scan(table=t1)
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+		Project(columns=[t3.age])
+			Scan(table=t3)
+| Tables |
+| t1 |
+| t2 |
+| t3 |
+Project(columns=[t1.id])
+	Join(tables=[t1,t2],condition=[t1.id=t2.id])
+		Project(columns=[t1.id])
+			Scan(table=t1)
+		Project(columns=[t2.id])
+			Scan(table=t2)
+| id |
+| 2 |
+| 3 |
+| id | id | age |
+| 2 | 2 | 16 |
+| 3 | 3 | 17 |
+| id | id | age |
+| 2 | 2 | 16 |
+| 3 | 3 | 17 |
+| id |
+| 2 |
+| 3 |
+Project(columns=[t1.id])
+	Join(tables=[t1,t2,t3],condition=[t2.age=t3.age])
+		Join(tables=[t1,t2],condition=[t1.id=t2.id])
+			Project(columns=[t1.id])
+				Scan(table=t1)
+			Project(columns=[t2.age,t2.id])
+				Scan(table=t2)
+		Project(columns=[t3.age])
+			Scan(table=t3)
+| id |
+| 2 |
+| 3 |
+| id | age | name |
+| 3 | 17 | t |
+| 4 | 18 | p |
+| 2 | 16 | z |
+| id |
+| 2 |
+| 3 |
+| id | id | age | id | age | name |
+| 2 | 2 | 16 | 2 | 16 | z |
+| 3 | 3 | 17 | 2 | 16 | z |
+| id | id | age | id | age | name |
+| 2 | 2 | 16 | 2 | 16 | z |
+| 3 | 3 | 17 | 2 | 16 | z |
+| id |
+| 2 |
+| 3 |

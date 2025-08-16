@@ -44,22 +44,6 @@ class SemiJoinExecutor : public AbstractExecutor {
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
         idx = 0;
         fed_conds_ = std::move(conds);
-        for (left_->beginTuple(); !left_->is_end(); left_->nextTuple()) {
-            for (right_->beginTuple(); !right_->is_end(); right_->nextTuple()) {
-                auto rec = std::make_unique<RmRecord>(len_);
-                auto l = left_->Next();
-                auto r = right_->Next();
-                memcpy(rec->data, l->data, left_->tupleLen());
-                memcpy(rec->data + left_->tupleLen(), r->data, right_->tupleLen());
-                if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
-                    auto rec = std::make_unique<RmRecord>(len_);
-                    auto l = left_->Next();
-                    memcpy(rec->data, l->data, left_->tupleLen());
-                    cnt.push_back(std::move(rec));
-                    break;
-                }
-            }
-        }
     }
 
     size_t tupleLen() const override {
@@ -75,7 +59,22 @@ class SemiJoinExecutor : public AbstractExecutor {
     }
 
     void beginTuple() override {
-
+        cnt.clear();
+        for (left_->beginTuple(); !left_->is_end(); left_->nextTuple()) {
+            auto l = left_->Next();
+            for (right_->beginTuple(); !right_->is_end(); right_->nextTuple()) {
+                auto rec = std::make_unique<RmRecord>(len_);
+                auto r = right_->Next();
+                memcpy(rec->data, l->data, left_->tupleLen());
+                memcpy(rec->data + left_->tupleLen(), r->data, right_->tupleLen());
+                if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+                    auto record = std::make_unique<RmRecord>(len_);
+                    memcpy(record->data, l->data, left_->tupleLen());
+                    cnt.push_back(std::move(record));
+                    break;
+                }
+            }
+        }
     }
 
     void nextTuple() override {

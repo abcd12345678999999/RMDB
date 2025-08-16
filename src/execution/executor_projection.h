@@ -58,6 +58,8 @@ class ProjectionExecutor : public AbstractExecutor {
 
     void nextTuple() override { prev_->nextTuple(); }
 
+    size_t tupleLen() const { return len_; };
+
     std::unique_ptr<RmRecord> Next() override {
         auto rec = std::make_unique<RmRecord>(len_);
         auto& prev_cols = prev_->cols();
@@ -67,12 +69,14 @@ class ProjectionExecutor : public AbstractExecutor {
             if (prev_is_aggr_) {
                 idx = i;
             }
+            
             auto col = cols_[i];
             auto prev_col = prev_cols[idx];
             auto prev_val = prev_rec->data + prev_col.offset;
-            auto val = rec->data + col.offset;
-            memcpy(val, prev_val, col.len);
+            
+            memcpy(rec->data + col.offset, prev_val, col.len);
         }
+        assert(rec != nullptr);
         return rec;
     }
 
