@@ -33,11 +33,11 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         right_ = std::move(right);
         len_ = left_->tupleLen() + right_->tupleLen();
         cols_ = left_->cols();
+        
         auto right_cols = right_->cols();
         for (auto &col : right_cols) {
             col.offset += left_->tupleLen();
         }
-
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
         fed_conds_ = std::move(conds);
     }

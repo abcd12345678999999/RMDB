@@ -161,6 +161,14 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols, TabCol target
             throw ColumnNotFoundError(target.col_name);
         }
         target.tab_name = tab_name;
+        if (!alias_tab_map.count(target.tab_name)) {
+            for (auto & t : alias_tab_map) {
+                if (t.second == tab_name) {
+                    target.as_name = t.first;
+                    break;
+                }
+            }
+        }
     } else {
         /** TODO: Make sure target column exists */
         // 如果没有找到就一定是不合法的，表名一旦设置了别名就不可以用原先的名字了。

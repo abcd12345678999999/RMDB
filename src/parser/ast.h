@@ -282,7 +282,9 @@ struct Jointree : public TreeNode {
     tab(tab_), alias(alias_), join_type(join_type_), cond(cond_) {};
 
     Jointree(std::string tab_, std::string alias_, JoinType join_type_) :
-    tab(tab_), alias(alias_), join_type(join_type_) {};
+    tab(tab_), alias(alias_), join_type(join_type_) {
+        cond.clear();
+    };
 };
 
 // Semantic value

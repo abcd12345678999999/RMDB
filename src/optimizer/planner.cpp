@@ -147,9 +147,9 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
     if (!query->join_conds.empty() && !query->is_select_all) {
         std::map<std::string, std::set<std::string>> select_cols;  // 最终SELECT需要的列
         std::map<std::string, std::set<std::string>> join_cols;    // JOIN条件需要的列
-        std::map<std::string, TabCol> cnt;  // WHERE条件需要的列
-        
+        std::map<std::string, TabCol> cnt;
         // 初始化
+        query->table_projections.clear();
         for (const auto& table : query->tables) {
             select_cols[table] = std::set<std::string>();
             join_cols[table] = std::set<std::string>();
@@ -184,7 +184,6 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
         //     }
         // }
         
-        // 4. 计算每个表在Filter之后需要的列（去除只用于Filter的列）
         for (const auto& table : query->tables) {
             query->table_projections[table] = std::vector<TabCol>();
             
@@ -254,6 +253,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         
         // 投影下推：在Scan上方添加Project节点，但是当SELECT *时不添加
         if (!query->is_select_all && query->table_projections.count(tables[i]) && !query->table_projections[tables[i]].empty()) {
+            exit(0);
             scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]]);
         }
 
