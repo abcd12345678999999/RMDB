@@ -400,3 +400,69 @@ Project(columns=[t1.id])
 | id |
 | 2 |
 | 3 |
+| id | id | age |
+| 1 | 2 | 16 |
+| 1 | 3 | 17 |
+| 1 | 4 | 18 |
+| 2 | 2 | 16 |
+| 2 | 3 | 17 |
+| 2 | 4 | 18 |
+| 3 | 2 | 16 |
+| 3 | 3 | 17 |
+| 3 | 4 | 18 |
+| id | id | age |
+| 2 | 2 | 16 |
+| 3 | 3 | 17 |
+| id | MAX(id) |
+| 1 | 1 |
+| 2 | 2 |
+| 3 | 3 |
+| id | MAX(id) |
+| 3 | 3 |
+| 2 | 2 |
+| 1 | 1 |
+| id | t_name | d_name | id |
+| 1 | aaa | 12345 | 1 |
+| 2 | baa | 12345 | 1 |
+| 3 | bba | 12345 | 1 |
+| 1 | aaa | 23456 | 2 |
+| 2 | baa | 23456 | 2 |
+| 3 | bba | 23456 | 2 |
+| id | t_name | d_name |
+failure
+| id | t_name | d_name |
+failure
+| id | id | age |
+| 2 | 2 | 16 |
+| 3 | 3 | 17 |
+| id | age |
+failure
+Project(columns=[t1.id,t2.age])
+	Join(tables=[t1,t2],condition=[t1.id=t2.id])
+		Project(columns=[t1.id])
+			Scan(table=t1)
+		Project(columns=[t2.age])
+			Scan(table=t2)
+| id | age |
+failure
+| id | age |
+failure
+| id | age |
+failure
+| id | age |
+failure
+| id | age |
+failure
+| id | age |
+failure
+| id | age |
+failure
+| id | age |
+| 2 | 16 |
+| 3 | 17 |
+Project(columns=[t1.id,t2.age])
+	Join(tables=[t1,t2],condition=[t1.id=t2.id])
+		Project(columns=[t1.id])
+			Scan(table=t1)
+		Project(columns=[t2.age,t2.id])
+			Scan(table=t2)

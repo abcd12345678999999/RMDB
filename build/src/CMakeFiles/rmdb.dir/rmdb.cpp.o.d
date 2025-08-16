@@ -316,12 +316,12 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: \
  /home/tbl/桌面/four_question/src/portal.h \
  /home/tbl/桌面/four_question/src/execution/executor_nestedloop_join.h \
  /home/tbl/桌面/four_question/src/execution/executor_projection.h \
+ /home/tbl/桌面/four_question/src/execution/execution_sort.h \
  /home/tbl/桌面/four_question/src/execution/executor_seq_scan.h \
  /home/tbl/桌面/four_question/src/execution/executor_index_scan.h \
  /home/tbl/桌面/four_question/src/execution/executor_update.h \
  /home/tbl/桌面/four_question/src/execution/executor_insert.h \
  /home/tbl/桌面/four_question/src/execution/executor_delete.h \
- /home/tbl/桌面/four_question/src/execution/execution_sort.h \
  /home/tbl/桌面/four_question/src/execution/execution_aggregate.h \
  /usr/include/c++/11/climits \
  /usr/lib/gcc/x86_64-linux-gnu/11/include/limits.h \

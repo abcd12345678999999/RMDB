@@ -386,12 +386,12 @@ src/CMakeFiles/rmdb.dir/rmdb.cpp.o: ../src/rmdb.cpp \
   ../src/portal.h \
   ../src/execution/executor_nestedloop_join.h \
   ../src/execution/executor_projection.h \
+  ../src/execution/execution_sort.h \
   ../src/execution/executor_seq_scan.h \
   ../src/execution/executor_index_scan.h \
   ../src/execution/executor_update.h \
   ../src/execution/executor_insert.h \
   ../src/execution/executor_delete.h \
-  ../src/execution/execution_sort.h \
   ../src/execution/execution_aggregate.h \
   /usr/include/c++/11/climits \
   /usr/lib/gcc/x86_64-linux-gnu/11/include/limits.h \

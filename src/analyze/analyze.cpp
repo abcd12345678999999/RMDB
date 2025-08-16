@@ -45,6 +45,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
             query->cols.push_back(sel_col);
         }
         // 处理joinconds条件
+        query->join_conds.clear();
         for (auto & t : x->jointree) {
             jointree join = {.left = t->left, .right = t->right, .conds = {}, .join_type = t->type};
             get_clause(t->conds, join.conds, query->tables);

@@ -347,6 +347,7 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
   ../src/execution/executor_insert.h \
   ../src/execution/executor_nestedloop_join.h \
   ../src/execution/executor_projection.h \
+  ../src/execution/execution_sort.h \
   ../src/execution/executor_seq_scan.h \
   ../src/execution/executor_update.h \
   ../src/record_printer.h \
@@ -538,6 +539,8 @@ src/optimizer/CMakeFiles/planner.dir/planner.cpp.o: ../src/optimizer/planner.cpp
 /usr/include/c++/11/bits/cxxabi_init_exception.h:
 
 /usr/include/c++/11/cwchar:
+
+../src/execution/execution_sort.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdio_lim.h:
 

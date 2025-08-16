@@ -12,6 +12,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution_defs.h"
 #include "execution_manager.h"
 #include "executor_abstract.h"
+#include "execution_sort.h"
 #include "index/ix.h"
 #include "system/sm.h"
 
@@ -30,6 +31,10 @@ class ProjectionExecutor : public AbstractExecutor {
 
         if (prev_->getType() == "AggregateExecutor") {
             prev_is_aggr_ = true;
+        }
+
+        if (auto x = dynamic_cast<SortExecutor*>(prev_.get())) {
+            prev_is_aggr_ = x->is_agg_sort;
         }
         
         size_t curr_offset = 0;

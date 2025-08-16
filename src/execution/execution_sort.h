@@ -25,6 +25,8 @@ class SortExecutor : public AbstractExecutor {
     int idx;
 
    public:
+    bool is_agg_sort;
+    
     SortExecutor(std::unique_ptr<AbstractExecutor> prev, std::vector<TabCol> sel_cols, std::vector<bool> is_desc, int limit) {
         prev_ = std::move(prev);
         for (const auto& sel_col : sel_cols) {
@@ -33,6 +35,10 @@ class SortExecutor : public AbstractExecutor {
         is_desc_ = is_desc;
         limit_ = limit;
         idx = 0;
+        is_agg_sort = false;
+        if (prev_->getType() == "AggregateExecutor") {
+            is_agg_sort = true;
+        }
     }
 
     const std::vector<ColMeta> &cols() const override {
@@ -82,5 +88,5 @@ class SortExecutor : public AbstractExecutor {
 
     Rid &rid() override { return _abstract_rid; }
 
-    std::string getType() { return "AggregateExecutor"; };
+    std::string getType() { return "SortExecutor"; };
 };

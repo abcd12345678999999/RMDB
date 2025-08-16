@@ -344,6 +344,7 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: ../src/execution
   ../src/execution/executor_insert.h \
   ../src/execution/executor_nestedloop_join.h \
   ../src/execution/executor_projection.h \
+  ../src/execution/execution_sort.h \
   ../src/execution/executor_seq_scan.h \
   ../src/execution/executor_update.h \
   ../src/record_printer.h \
@@ -531,6 +532,8 @@ src/execution/CMakeFiles/execution.dir/execution_manager.cpp.o: ../src/execution
 ../src/optimizer/planner.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/11/include/stdint.h:
+
+../src/execution/execution_sort.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdio_lim.h:
 
