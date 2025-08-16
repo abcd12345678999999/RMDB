@@ -527,3 +527,12 @@ Project(columns=[a.id,b.age])
 			Scan(table=t1)
 		Project(columns=[b.age])
 			Scan(table=t2)
+| a | b |
+| 2 | 16 |
+| 3 | 17 |
+| a | age |
+| 2 | 16 |
+| 3 | 17 |
+| id | age |
+| 2 | 16 |
+| 3 | 17 |

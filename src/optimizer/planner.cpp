@@ -253,7 +253,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         
         // 投影下推：在Scan上方添加Project节点，但是当SELECT *时不添加
         if (!query->is_select_all && query->table_projections.count(tables[i]) && !query->table_projections[tables[i]].empty()) {
-            exit(0);
             scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]]);
         }
 

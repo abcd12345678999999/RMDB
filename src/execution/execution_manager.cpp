@@ -149,7 +149,7 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
     std::vector<std::string> captions;
     captions.reserve(sel_cols.size());
     for (auto &sel_col : sel_cols) {
-        if (!sel_col.as_name.empty()) {
+        if (!sel_col.as_name.empty() && sel_col.agg_type != ast::Aggregatetype::SV_TYPE_NONE) {
             captions.push_back(sel_col.as_name);
         }else {
             captions.push_back(sel_col.col_name);
