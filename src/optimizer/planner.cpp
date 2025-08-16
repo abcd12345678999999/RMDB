@@ -164,25 +164,25 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
         }
         
         // 3. 从JOIN条件中收集需要的列（这些列用于连接）
-        for (const auto& cond : query->conds) {
-            auto lhs_col = cond.lhs_col;
-            join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
-            if (!cond.is_rhs_val) {
-                auto rhs_col = cond.rhs_col;
-                join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
-            }
-        }
-
-        // for (const auto& join_expr : query->join_conds) {
-        //     for (const auto& cond_expr : join_expr.conds) {
-        //         auto lhs_col = cond_expr.lhs_col;
-        //         join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
-        //         if (!cond_expr.is_rhs_val) {
-        //             auto rhs_col = cond_expr.rhs_col;
-        //             join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
-        //         }
+        // for (const auto& cond : query->conds) {
+        //     auto lhs_col = cond.lhs_col;
+        //     join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
+        //     if (!cond.is_rhs_val) {
+        //         auto rhs_col = cond.rhs_col;
+        //         join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
         //     }
         // }
+
+        for (const auto& join_expr : query->join_conds) {
+            for (const auto& cond_expr : join_expr.conds) {
+                auto lhs_col = cond_expr.lhs_col;
+                join_cols[lhs_col.tab_name].insert(lhs_col.col_name);
+                if (!cond_expr.is_rhs_val) {
+                    auto rhs_col = cond_expr.rhs_col;
+                    join_cols[rhs_col.tab_name].insert(rhs_col.col_name);
+                }
+            }
+        }
         
         for (const auto& table : query->tables) {
             query->table_projections[table] = std::vector<TabCol>();
