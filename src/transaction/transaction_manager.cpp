@@ -20,6 +20,11 @@ std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map = {};
  * @param {Transaction*} txn 事务指针，空指针代表需要创建新事务，否则开始已有事务
  * @param {LogManager*} log_manager 日志管理器指针
  */
+
+// 用一个双端队列来存储事务的写操作记录，每次操作放入到头部，回退每次操作尾部。
+// 如果一开始是删除就给他插回去，是插入就给他删除，是更新就更新回去。
+// 目前对日志的记录顺序似乎没有看到要求，可能后面会对这一部分进行处理，单独的事务还不存在其他方式。
+
 Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manager) {
     // Todo:
     // 1. 判断传入事务参数是否为空指针
@@ -36,12 +41,12 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     // 将事务添加到全局事务表中
     txn_map.emplace(txn->get_transaction_id(), txn);
 
-    auto* log = new BeginLogRecord(txn->get_transaction_id()); // 创建开始日志记录
-    log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
-    log_manager->add_log_to_buffer(log); // 添加开始日志到日志缓冲区
+    // auto* log = new BeginLogRecord(txn->get_transaction_id()); // 创建开始日志记录
+    // log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
+    // log_manager->add_log_to_buffer(log); // 添加开始日志到日志缓冲区
 
-    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
-    txn->set_state(TransactionState::GROWING); // 更新事务状态为已提交
+    // txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
+    // txn->set_state(TransactionState::GROWING); // 更新事务状态为已提交
 
     return txn;
 }
@@ -154,7 +159,7 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
     auto log = std::make_unique<AbortLogRecord>(txn->get_transaction_id()); // 创建回滚日志记录
     log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
     log_manager->add_log_to_buffer(log.get()); // 添加回滚日志到日志缓冲区
-    
+
     txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
     txn->set_state(TransactionState::ABORTED); // 更新事务状态为已回滚
 }
