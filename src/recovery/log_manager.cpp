@@ -18,7 +18,7 @@ See the Mulan PSL v2 for more details. */
  */
 lsn_t LogManager::add_log_to_buffer(LogRecord* log_record) { // 获取全局lsn
     std::lock_guard<std::mutex> guard(latch_); // 锁住log_buffer_，防止并发写入
-
+    // fetch_add(1)是将全局变量lsn先取出来，然后加1，返回加1之前的值。
     lsn_t lsn = global_lsn_.fetch_add(1);
     log_record->lsn_ = lsn; // 设置日志记录的lsn
     // 2. 检查单条日志是否超过缓冲区容量

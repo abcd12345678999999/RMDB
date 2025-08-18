@@ -33,6 +33,7 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
         txn = new Transaction(next_txn_id_++);
     }
     std::unique_lock<std::mutex> lock(latch_);
+    // 将事务添加到全局事务表中
     txn_map.emplace(txn->get_transaction_id(), txn);
 
     auto* log = new BeginLogRecord(txn->get_transaction_id()); // 创建开始日志记录
@@ -40,6 +41,7 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     log_manager->add_log_to_buffer(log); // 添加开始日志到日志缓冲区
 
     txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
+    txn->set_state(TransactionState::GROWING); // 更新事务状态为已提交
 
     return txn;
 }
@@ -68,8 +70,8 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     auto* log = new CommitLogRecord(txn->get_transaction_id()); // 提交日志记录
     log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
     log_manager->add_log_to_buffer(log); // 添加提交日志到日志缓冲区
-    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
 
+    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
     txn->set_state(TransactionState::COMMITTED); // 更新事务状态为已提交
 }
 
@@ -152,6 +154,7 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
     auto log = std::make_unique<AbortLogRecord>(txn->get_transaction_id()); // 创建回滚日志记录
     log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
     log_manager->add_log_to_buffer(log.get()); // 添加回滚日志到日志缓冲区
+    
     txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
     txn->set_state(TransactionState::ABORTED); // 更新事务状态为已回滚
 }
