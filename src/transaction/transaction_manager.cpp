@@ -23,7 +23,7 @@ std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map = {};
 
 // 用一个双端队列来存储事务的写操作记录，每次操作放入到头部，回退每次操作尾部。
 // 如果一开始是删除就给他插回去，是插入就给他删除，是更新就更新回去。
-// 目前对日志的记录顺序似乎没有看到要求，可能后面会对这一部分进行处理，单独的事务还不存在其他方式。
+// 目前对日志进行记录似乎没有看到要求，可能后面会对这一部分进行处理，事务这部分还不需要进行格外的要求，只需要我们去实现。
 
 Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manager) {
     // Todo:
@@ -40,14 +40,6 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     std::unique_lock<std::mutex> lock(latch_);
     // 将事务添加到全局事务表中
     txn_map.emplace(txn->get_transaction_id(), txn);
-
-    // auto* log = new BeginLogRecord(txn->get_transaction_id()); // 创建开始日志记录
-    // log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
-    // log_manager->add_log_to_buffer(log); // 添加开始日志到日志缓冲区
-
-    // txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
-    // txn->set_state(TransactionState::GROWING); // 更新事务状态为已提交
-
     return txn;
 }
 
@@ -72,11 +64,7 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     }
     txn->clear(); // 清空事务的锁集和写集
 
-    auto* log = new CommitLogRecord(txn->get_transaction_id()); // 提交日志记录
-    log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
-    log_manager->add_log_to_buffer(log); // 添加提交日志到日志缓冲区
-
-    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
+    log_manager->flush_log_to_disk();
     txn->set_state(TransactionState::COMMITTED); // 更新事务状态为已提交
 }
 
@@ -111,37 +99,17 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
         // 皆反
         switch (write_type) { // 根据写操作类型执行相应的回滚操作
             case WType::INSERT_TUPLE: {
-                auto log_record = std::make_unique<DeleteLogRecord>(
-                    txn->get_transaction_id(), record, rid, table_name); // 创建删除日志记录
-                log_record->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
-                log_manager->add_log_to_buffer(log_record.get()); // 添加删除日志到日志缓冲区
-                txn->set_prev_lsn(log_record->lsn_); // 更新事务的前一个日志序列号
-
                 // delete_record_in_index(txn, table_name, &record, rid);
                 file_handle->delete_record(rid, &context); // 删除记录
                 break;
             }
             case WType::UPDATE_TUPLE: {
-                auto old_record = file_handle->get_record(rid, &context); // 获取旧记录
-
-                auto log_record = std::make_unique<UpdateLogRecord>(
-                    txn->get_transaction_id(), *old_record, record, rid, table_name); // 创建更新日志记录
-                log_record->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
-                log_manager->add_log_to_buffer(log_record.get()); // 添加更新日志到日志缓冲区
-                txn->set_prev_lsn(log_record->lsn_); // 更新事务的前一个日志序列号
-
                 // delete_record_in_index(txn, table_name, old_record.get(), rid);
                 file_handle->update_record(rid, record.data, &context); // 更新记录
                 // insert_record_in_index(txn, table_name, &record, rid);
                 break;
             }
             case WType::DELETE_TUPLE: {
-                auto log_record = std::make_unique<InsertLogRecord>(
-                    txn->get_transaction_id(), record, rid, table_name); // 创建插入日志记录
-                log_record->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
-                log_manager->add_log_to_buffer(log_record.get()); // 添加插入日志到日志缓冲区
-                txn->set_prev_lsn(log_record->lsn_); // 更新事务的前一个日志序列号
-
                 // insert_record_in_index(txn, table_name, &record, rid);
                 file_handle->insert_record(rid, record.data); // 插入记录
                 break;
@@ -156,10 +124,6 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
     }
     txn->clear(); // 清空事务的锁集和写集
 
-    auto log = std::make_unique<AbortLogRecord>(txn->get_transaction_id()); // 创建回滚日志记录
-    log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
-    log_manager->add_log_to_buffer(log.get()); // 添加回滚日志到日志缓冲区
-
-    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
+    log_manager->flush_log_to_disk();
     txn->set_state(TransactionState::ABORTED); // 更新事务状态为已回滚
 }
