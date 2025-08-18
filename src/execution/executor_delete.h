@@ -44,8 +44,8 @@ class DeleteExecutor : public AbstractExecutor {
             sm_manager_->update_table_row_count(tab_name_, tab_.row_count);
 
             //更新事务
-            auto* wr = new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid, *rec);
-            context_->txn_->append_write_record(wr);
+            auto* wr = new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid, *rec); // 创建写记录
+            context_->txn_->append_write_record(wr); // 添加到事务的写集
         }
         return nullptr;
     }

@@ -35,11 +35,11 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     std::unique_lock<std::mutex> lock(latch_);
     txn_map.emplace(txn->get_transaction_id(), txn);
 
-    auto* log = new BeginLogRecord(txn->get_transaction_id());
-    log->prev_lsn_ = txn->get_prev_lsn();
-    log_manager->add_log_to_buffer(log);
+    auto* log = new BeginLogRecord(txn->get_transaction_id()); // 创建开始日志记录
+    log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
+    log_manager->add_log_to_buffer(log); // 添加开始日志到日志缓冲区
 
-    txn->set_prev_lsn(log->lsn_);
+    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
 
     return txn;
 }
@@ -58,18 +58,19 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     // 5. 更新事务状态
     // 如果需要支持MVCC请在上述过程中添加代码
     
-    auto lock_set = txn->get_lock_set();
+    // 1. 释放事务持有的所有锁（隔离性：允许其他事务访问资源）
+    auto lock_set = txn->get_lock_set(); // 获取事务的锁集
     for (auto i : *lock_set) {
-        lock_manager_->unlock(txn, i);
+        lock_manager_->unlock(txn, i); 
     }
-    txn->clear();
+    txn->clear(); // 清空事务的锁集和写集
 
-    auto* log = new CommitLogRecord(txn->get_transaction_id());
-    log->prev_lsn_ = txn->get_prev_lsn();
-    log_manager->add_log_to_buffer(log);
-    txn->set_prev_lsn(log->lsn_);
+    auto* log = new CommitLogRecord(txn->get_transaction_id()); // 提交日志记录
+    log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
+    log_manager->add_log_to_buffer(log); // 添加提交日志到日志缓冲区
+    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
 
-    txn->set_state(TransactionState::COMMITTED);
+    txn->set_state(TransactionState::COMMITTED); // 更新事务状态为已提交
 }
 
 /**
@@ -88,70 +89,69 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
     
     Context context(lock_manager_, log_manager, txn);
 
-    auto write_set = txn->get_write_set();
+    auto write_set = txn->get_write_set(); // 获取事务的写集
     while (!write_set->empty()) {
-        auto write_record = write_set->back();
+        auto write_record = write_set->back(); // 获取写集中的最后一个写记录
         write_set->pop_back();
-        auto write_type = write_record->GetWriteType();
-        auto table_name = write_record->GetTableName();
-        auto record = write_record->GetRecord();
-        auto rid = write_record->GetRid();
+        auto write_type = write_record->GetWriteType(); // 获取写操作类型
+        auto table_name = write_record->GetTableName(); // 获取表名
+        auto record = write_record->GetRecord(); // 获取记录数据
+        auto rid = write_record->GetRid(); // 获取记录ID
         if (!sm_manager_->db_.is_table(table_name)) {
             throw TableExistsError(table_name);
         }
-        auto file_handle = sm_manager_->fhs_.at(table_name).get();
+        auto file_handle = sm_manager_->fhs_.at(table_name).get(); // 获取文件句柄
         // 皆反
-        switch (write_type) {
+        switch (write_type) { // 根据写操作类型执行相应的回滚操作
             case WType::INSERT_TUPLE: {
                 auto log_record = std::make_unique<DeleteLogRecord>(
-                    txn->get_transaction_id(), record, rid, table_name);
-                log_record->prev_lsn_ = txn->get_prev_lsn();
-                log_manager->add_log_to_buffer(log_record.get());
-                txn->set_prev_lsn(log_record->lsn_);
+                    txn->get_transaction_id(), record, rid, table_name); // 创建删除日志记录
+                log_record->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
+                log_manager->add_log_to_buffer(log_record.get()); // 添加删除日志到日志缓冲区
+                txn->set_prev_lsn(log_record->lsn_); // 更新事务的前一个日志序列号
 
                 // delete_record_in_index(txn, table_name, &record, rid);
-                file_handle->delete_record(rid, &context);
+                file_handle->delete_record(rid, &context); // 删除记录
                 break;
             }
             case WType::UPDATE_TUPLE: {
-                auto old_record = file_handle->get_record(rid, &context);
+                auto old_record = file_handle->get_record(rid, &context); // 获取旧记录
 
                 auto log_record = std::make_unique<UpdateLogRecord>(
-                    txn->get_transaction_id(), *old_record, record, rid,
-                    table_name);
-                log_record->prev_lsn_ = txn->get_prev_lsn();
-                log_manager->add_log_to_buffer(log_record.get());
-                txn->set_prev_lsn(log_record->lsn_);
+                    txn->get_transaction_id(), *old_record, record, rid, table_name); // 创建更新日志记录
+                log_record->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
+                log_manager->add_log_to_buffer(log_record.get()); // 添加更新日志到日志缓冲区
+                txn->set_prev_lsn(log_record->lsn_); // 更新事务的前一个日志序列号
 
                 // delete_record_in_index(txn, table_name, old_record.get(), rid);
-                file_handle->update_record(rid, record.data, &context);
+                file_handle->update_record(rid, record.data, &context); // 更新记录
                 // insert_record_in_index(txn, table_name, &record, rid);
                 break;
             }
             case WType::DELETE_TUPLE: {
                 auto log_record = std::make_unique<InsertLogRecord>(
-                    txn->get_transaction_id(), record, rid, table_name);
-                log_record->prev_lsn_ = txn->get_prev_lsn();
-                log_manager->add_log_to_buffer(log_record.get());
-                txn->set_prev_lsn(log_record->lsn_);
+                    txn->get_transaction_id(), record, rid, table_name); // 创建插入日志记录
+                log_record->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
+                log_manager->add_log_to_buffer(log_record.get()); // 添加插入日志到日志缓冲区
+                txn->set_prev_lsn(log_record->lsn_); // 更新事务的前一个日志序列号
 
                 // insert_record_in_index(txn, table_name, &record, rid);
-                file_handle->insert_record(rid, record.data);
+                file_handle->insert_record(rid, record.data); // 插入记录
                 break;
             }
             default:
                 throw InternalError("Unexpected write type");
         }
     }
-    auto lock_set = txn->get_lock_set();
+    auto lock_set = txn->get_lock_set(); // 获取事务的锁集
     for (auto i : *lock_set) {
         lock_manager_->unlock(txn, i);
     }
-    txn->clear();
+    txn->clear(); // 清空事务的锁集和写集
 
-    auto log = std::make_unique<AbortLogRecord>(txn->get_transaction_id());
-    log->prev_lsn_ = txn->get_prev_lsn();
-    log_manager->add_log_to_buffer(log.get());
-    txn->set_prev_lsn(log->lsn_);
-    txn->set_state(TransactionState::ABORTED);
+    auto log = std::make_unique<AbortLogRecord>(txn->get_transaction_id()); // 创建回滚日志记录
+    log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
+    log_manager->add_log_to_buffer(log.get()); // 添加回滚日志到日志缓冲区
+    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
+    txn->set_state(TransactionState::ABORTED); // 更新事务状态为已回滚
 }
