@@ -37,11 +37,11 @@ static std::string LogTypeStr[] = {
 
 class LogRecord {
 public:
-    LogType log_type_;         /* 日志对应操作的类型, 用于区分不同操作的日志*/ 
-    lsn_t lsn_;                /* 当前日志的lsn, 全局唯一标识一条日志，用于日志的排序和关联*/
-    uint32_t log_tot_len_;     /* 整个日志记录的长度，用于序列化 / 反序列化时确定数据边界 */
-    txn_id_t log_tid_;         /* 创建当前日志的事务ID,关联日志与所属事务，用于事务恢复时定位相关日志*/
-    lsn_t prev_lsn_;           /* 事务创建的前一条日志记录的lsn，形成事务的日志链（如 prev_lsn_ → lsn_），用于 undo 操作时回溯事务历史*/
+    LogType log_type_;         /* 日志对应操作的类型 */
+    lsn_t lsn_;                /* 当前日志的lsn */
+    uint32_t log_tot_len_;     /* 整个日志记录的长度 */
+    txn_id_t log_tid_;         /* 创建当前日志的事务ID */
+    lsn_t prev_lsn_;           /* 事务创建的前一条日志记录的lsn，用于undo */
 
     // 把日志记录序列化到dest中
     virtual void serialize (char* dest) const {
@@ -101,48 +101,14 @@ public:
  * TODO: commit操作的日志记录
 */
 class CommitLogRecord: public LogRecord {
-    public:
-    CommitLogRecord() {
-        log_type_ = LogType::commit;
-        lsn_ = INVALID_LSN;
-        log_tot_len_ = LOG_HEADER_SIZE;
-        log_tid_ = INVALID_TXN_ID;
-        prev_lsn_ = INVALID_LSN;
-    }
-    CommitLogRecord(txn_id_t txn_id) : CommitLogRecord() { log_tid_ = txn_id; }
-    // 序列化Commit日志记录到dest中
-    void serialize(char* dest) const override { LogRecord::serialize(dest); }
-    // 从src中反序列化出一条Commit日志记录
-    void deserialize(const char* src) override { LogRecord::deserialize(src); }
-    virtual void format_print() override {
-        std::cout << "log type in son_function: " << LogTypeStr[log_type_]
-                  << "\n";
-        LogRecord::format_print();
-    }
+
 };
 
 /**
  * TODO: abort操作的日志记录
 */
 class AbortLogRecord: public LogRecord {
-    public:
-    AbortLogRecord() {
-        log_type_ = LogType::ABORT;
-        lsn_ = INVALID_LSN;
-        log_tot_len_ = LOG_HEADER_SIZE;
-        log_tid_ = INVALID_TXN_ID;
-        prev_lsn_ = INVALID_LSN;
-    }
-    AbortLogRecord(txn_id_t txn_id) : AbortLogRecord() { log_tid_ = txn_id; }
-    // 序列化Abort日志记录到dest中
-    void serialize(char* dest) const override { LogRecord::serialize(dest); }
-    // 从src中反序列化出一条Abort日志记录
-    void deserialize(const char* src) override { LogRecord::deserialize(src); }
-    virtual void format_print() override {
-        std::cout << "log type in son_function: " << LogTypeStr[log_type_]
-                  << "\n";
-        LogRecord::format_print();
-    }
+
 };
 
 class InsertLogRecord: public LogRecord {
@@ -213,145 +179,14 @@ public:
  * TODO: delete操作的日志记录
 */
 class DeleteLogRecord: public LogRecord {
-    public:
-    DeleteLogRecord() {
-        log_type_ = LogType::DELETE;
-        lsn_ = INVALID_LSN;
-        log_tot_len_ = LOG_HEADER_SIZE;
-        log_tid_ = INVALID_TXN_ID;
-        prev_lsn_ = INVALID_LSN;
-        table_name_ = nullptr;
-    }
-    DeleteLogRecord(txn_id_t txn_id, RmRecord& delete_value, Rid& rid,
-                    std::string table_name)
-        : DeleteLogRecord() {
-        log_tid_ = txn_id;
-        delete_value_ = delete_value;
-        rid_ = rid;
-        log_tot_len_ += sizeof(int);
-        log_tot_len_ += delete_value_.size;
-        log_tot_len_ += sizeof(Rid);
-        table_name_size_ = table_name.length();
-        table_name_ = new char[table_name_size_];
-        memcpy(table_name_, table_name.c_str(), table_name_size_);
-        log_tot_len_ += sizeof(size_t) + table_name_size_;
-    }
-    // 把delete日志记录序列化到dest中
-    void serialize(char* dest) const override {
-        LogRecord::serialize(dest);
-        int offset = OFFSET_LOG_DATA;
-        memcpy(dest + offset, &delete_value_.size, sizeof(int));
-        offset += sizeof(int);
-        memcpy(dest + offset, delete_value_.data, delete_value_.size);
-        offset += delete_value_.size;
-        memcpy(dest + offset, &rid_, sizeof(Rid));
-        offset += sizeof(Rid);
-        memcpy(dest + offset, &table_name_size_, sizeof(size_t));
-        offset += sizeof(size_t);
-        memcpy(dest + offset, table_name_, table_name_size_);
-    }
-    // 从src中反序列化出一条Delete日志记录
-    void deserialize(const char* src) override {
-        LogRecord::deserialize(src);
-        delete_value_.Deserialize(src + OFFSET_LOG_DATA);
-        int offset = OFFSET_LOG_DATA + delete_value_.size + sizeof(int);
-        rid_ = *reinterpret_cast<const Rid*>(src + offset);
-        offset += sizeof(Rid);
-        table_name_size_ = *reinterpret_cast<const size_t*>(src + offset);
-        offset += sizeof(size_t);
-        table_name_ = new char[table_name_size_];
-        memcpy(table_name_, src + offset, table_name_size_);
-    }
-    void format_print() override {
-        printf("delete record\n");
-        LogRecord::format_print();
-        printf("delete_value: %s\n", delete_value_.data);
-        printf("delete rid: %d, %d\n", rid_.page_no, rid_.slot_no);
-        printf("table name: %s\n", table_name_);
-    }
 
-    RmRecord delete_value_;   // 删除的记录
-    Rid rid_;                 // 记录删除的位置
-    char* table_name_;        // 删除记录的表名称
-    size_t table_name_size_;  // 表名称的大小
 };
 
 /**
  * TODO: update操作的日志记录
 */
 class UpdateLogRecord: public LogRecord {
-    public:
-    UpdateLogRecord() {
-        log_type_ = LogType::UPDATE;
-        lsn_ = INVALID_LSN;
-        log_tot_len_ = LOG_HEADER_SIZE;
-        log_tid_ = INVALID_TXN_ID;
-        prev_lsn_ = INVALID_LSN;
-        table_name_ = nullptr;
-    }
-    UpdateLogRecord(txn_id_t txn_id, RmRecord& before_value,
-                    RmRecord& after_value, Rid& rid, std::string table_name)
-        : UpdateLogRecord() {
-        log_tid_ = txn_id;
-        before_value_ = before_value;
-        after_value_ = after_value;
-        rid_ = rid;
-        log_tot_len_ += sizeof(int);
-        log_tot_len_ += before_value_.size;
-        log_tot_len_ += sizeof(int);
-        log_tot_len_ += after_value_.size;
-        log_tot_len_ += sizeof(Rid);
-        table_name_size_ = table_name.length();
-        table_name_ = new char[table_name_size_];
-        memcpy(table_name_, table_name.c_str(), table_name_size_);
-        log_tot_len_ += sizeof(size_t) + table_name_size_;
-    }
-    // 把update日志记录序列化到dest中
-    void serialize(char* dest) const override {
-        LogRecord::serialize(dest);
-        int offset = OFFSET_LOG_DATA;
-        memcpy(dest + offset, &before_value_.size, sizeof(int));
-        offset += sizeof(int);
-        memcpy(dest + offset, before_value_.data, before_value_.size);
-        offset += before_value_.size;
-        memcpy(dest + offset, &after_value_.size, sizeof(int));
-        offset += sizeof(int);
-        memcpy(dest + offset, after_value_.data, after_value_.size);
-        offset += after_value_.size;
-        memcpy(dest + offset, &rid_, sizeof(Rid));
-        offset += sizeof(Rid);
-        memcpy(dest + offset, &table_name_size_, sizeof(size_t));
-        offset += sizeof(size_t);
-        memcpy(dest + offset, table_name_, table_name_size_);
-    }
-    // 从src中反序列化出一条Update日志记录
-    void deserialize(const char* src) override {
-        LogRecord::deserialize(src);
-        before_value_.Deserialize(src + OFFSET_LOG_DATA);
-        int offset = OFFSET_LOG_DATA + before_value_.size + sizeof(int);
-        after_value_.Deserialize(src + offset);
-        offset += after_value_.size + sizeof(int);
-        rid_ = *reinterpret_cast<const Rid*>(src + offset);
-        offset += sizeof(Rid);
-        table_name_size_ = *reinterpret_cast<const size_t*>(src + offset);
-        offset += sizeof(size_t);
-        table_name_ = new char[table_name_size_];
-        memcpy(table_name_, src + offset, table_name_size_);
-    }
-    void format_print() override {
-        printf("update record\n");
-        LogRecord::format_print();
-        printf("before_value: %s\n", before_value_.data);
-        printf("after_value: %s\n", after_value_.data);
-        printf("update rid: %d, %d\n", rid_.page_no, rid_.slot_no);
-        printf("table name: %s\n", table_name_);
-    }
 
-    RmRecord before_value_;   // 更新前的记录
-    RmRecord after_value_;    // 更新后的记录
-    Rid rid_;                 // 记录插入的位置
-    char* table_name_;        // 插入记录的表名称
-    size_t table_name_size_;  // 表名称的大小
 };
 
 /* 日志缓冲区，只有一个buffer，因此需要阻塞地去把日志写入缓冲区中 */
