@@ -23,7 +23,7 @@ std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map = {};
 
 // 用一个双端队列来存储事务的写操作记录，每次操作放入到头部，回退每次操作尾部。
 // 如果一开始是删除就给他插回去，是插入就给他删除，是更新就更新回去。
-// 目前对日志的记录顺序似乎没有看到要求，可能后面会对这一部分进行处理，单独的事务还不存在其他方式。
+// 每次操作都生成一条日志，日志里存的是操作前的状态，后续可以用日志进行回退操作。
 
 Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manager) {
     // Todo:
@@ -41,12 +41,12 @@ Transaction * TransactionManager::begin(Transaction* txn, LogManager* log_manage
     // 将事务添加到全局事务表中
     txn_map.emplace(txn->get_transaction_id(), txn);
 
-    // auto* log = new BeginLogRecord(txn->get_transaction_id()); // 创建开始日志记录
-    // log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
-    // log_manager->add_log_to_buffer(log); // 添加开始日志到日志缓冲区
+    auto* log = new BeginLogRecord(txn->get_transaction_id()); // 创建开始日志记录
+    log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
+    log_manager->add_log_to_buffer(log); // 添加开始日志到日志缓冲区
 
-    // txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
-    // txn->set_state(TransactionState::GROWING); // 更新事务状态为已提交
+    txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
+    txn->set_state(TransactionState::GROWING); // 更新事务状态为已提交
 
     return txn;
 }
@@ -68,13 +68,14 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     // 1. 释放事务持有的所有锁（隔离性：允许其他事务访问资源）
     auto lock_set = txn->get_lock_set(); // 获取事务的锁集
     for (auto i : *lock_set) {
-        lock_manager_->unlock(txn, i); 
+        lock_manager_->unlock(txn, i); // 释放锁
     }
     txn->clear(); // 清空事务的锁集和写集
 
     auto* log = new CommitLogRecord(txn->get_transaction_id()); // 提交日志记录
     log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
     log_manager->add_log_to_buffer(log); // 添加提交日志到日志缓冲区
+    log_manager->flush_log_to_disk(); // 刷新日志到磁盘
 
     txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
     txn->set_state(TransactionState::COMMITTED); // 更新事务状态为已提交
@@ -152,13 +153,14 @@ void TransactionManager::abort(Transaction * txn, LogManager *log_manager) {
     }
     auto lock_set = txn->get_lock_set(); // 获取事务的锁集
     for (auto i : *lock_set) {
-        lock_manager_->unlock(txn, i);
+        lock_manager_->unlock(txn, i); // 释放锁
     }
     txn->clear(); // 清空事务的锁集和写集
 
     auto log = std::make_unique<AbortLogRecord>(txn->get_transaction_id()); // 创建回滚日志记录
     log->prev_lsn_ = txn->get_prev_lsn(); // 设置前一个日志序列号
     log_manager->add_log_to_buffer(log.get()); // 添加回滚日志到日志缓冲区
+    log_manager->flush_log_to_disk(); // 刷新日志到磁盘
 
     txn->set_prev_lsn(log->lsn_); // 更新事务的前一个日志序列号
     txn->set_state(TransactionState::ABORTED); // 更新事务状态为已回滚
