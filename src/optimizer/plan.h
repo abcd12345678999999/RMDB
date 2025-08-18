@@ -49,6 +49,7 @@ typedef enum PlanTag{
 } PlanTag;
 
 // 查询执行计划
+// 在计划这个部分添加一个接口进行打印输出，每次打印的时候只需要返回Explain接口即可。
 class Plan
 {
 public:
@@ -103,21 +104,13 @@ class FilterPlan : public Plan
 class JoinPlan : public Plan
 {
     public:
-        JoinPlan(PlanTag tag, std::shared_ptr<Plan> left, std::shared_ptr<Plan> right, std::vector<Condition> conds, JoinType type_)
+        JoinPlan(PlanTag tag, std::shared_ptr<Plan> left, std::shared_ptr<Plan> right, std::vector<Condition> conds, JoinType type_ = JoinType::INNER_JOIN)
         {
             Plan::tag = tag;
             left_ = std::move(left);
             right_ = std::move(right);
             conds_ = std::move(conds);
             type = type_;
-        }
-         JoinPlan(PlanTag tag, std::shared_ptr<Plan> left, std::shared_ptr<Plan> right, std::vector<Condition> conds)
-        {
-            Plan::tag = tag;
-            left_ = std::move(left);
-            right_ = std::move(right);
-            conds_ = std::move(conds);
-            type = JoinType::INNER_JOIN;
         }
         ~JoinPlan(){}
         // 左节点
@@ -134,6 +127,8 @@ class JoinPlan : public Plan
 class ProjectionPlan : public Plan
 {
     public:
+        // 用这种构造函数就不需要去自己手动写两个了，如果少了一个参数，最后一个参数默认就是false，否则就是我们自己的值，比较方便。
+        // 并且projection添加了一个参数，表示此时是否选择为*，如果为*就不进行投影下推了，我们放在投影进行判断。
         ProjectionPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols, bool is_select_all = false)
         {
             Plan::tag = tag;
@@ -152,6 +147,7 @@ class ProjectionPlan : public Plan
 class SortPlan : public Plan
 {
     public:
+        // 这里需要进行多关键字排序，所以需要给参数都变为vector<>类型，然后对每一个条件依次进行排序判断。
         SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_col, std::vector<bool> is_desc, int limit)
         {
             Plan::tag = tag;
@@ -171,6 +167,7 @@ class SortPlan : public Plan
 class AggregatePlan : public Plan
 {
     public:
+        // 添加聚合计划，支持三个参数，自己的tag，子计划以及选择的投影列。
         AggregatePlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols)
         {
             Plan::tag = tag;
@@ -186,6 +183,7 @@ class AggregatePlan : public Plan
 class GroupPlan : public Plan
 {
     public:
+        // 添加分组计划，支持4个参数，自己的tag，子计划，投影列，group by选择的列，以及having条件。
         GroupPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols, std::vector<TabCol> group_cols, std::vector<Condition> conds)
         {
             Plan::tag = tag;

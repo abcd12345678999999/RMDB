@@ -24,6 +24,7 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "record_printer.h"
 
+// 将操作符转化为字符串，方便后续打印操作。
 static std::string comp_op2str(CompOp op) {
     switch (op) {
         case OP_EQ: return "=";
@@ -56,6 +57,7 @@ bool Planner::get_index_cols(std::string tab_name, std::vector<Condition> curr_c
  * @param tab_names 表名
  * @return std::vector<Condition>
  */
+// 找到一个表中所有存在谓词的条件，找出来并返回，为后面谓词下推做准备。
 std::vector<Condition> pop_conds(std::vector<Condition> &conds, std::string tab_names) {
     // auto has_tab = [&](const std::string &tab_name) {
     //     return std::find(tab_names.begin(), tab_names.end(), tab_name) != tab_names.end();
@@ -73,6 +75,8 @@ std::vector<Condition> pop_conds(std::vector<Condition> &conds, std::string tab_
     }
     return solved_conds;
 }
+
+// 进行谓词下推操作，这里目前没有用到，需要继续改善当前函数。
 
 int push_conds(Condition *cond, std::shared_ptr<Plan> plan)
 {
@@ -117,6 +121,8 @@ int push_conds(Condition *cond, std::shared_ptr<Plan> plan)
     return false;
 }
 
+// 弹出扫描计划，目前这个函数暂时也没有用到，代完善。
+
 std::shared_ptr<Plan> pop_scan(int *scantbl, std::string table, std::vector<std::string> &joined_tables, 
                 std::vector<std::shared_ptr<Plan>> plans)
 {
@@ -132,6 +138,7 @@ std::shared_ptr<Plan> pop_scan(int *scantbl, std::string table, std::vector<std:
     return nullptr;
 }
 
+// 进行逻辑优化，这里主要是处理投影下推的操作，提前放入到一个hash表中，并且对where操作进行合并。
 
 std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> query, Context *context)
 {
@@ -146,7 +153,7 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
     if (!query->join_conds.empty() && !query->is_select_all) {
         std::map<std::string, std::set<std::string>> select_cols;  // 最终SELECT需要的列
         std::map<std::string, std::set<std::string>> join_cols;    // JOIN条件需要的列
-        std::map<std::string, TabCol> cnt;
+        std::map<std::string, TabCol> cnt;                         // 用来记录tabcol，方便找到表的别名。
         // 初始化
         query->table_projections.clear();
         for (const auto& table : query->tables) {
@@ -177,9 +184,8 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
                 cnt[rhs_col.tab_name] = rhs_col;
             }
         }
-        
+        query->table_projections.clear();
         for (const auto& table : query->tables) {
-            query->table_projections[table] = std::vector<TabCol>();
             
             // 添加SELECT需要的列
             for (const auto& col_name : select_cols[table]) {
@@ -202,6 +208,8 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
     return query;
 }
 
+// 物理优化，主要是对一些计划的生成操作，比如聚合计划的生成，连接条件的生成。
+
 std::shared_ptr<Plan> Planner::physical_optimization(std::shared_ptr<Query> query, Context *context)
 {
     std::shared_ptr<Plan> plan = make_one_rel(query);
@@ -219,7 +227,7 @@ std::shared_ptr<Plan> Planner::physical_optimization(std::shared_ptr<Query> quer
 }
 
 
-
+// 连接条件的生成。
 std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
 {
     auto x = std::dynamic_pointer_cast<ast::SelectStmt>(query->parse);
@@ -227,7 +235,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
     // // Scan table , 生成表算子列表tab_nodes
     std::vector<std::shared_ptr<Plan>> table_scan_executors(tables.size());
     std::vector<int> table_cardinalities;
-
+    // 首先对每一个表进行谓词下推操作，将他们格式的扫描计划统计出来并放入到table_scan_executors中去。
     for (size_t i = 0; i < tables.size(); i++) {
         auto curr_conds = pop_conds(query->conds, tables[i]);
         // int index_no = get_indexNo(tables[i], curr_conds);
@@ -246,7 +254,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         }
         
         // 投影下推：在Scan上方添加Project节点，但是当SELECT *时不添加
-        if (!query->is_select_all && query->table_projections.count(tables[i]) && !query->table_projections[tables[i]].empty()) {
+        if (!query->is_select_all && query->table_projections.count(tables[i])) {
             scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]]);
         }
 
@@ -265,7 +273,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
     std::vector<std::shared_ptr<Plan>> join_order;
     std::vector<std::string> join_order_names;
 
-    std::vector<bool> used((int)tables.size(), false);
+    std::vector<bool> used((int)tables.size(), false); // 标记哪些表以及被使用过了。
 
     // 处理semi_join，这里只支持两表之间的semi_join, 多表semi_join连接以及和semi_join和join搭配使用待完善。
 
