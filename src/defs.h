@@ -71,29 +71,3 @@ enum class AggregateType {
     MIN,
     AVG
 };
-
-inline std::string aggregate2str(AggregateType type) {
-    std::map<AggregateType, std::string> m = {
-            {AggregateType::NONE,  "NONE"},
-            {AggregateType::COUNT, "COUNT"},
-            {AggregateType::SUM,   "SUM"},
-            {AggregateType::MAX,   "MAX"},
-            {AggregateType::MIN,   "MIN"},
-            {AggregateType::AVG,   "AVG"}
-    };
-    return m.at(type);
-}
-
-inline AggregateType str2aggregate(std::string str) {
-    if (str.empty()) return AggregateType::NONE;
-    // std::transform(str.begin(), str.end(), str.begin(), ::toupper);
-    std::map<std::string, AggregateType> m = {
-            {"NONE", AggregateType::NONE},
-            {"COUNT", AggregateType::COUNT},
-            {"SUM", AggregateType::SUM},
-            {"MAX", AggregateType::MAX},
-            {"MIN", AggregateType::MIN},
-            {"AVG", AggregateType::AVG}
-    };
-    return m.at(str);
-}

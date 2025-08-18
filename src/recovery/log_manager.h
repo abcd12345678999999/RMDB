@@ -37,11 +37,11 @@ static std::string LogTypeStr[] = {
 
 class LogRecord {
 public:
-    LogType log_type_;         /* 日志对应操作的类型 */
-    lsn_t lsn_;                /* 当前日志的lsn */
-    uint32_t log_tot_len_;     /* 整个日志记录的长度 */
-    txn_id_t log_tid_;         /* 创建当前日志的事务ID */
-    lsn_t prev_lsn_;           /* 事务创建的前一条日志记录的lsn，用于undo */
+    LogType log_type_;         /* 日志对应操作的类型, 用于区分不同操作的日志*/ 
+    lsn_t lsn_;                /* 当前日志的lsn, 全局唯一标识一条日志，用于日志的排序和关联*/
+    uint32_t log_tot_len_;     /* 整个日志记录的长度，用于序列化 / 反序列化时确定数据边界 */
+    txn_id_t log_tid_;         /* 创建当前日志的事务ID,关联日志与所属事务，用于事务恢复时定位相关日志*/
+    lsn_t prev_lsn_;           /* 事务创建的前一条日志记录的lsn，形成事务的日志链（如 prev_lsn_ → lsn_），用于 undo 操作时回溯事务历史*/
 
     // 把日志记录序列化到dest中
     virtual void serialize (char* dest) const {
