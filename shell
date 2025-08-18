@@ -2,6 +2,4 @@
 git init
 git add .
 git commit -m "事务处理部分"
-git branch -d seven_question
-git branch seven_question
-git push first seven_question
+git push first main -f
