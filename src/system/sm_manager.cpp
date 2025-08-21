@@ -246,11 +246,7 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
     TabMeta tab = db_.get_table(tab_name);  // 获取表的元数据
     
     for (const auto& index : tab.indexes) {  // 删除表的索引
-        std::vector<std::string> col_names;
-        for (const auto& t : index.cols) {
-            col_names.push_back(t.name);
-        }
-        drop_index(tab_name, col_names, context);
+        drop_index(tab_name, index.cols, context);
     }
     if (fhs_.count(tab_name)) {  // 如果表的文件句柄存在
         rm_manager_->close_file(fhs_[tab_name].get());//关闭表数据文件
@@ -263,6 +259,7 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
 }
 
 void SmManager::update_table_row_count(const std::string& tab_name, int row_count) {
+    // 更新表中的行数，利于后面进行查询优化的时候计算两表连接的价值。
     if (!db_.is_table(tab_name)) return;
     db_.get_table(tab_name).row_count = row_count;
     flush_meta();
@@ -276,34 +273,44 @@ void SmManager::update_table_row_count(const std::string& tab_name, int row_coun
  */
 void SmManager::create_index(const std::string& tab_name, const std::vector<std::string>& col_names, Context* context) {
     
-    TabMeta& tab = db_.get_table(tab_name);
-    std::vector<ColMeta> cols;
-    int tot_len = 0;
+    TabMeta& tab = db_.get_table(tab_name); // 得到表的原数据。
+    std::vector<ColMeta> cols; // 列的元数据，创建索引需要列的元数据。
+    int tot_len = 0; // 记录的长度。
     for (int i = 0; i < col_names.size(); i++) {
         auto col = *tab.get_col(col_names[i]);
         cols.push_back(col);
         tot_len += col.len;
     }
+    // 向表中添加索引项。
     tab.indexes.push_back(IndexMeta{tab_name, tot_len, (int)col_names.size(), cols});
+    // 创建索引，并且添加到ihs_中去。其中ihs_是索引名映射索引句柄，便于对索引进行操作。
     ix_manager_->create_index(tab_name, cols);
     auto ix_name = ix_manager_->get_index_name(tab_name, cols);
     ihs_.emplace(ix_name, ix_manager_->open_index(tab_name, cols));
-
+    // 得到文件句柄，索引句柄以及扫描记录。
     auto rfh = fhs_[tab_name].get();
     auto ih = ihs_[ix_name].get();
     auto scan_ = std::make_unique<RmScan>(rfh);
-    // 在建立所有之前以及插入的记录，需要保证都是唯一的，不可以存在重复的情况， 如果存在不合法的情况暂为实现，后面代完善。
-    // 这里我们不进行判断，但是插入，删除和更新操作的时候需要判断。
+    // 在建立所有之前以及插入的记录，需要保证都是唯一的，不可以存在重复的情况。
+    // 如果出现了重复值，那么就需要将原先插入的所有数据都回退回去，并且抛出错误，表示不合法。
+    std::vector<char *> prev;
     while (!scan_->is_end()) {
         auto rid_ = scan_->rid();
         auto rec = rfh->get_record(rid_, context);
         char* key = new char[tot_len];
         int offset = 0;
+        // 将这条记录中的所有数据依次放入key中，相当于就是给rec中的data单独取出来，便于后面进行插入和删除。
         for (auto& col : cols) {
             memcpy(key + offset, rec->data + col.offset, col.len);
             offset += col.len;
         }
-        ih->insert_entry(key, rid_, context->txn_);
+        if (ih->insert_entry(key, rid_, context->txn_) == -1) {
+            for (int i = 0; i < prev.size(); i++) {
+                ih->delete_entry(prev[i], context->txn_);
+            }
+            return ;
+        }
+        prev.push_back(key);
         scan_->next();
     }
     flush_meta();
@@ -317,7 +324,7 @@ void SmManager::create_index(const std::string& tab_name, const std::vector<std:
  */
 void SmManager::drop_index(const std::string& tab_name, const std::vector<std::string>& col_names, Context* context) {
     
-    // 存在性检查
+    // 存在性检查，判断是否存在这个索引。
     if (!ix_manager_->exists(tab_name, col_names)) {
         throw IndexNotFoundError(tab_name, col_names);
     }
@@ -326,6 +333,7 @@ void SmManager::drop_index(const std::string& tab_name, const std::vector<std::s
     auto index_name = ix_manager_->get_index_name(tab_name, col_names);
     ix_manager_->close_index(ihs_.at(index_name).get());
     ix_manager_->destroy_index(tab_name, col_names);
+
     // 从tab的indexs中删除对应列，然后再ihs中删除。
     auto ix_meta = tab.get_index_meta(col_names);
     tab.indexes.erase(ix_meta);
@@ -341,6 +349,7 @@ void SmManager::drop_index(const std::string& tab_name, const std::vector<std::s
  * @param {Context*} context
  */
 void SmManager::drop_index(const std::string& tab_name, const std::vector<ColMeta>& cols, Context* context) {
+    // 重载函数，直接给列名取出来之后再调用前面的函数。
     std::vector<std::string> cols_name;
     for (int i = 0; i < cols.size(); i++) {
         cols_name.push_back(cols[i].name);
@@ -360,20 +369,21 @@ void SmManager::show_index(std::string &tab_name, Context* context) {
     printer.print_separator(context);
 
     TabMeta& tab = db_.get_table(tab_name);
-
+    // 这里要注意格式呢，看别人写的时候还好，自己写的时候就没有注意细节了。
+    // 每一个下划线之间都要有空格，然后","最后一个是不可以存在的，要注意了。
     for (auto &t : tab.indexes) {
-        std::string cols;
-        cols += "(";
+        std::string col;
+        col += "(";
         for (int i = 0; i < t.cols.size(); i++) {
-            cols += t.cols[i].name;
-            if (i > 0) cols += ",";
+            col += t.cols[i].name;
+            if (i < (int)t.cols.size() - 1) col += ",";
         }
-        cols += ")";
+        col += ")";
 
-        std::vector<std::string> field_info = {t.tab_name, "unique", cols};
+        std::vector<std::string> field_info = {tab_name, "unique", col};
         printer.print_record(field_info, context);
         
-        outfile << "|" << t.tab_name << "|" << "unique" << cols << "|\n";
+        outfile << "| " << tab_name << " | unique | " << col << " |\n";
     }
 
     printer.print_separator(context);//输出表尾分隔线
