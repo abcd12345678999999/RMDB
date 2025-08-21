@@ -106,7 +106,7 @@ class AggregateExecutor : public AbstractExecutor {
         // 如果没有记录，且是count，返回0
         else if (records.empty() && is_count) {
             auto result = std::make_unique<RmRecord>();
-            for (auto & _ : sel_cols_) {
+            for (int i = 0; i < (int)sel_cols_.size(); i++) {
                 auto count_value = Value();
                 count_value.set_int(0);
                 count_value.init_raw();

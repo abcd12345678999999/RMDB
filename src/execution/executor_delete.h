@@ -36,9 +36,23 @@ class DeleteExecutor : public AbstractExecutor {
         context_ = context;
     }
 
+    void delete_index(RmRecord *rec) {
+        for (auto & index : tab_.indexes) {
+            auto ix = sm_manager_->ihs_.at(sm_manager_->get_ix_manager()->get_index_name(index.tab_name, index.cols)).get();
+            char *key = new char [index.col_tot_len];
+            int offset = 0;
+            for (auto & col : index.cols) {
+                memcpy(key + offset, rec->data + col.offset, col.len);
+                offset += col.len;
+            }
+            ix->delete_entry(key, context_->txn_);
+        }
+    }
+
     std::unique_ptr<RmRecord> Next() override {
         for (auto & rid : rids_) {
             auto rec = fh_->get_record(rid, context_);
+            delete_index(rec.get());
             fh_->delete_record(rid, context_);
             tab_.row_count--;
             sm_manager_->update_table_row_count(tab_name_, tab_.row_count);

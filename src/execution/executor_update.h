@@ -37,10 +37,57 @@ class UpdateExecutor : public AbstractExecutor {
         rids_ = rids;
         context_ = context;
     }
+
+    void delete_index(RmRecord *rec) {
+        for (auto & index : tab_.indexes) {
+            auto ix = sm_manager_->ihs_.at(sm_manager_->get_ix_manager()->get_index_name(index.tab_name, index.cols)).get();
+            char *key = new char [index.col_tot_len];
+            int offset = 0;
+            for (auto & col : index.cols) {
+                memcpy(key + offset, rec->data + col.offset, col.len);
+                offset += col.len;
+            }
+            ix->delete_entry(key, context_->txn_);
+        }
+    }
+
+    bool insert_index(RmRecord *rec, Rid & rid) {
+        for(size_t i = 0; i < tab_.indexes.size(); ++i) {
+            auto& index = tab_.indexes[i];
+            auto ih = sm_manager_->ihs_.at(sm_manager_->get_ix_manager()->get_index_name(tab_name_, index.cols)).get();
+            char* key = new char[index.col_tot_len];
+            int offset = 0;
+            for(int i = 0; i < index.col_num; ++i) {
+                memcpy(key + offset, rec->data + index.cols[i].offset, index.cols[i].len);
+                offset += index.cols[i].len;
+            }
+            if (ih->insert_entry(key, rid, context_->txn_) == -1) {
+                for (size_t j = 0; j < i; j++) {
+                    auto& index = tab_.indexes[j];
+                    auto ih = sm_manager_->ihs_.at(sm_manager_->get_ix_manager()->get_index_name(tab_name_, index.cols)).get();
+                    char* key = new char[index.col_tot_len];
+                    int offset = 0;
+                    for (int i = 0; i < index.col_num; ++i) {
+                        memcpy(key + offset, rec->data + index.cols[i].offset, index.cols[i].len);
+                        offset += index.cols[i].len;
+                    }
+                    ih->delete_entry(key, context_->txn_);
+                }
+                return false;
+            }
+        }
+        return true;
+    }
+
     std::unique_ptr<RmRecord> Next() override {
-        for (auto & rid : rids_) {
+        int cnt = -1;
+        std::vector<std::pair<RmRecord*, RmRecord*>> record;
+        for (int i = 0; i < (int)rids_.size(); i++) {
+            auto rid = rids_[i];
             auto rec = fh_->get_record(rid, context_);
             auto old_rec = fh_->get_record(rid, context_);
+            record.push_back({rec.get(), old_rec.get()});
+            delete_index(old_rec.get());
             for (auto & t : set_clauses_) {
                 auto lhs = *get_col(tab_.cols, t.lhs);
                 auto value = t.rhs;
@@ -53,12 +100,26 @@ class UpdateExecutor : public AbstractExecutor {
                 value.init_raw(lhs.len);
                 memcpy(rec->data + lhs.offset, value.raw->data, lhs.len);    
             }
-            
+            if (!insert_index(rec.get(), rid)) {
+                cnt = i;
+                insert_index(old_rec.get(), rid);
+                break;
+            }
             fh_->update_record(rid, rec->data, context_);
-
             //更新事务
             auto* wr = new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *old_rec); // 创建写记录
             context_->txn_->append_write_record(wr); // 添加到事务的写集
+        }
+        if (cnt != -1) {
+            for (int i = 0; i < cnt; i++) {
+                auto rec = record[i].first;
+                auto old_rec = record[i].second;
+                auto rid = rids_[i];
+                delete_index(rec);
+                insert_index(old_rec, rid);
+                fh_->update_record(rid, old_rec->data, context_);
+            }
+            throw RMDBError("update error");
         }
         return nullptr;
     }

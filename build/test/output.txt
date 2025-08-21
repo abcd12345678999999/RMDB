@@ -1,112 +1,154 @@
+| Tables |
 failure
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| 1 | xiaohong | 90.000000 |
-| 3 | w | 98.000000 |
-| 1 | xiaohong | 90.000000 |
-| 3 | w | 98.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | w | 98.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | w | 98.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | w | 98.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | w | 98.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
+| id |
+| 1 |
 failure
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
 failure
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | w | 98.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | w | 98.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
-| id | name | score |
-| id | name | score |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
-| id | name | score |
-| id | name | score |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
-| id | name | score |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
-| id | name | score |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
 failure
-| id | name | score |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
-failure
-| id | name | score |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
-| 2 | xiaoming | 99.000000 |
-| 3 | psq | 98.000000 |
-| 1 | psq | 90.000000 |
-| id | name | score |
-| 1 | psq | 90.000000 |
-| id | name | score |
-| 1 | xiaohong | 90.000000 |
+|t1|unique(id)|
+|t1|unique(id)|
+| age |
+| 19 |
+|t2|unique(age)|
 | Tables |
 | t1 |
+| t2 |
+|t1|unique(id)|
+|t2|unique(age)|
+|t1|unique(id)|
+|t2|unique(age)|
+| Tables |
+| t1 |
+| t2 |
+| id |
+| 1 |
+|t1|unique(id)|
+| id |
+| 1 |
+| 1 |
+failure
+| id |
+| 1 |
+| 1 |
+failure
+failure
+| id |
+| 1 |
+| 1 |
+failure
+| id |
+| 1 |
+| id |
+| 1 |
+|t1|unique(id)|
+failure
+|t1|unique(id)|
+| id |
+failure
+failure
+failure
+| id |
+| id |
+| 1 |
+| 2 |
+| 3 |
+failure
+|t1|unique(id)|
+failure
+failure
+| id |
+| 1 |
+| 2 |
+| 3 |
+failure
+| id |
+| 1 |
+| 2 |
+| 3 |
+| id |
+| 1 |
+| 2 |
+| 3 |
+| id |
+| 1 |
+| 2 |
+| 3 |
+failure
+| id |
+| 2 |
+| 3 |
+| Tables |
+| t1 |
+| t2 |
+| id |
+| 2 |
+| 3 |
+|t1|unique(id)|
+failure
+| id |
+| 2 |
+| 3 |
+| id |
+| 2 |
+| 3 |
+| id |
+| 2 |
+| 3 |
+failure
+| id |
+| 2 |
+| 3 |
+| id |
+| 3 |
+| Tables |
+| t1 |
+| t2 |
+| t3 |
 | id | age |
-| 2 | 18 |
-| 3 | 19 |
-| 4 | 16 |
-| id | age |
-| 2 | 18 |
-| 3 | 19 |
-| 4 | 16 |
+| 1 | 18 |
+| 2 | 19 |
+| 3 | 20 |
 | 4 | 20 |
 | id | age |
-| 2 | 18 |
+| 1 | 18 |
+| 2 | 19 |
 | 3 | 19 |
-| 4 | 16 |
+| 4 | 20 |
+|t3|unique(id)|
+failure
+| id | age |
+| 1 | 18 |
+| 2 | 19 |
+| 3 | 19 |
 | 4 | 20 |
 | id | age |
-| 2 | 18 |
+| 1 | 18 |
+| 2 | 19 |
 | 3 | 19 |
-| 4 | 16 |
-| 4 | 20 |
+| id | age |
+|t3|unique(id)|
+| id | age |
+| 1 | 18 |
+| 2 | 19 |
+failure
+| id | age |
+failure
+| id | age |
+| 1 | 18 |
+| Tables |
+| t1 |
+| t2 |
+| t3 |
+| id | age |
+| 1 | 18 |
+| id | age |
+| 2 | 18 |
+failure
 failure
 | id | age |
 | 2 | 18 |
-| 3 | 19 |
-| 4 | 16 |
-| 4 | 20 |
-| 5 | 21 |
+| 1 | 18 |
+failure
 | id | age |
 | 2 | 18 |
-| 3 | 19 |
-| 4 | 16 |
-| 4 | 20 |
-| 5 | 21 |
+| 1 | 18 |

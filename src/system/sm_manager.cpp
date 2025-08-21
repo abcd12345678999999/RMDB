@@ -95,6 +95,10 @@ void SmManager::open_db(const std::string& db_name) {
     ofs >> db_;
     for (auto& [tab_name, tab_info] : db_.tabs_) {
         fhs_.emplace(tab_name, rm_manager_->open_file(tab_name));//储存已打开每个表的表名和表文件
+        for (const auto& index : tab_info.indexes) {
+            std::string ix_name = ix_manager_->get_index_name(tab_name, index.cols);
+            ihs_.emplace(ix_name, ix_manager_->open_index(tab_name, index.cols));
+        }
     }
 }
 
@@ -115,11 +119,14 @@ void SmManager::close_db() {
     for (auto& fh : fhs_) {  // 关闭所有的文件句柄
         rm_manager_->close_file(fh.second.get());
     }
+    for (auto & t : ihs_) {
+        ix_manager_->close_index(t.second.get());
+    }
     //清理内存中的数据库信息（不会影响磁盘中的数据）
     db_.name_.clear();
     db_.tabs_.clear();
     fhs_.clear();
-
+    ihs_.clear();
     if (chdir("..") < 0) {
         throw UnixError();
     }
@@ -236,7 +243,15 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
     if (!db_.is_table(tab_name)) {  // 如果表不存在
         throw TableNotFoundError(tab_name);
     }
-    TabMeta& tab = db_.get_table(tab_name);  // 获取表的元数据
+    TabMeta tab = db_.get_table(tab_name);  // 获取表的元数据
+    
+    for (const auto& index : tab.indexes) {  // 删除表的索引
+        std::vector<std::string> col_names;
+        for (const auto& t : index.cols) {
+            col_names.push_back(t.name);
+        }
+        drop_index(tab_name, col_names, context);
+    }
     if (fhs_.count(tab_name)) {  // 如果表的文件句柄存在
         rm_manager_->close_file(fhs_[tab_name].get());//关闭表数据文件
         fhs_.erase(tab_name);//清除打开记录
@@ -261,6 +276,37 @@ void SmManager::update_table_row_count(const std::string& tab_name, int row_coun
  */
 void SmManager::create_index(const std::string& tab_name, const std::vector<std::string>& col_names, Context* context) {
     
+    TabMeta& tab = db_.get_table(tab_name);
+    std::vector<ColMeta> cols;
+    int tot_len = 0;
+    for (int i = 0; i < col_names.size(); i++) {
+        auto col = *tab.get_col(col_names[i]);
+        cols.push_back(col);
+        tot_len += col.len;
+    }
+    tab.indexes.push_back(IndexMeta{tab_name, tot_len, (int)col_names.size(), cols});
+    ix_manager_->create_index(tab_name, cols);
+    auto ix_name = ix_manager_->get_index_name(tab_name, cols);
+    ihs_.emplace(ix_name, ix_manager_->open_index(tab_name, cols));
+
+    auto rfh = fhs_[tab_name].get();
+    auto ih = ihs_[ix_name].get();
+    auto scan_ = std::make_unique<RmScan>(rfh);
+    // 在建立所有之前以及插入的记录，需要保证都是唯一的，不可以存在重复的情况， 如果存在不合法的情况暂为实现，后面代完善。
+    // 这里我们不进行判断，但是插入，删除和更新操作的时候需要判断。
+    while (!scan_->is_end()) {
+        auto rid_ = scan_->rid();
+        auto rec = rfh->get_record(rid_, context);
+        char* key = new char[tot_len];
+        int offset = 0;
+        for (auto& col : cols) {
+            memcpy(key + offset, rec->data + col.offset, col.len);
+            offset += col.len;
+        }
+        ih->insert_entry(key, rid_, context->txn_);
+        scan_->next();
+    }
+    flush_meta();
 }
 
 /**
@@ -271,6 +317,21 @@ void SmManager::create_index(const std::string& tab_name, const std::vector<std:
  */
 void SmManager::drop_index(const std::string& tab_name, const std::vector<std::string>& col_names, Context* context) {
     
+    // 存在性检查
+    if (!ix_manager_->exists(tab_name, col_names)) {
+        throw IndexNotFoundError(tab_name, col_names);
+    }
+    // 删除索引
+    TabMeta& tab = db_.get_table(tab_name);
+    auto index_name = ix_manager_->get_index_name(tab_name, col_names);
+    ix_manager_->close_index(ihs_.at(index_name).get());
+    ix_manager_->destroy_index(tab_name, col_names);
+    // 从tab的indexs中删除对应列，然后再ihs中删除。
+    auto ix_meta = tab.get_index_meta(col_names);
+    tab.indexes.erase(ix_meta);
+    ihs_.erase(index_name);
+
+    return ;
 }
 
 /**
@@ -280,5 +341,43 @@ void SmManager::drop_index(const std::string& tab_name, const std::vector<std::s
  * @param {Context*} context
  */
 void SmManager::drop_index(const std::string& tab_name, const std::vector<ColMeta>& cols, Context* context) {
-    
+    std::vector<std::string> cols_name;
+    for (int i = 0; i < cols.size(); i++) {
+        cols_name.push_back(cols[i].name);
+    }
+    drop_index(tab_name, cols_name, context);
+    return ;
+}
+
+
+void SmManager::show_index(std::string &tab_name, Context* context) {
+    std::fstream outfile;
+    //打开 output.txt 文件，以追加模式（std::ios::app）写入内容，确保不覆盖原有数据。
+    outfile.open("output.txt", std::ios::out | std::ios::app);
+    //使用 RecordPrinter 类（用于格式化输出记录）创建一个包含 3 列的表格，打印分隔线和表头行 Tables。
+    RecordPrinter printer(3);
+    // 输出表开头分隔线
+    printer.print_separator(context);
+
+    TabMeta& tab = db_.get_table(tab_name);
+
+    for (auto &t : tab.indexes) {
+        std::string cols;
+        cols += "(";
+        for (int i = 0; i < t.cols.size(); i++) {
+            cols += t.cols[i].name;
+            if (i > 0) cols += ",";
+        }
+        cols += ")";
+
+        std::vector<std::string> field_info = {t.tab_name, "unique", cols};
+        printer.print_record(field_info, context);
+        
+        outfile << "|" << t.tab_name << "|" << "unique" << cols << "|\n";
+    }
+
+    printer.print_separator(context);//输出表尾分隔线
+    /*
+    +--------+ */
+    outfile.close();//关闭输出文件
 }

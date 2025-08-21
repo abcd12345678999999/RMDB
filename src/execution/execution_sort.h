@@ -53,7 +53,7 @@ class SortExecutor : public AbstractExecutor {
         }
         idx = 0;
         std::sort(cnt.begin(), cnt.end(), [&] (const std::unique_ptr<RmRecord> &a, const std::unique_ptr<RmRecord> &b) {
-            for (int i = 0; i < cols_.size(); i++) {
+            for (int i = 0; i < (int)cols_.size(); i++) {
                 int cmp = compare(a, b, cols_[i]);
                 if (is_desc_[i]) {
                     if (cmp == 1) return true;

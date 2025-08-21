@@ -66,11 +66,25 @@ class InsertExecutor : public AbstractExecutor {
             auto ih = sm_manager_->ihs_.at(sm_manager_->get_ix_manager()->get_index_name(tab_name_, index.cols)).get();
             char* key = new char[index.col_tot_len];
             int offset = 0;
-            for(size_t i = 0; i < index.col_num; ++i) {
+            for(int i = 0; i < index.col_num; ++i) {
                 memcpy(key + offset, rec.data + index.cols[i].offset, index.cols[i].len);
                 offset += index.cols[i].len;
             }
-            ih->insert_entry(key, rid_, context_->txn_);
+            if (ih->insert_entry(key, rid_, context_->txn_) == -1) {
+                for (size_t j = 0; j < i; j++) {
+                    auto& index = tab_.indexes[j];
+                    auto ih = sm_manager_->ihs_.at(sm_manager_->get_ix_manager()->get_index_name(tab_name_, index.cols)).get();
+                    char* key = new char[index.col_tot_len];
+                    int offset = 0;
+                    for (int i = 0; i < index.col_num; ++i) {
+                        memcpy(key + offset, rec.data + index.cols[i].offset, index.cols[i].len);
+                        offset += index.cols[i].len;
+                    }
+                    ih->delete_entry(key, context_->txn_);
+                }
+                fh_->delete_record(rid_, context_);
+                throw RMDBError("insert error");
+            }
         }
         //更新事务
         auto* wr = new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec); // 创建写记录
