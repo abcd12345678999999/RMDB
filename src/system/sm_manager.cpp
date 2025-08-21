@@ -306,6 +306,7 @@ void SmManager::create_index(const std::string& tab_name, const std::vector<std:
         ih->insert_entry(key, rid_, context->txn_);
         scan_->next();
     }
+    ix_manager_->close_index(ih);
     flush_meta();
 }
 

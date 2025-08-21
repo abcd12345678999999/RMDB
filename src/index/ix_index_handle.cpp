@@ -47,7 +47,7 @@ int IxNodeHandle::upper_bound(const char *target) const {
     // Todo:
     // 查找当前节点中第一个大于target的key，并返回key的位置给上层
     // 提示: 可以采用多种查找方式：顺序遍历、二分查找等；使用ix_compare()函数进行比较
-    int left = 0, right = get_size();
+    int left = -1, right = get_size();
 
     while (left + 1 < right) {
         int mid = (right + left) / 2;
@@ -99,7 +99,7 @@ page_id_t IxNodeHandle::internal_lookup(const char* key) {
     // 1. 查找当前非叶子节点中目标key所在孩子节点（子树）的位置
     // 2. 获取该孩子节点（子树）所在页面的编号
     // 3. 返回页面编号
-    int key_idx = upper_bound(key) - 1;
+    int key_idx = std::max(0, upper_bound(key) - 1);
     return value_at(key_idx);
 }
 
@@ -431,8 +431,8 @@ bool IxIndexHandle::delete_entry(const char* key, Transaction* transaction) {
         // delete leaf_node;
         return false;
     } else {
-        maintain_parent(leaf_node);
-        return coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
+        coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
+        return true;
     }
     return false;
 }
