@@ -99,7 +99,7 @@ page_id_t IxNodeHandle::internal_lookup(const char* key) {
     // 1. 查找当前非叶子节点中目标key所在孩子节点（子树）的位置
     // 2. 获取该孩子节点（子树）所在页面的编号
     // 3. 返回页面编号
-    int key_idx = upper_bound(key) - 1;
+    int key_idx = std::max(0, upper_bound(key) - 1);
     return value_at(key_idx);
 }
 
@@ -388,7 +388,7 @@ page_id_t IxIndexHandle::insert_entry(const char* key, const Rid& value,
     }
     int old_size = leaf_node->get_size();
     int new_size = leaf_node->insert(key, value);
-    
+    maintain_parent(leaf_node);
     if (old_size == new_size) {
         buffer_pool_manager_->unpin_page(leaf_node->get_page_id(), false);
         return -1;
@@ -431,7 +431,8 @@ bool IxIndexHandle::delete_entry(const char* key, Transaction* transaction) {
         // delete leaf_node;
         return false;
     } else {
-        return coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
+        coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
+        return true;
     }
     return false;
 }

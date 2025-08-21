@@ -53,6 +53,31 @@ class AbstractExecutor {
         return pos;
     }
 
+    static int compare(const char* lhs, const char* rhs, ColType lhs_type, ColType rhs_type, int len) {
+        // 如果类型一致，直接调用ix_compare进行比较（字符串比较必须要用memcmp）。
+        // 否则如果是int和float类型导致不一样，我们就全部转化为float进行比价。其他情况就不合法，抛出错误。
+        if (rhs_type != lhs_type) {
+            if (lhs_type == TYPE_STRING || rhs_type == TYPE_STRING) {
+                throw InternalError("convert::Unexpected value type");
+            }
+            float a, b;
+            if (lhs_type == TYPE_INT) {
+                a = (float)(*(int *)lhs);
+                lhs_type = TYPE_FLOAT;
+            }else {
+                a = *(float*)lhs;
+            }
+            if (rhs_type == TYPE_INT) {
+                b = (float)(*(int *)rhs);
+                rhs_type = TYPE_FLOAT;
+            }else {
+                b = *(float*)rhs;
+            }
+            return (a < b ? -1 : (a > b ? 1 : 0));
+        }
+        return ix_compare(lhs, rhs, lhs_type, len);
+    }
+
     void convert(Value& a, Value& b) {
         // 数值类型的转化(int, float)
         // int -> float
@@ -120,15 +145,7 @@ class AbstractExecutor {
         int cmp;
         // 如果类型一致，直接调用ix_compare进行比较（字符串比较必须要用memcmp）。
         // 否则如果是int和float类型导致不一样，我们就全部转化为float进行比价。其他情况就不合法，抛出错误。
-        if (rhs_type != lhs_type) {
-            if (lhs_type == TYPE_STRING || rhs_type == TYPE_STRING) {
-                throw InternalError("convert::Unexpected value type");
-            }
-            if (rhs_type == TYPE_FLOAT) {
-                lhs_type = TYPE_FLOAT;
-            }
-        }
-        cmp = ix_compare(lhs, rhs, lhs_type, lhs_col->len);
+        cmp = compare(lhs, rhs, lhs_type, rhs_type, lhs_col->len);
         if (cond.op == OP_EQ) {
             return cmp == 0;
         } else if (cond.op == OP_NE) {
