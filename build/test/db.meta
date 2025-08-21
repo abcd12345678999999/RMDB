@@ -1,5 +1,5 @@
 test
-3
+4
 t1
 1
 t1 id 0 4 0 0
@@ -22,4 +22,13 @@ t3 age 0 4 4 0
 t3 4 1
 t3 id 0 4 0 0
 10
+
+warehouse
+2
+warehouse w_id 0 4 0 0
+warehouse name 2 8 4 0
+1
+warehouse 4 1
+warehouse w_id 0 4 0 0
+3
 
