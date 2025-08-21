@@ -1,7 +1,7 @@
 # shell
 git init
 git add .
-git commit -m "总代码模块"
-git branch -d all_code
-git branch all_code
-git push first all_code
+git commit -m "索引部分"
+git branch -d thrid_question
+git branch thrid_question
+git push third thrid_question
