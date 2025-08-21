@@ -47,7 +47,7 @@ int IxNodeHandle::upper_bound(const char *target) const {
     // Todo:
     // 查找当前节点中第一个大于target的key，并返回key的位置给上层
     // 提示: 可以采用多种查找方式：顺序遍历、二分查找等；使用ix_compare()函数进行比较
-    int left = 0, right = (int)get_size();
+    int left = 0, right = get_size();
 
     while (left + 1 < right) {
         int mid = (right + left) / 2;
@@ -388,7 +388,7 @@ page_id_t IxIndexHandle::insert_entry(const char* key, const Rid& value,
     }
     int old_size = leaf_node->get_size();
     int new_size = leaf_node->insert(key, value);
-    
+    maintain_parent(leaf_node);
     if (old_size == new_size) {
         buffer_pool_manager_->unpin_page(leaf_node->get_page_id(), false);
         return -1;
@@ -431,6 +431,7 @@ bool IxIndexHandle::delete_entry(const char* key, Transaction* transaction) {
         // delete leaf_node;
         return false;
     } else {
+        maintain_parent(leaf_node);
         return coalesce_or_redistribute(leaf_node, transaction, &root_is_latched);
     }
     return false;
