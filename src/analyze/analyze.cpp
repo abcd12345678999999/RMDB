@@ -336,11 +336,11 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
                 for (auto & rhs_val : cond.rhs_vals) {
                     rhs_type = cond.rhs_val.type;
                     if (rhs_type == TYPE_FLOAT) {
-                        cond.rhs_val.init_raw(sizeof(float));
+                        rhs_val.init_raw(sizeof(float));
                     } else if (rhs_type == TYPE_INT) {
-                        cond.rhs_val.init_raw(sizeof(int));
+                        rhs_val.init_raw(sizeof(int));
                     } else {
-                        cond.rhs_val.init_raw(lhs_col->len);
+                        rhs_val.init_raw(lhs_col->len);
                     }
                 }
                 continue;
