@@ -13,4 +13,6 @@ namespace ast {
 
 std::shared_ptr<TreeNode> parse_tree;
 
+std::shared_ptr<TreeNode> parse_tree_sub;
+
 }

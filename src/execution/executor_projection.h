@@ -16,6 +16,8 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "system/sm.h"
 
+// 对于limit的处理这边统一放在projection中，就可以实现对limit了，虽然时间复杂度高，但是目前展示不关注这个。
+
 class ProjectionExecutor : public AbstractExecutor {
    private:
     std::unique_ptr<AbstractExecutor> prev_;  // 投影节点的儿子节点
@@ -23,18 +25,15 @@ class ProjectionExecutor : public AbstractExecutor {
     size_t len_;                              // 字段总长度
     std::vector<size_t> sel_idxs_;
     bool prev_is_aggr_ = false;
+    int limit_;                               // 处理limit。
 
    public:
     ProjectionExecutor(std::unique_ptr<AbstractExecutor> prev,
-                       const std::vector<TabCol>& sel_cols) {
+                       const std::vector<TabCol>& sel_cols, int limit) {
         prev_ = std::move(prev);
 
-        if (prev_->getType() == "AggregateExecutor") {
+        if (prev_->is_aggregate()) {
             prev_is_aggr_ = true;
-        }
-
-        if (auto x = dynamic_cast<SortExecutor*>(prev_.get())) {
-            prev_is_aggr_ = x->is_agg_sort;
         }
         
         size_t curr_offset = 0;
@@ -51,6 +50,7 @@ class ProjectionExecutor : public AbstractExecutor {
             cols_ = prev_cols;
         }
         len_ = curr_offset;
+        limit_ = limit;
     }
 
     const std::vector<ColMeta>& cols() const override { return cols_; }
@@ -82,10 +82,11 @@ class ProjectionExecutor : public AbstractExecutor {
             memcpy(rec->data + col.offset, prev_val, col.len);
         }
         assert(rec != nullptr);
+        if (limit_ != -1) limit_--;
         return rec;
     }
 
-    bool is_end() const override { return prev_->is_end(); }
+    bool is_end() const override { return prev_->is_end() || (limit_ != -1 && limit_ <= 0); }
 
     Rid& rid() override { return _abstract_rid; }
 };

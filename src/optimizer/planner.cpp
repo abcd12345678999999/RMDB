@@ -184,7 +184,6 @@ std::shared_ptr<Query> Planner::logical_optimization(std::shared_ptr<Query> quer
                 cnt[rhs_col.tab_name] = rhs_col;
             }
         }
-        query->table_projections.clear();
         for (const auto& table : query->tables) {
             
             // 添加SELECT需要的列
@@ -223,6 +222,9 @@ std::shared_ptr<Plan> Planner::physical_optimization(std::shared_ptr<Query> quer
     // 处理orderby
     plan = generate_sort_plan(query, std::move(plan)); 
 
+    // 处理distinct
+    plan = generate_Distinct_plan(query, std::move(plan));
+
     return plan;
 }
 
@@ -255,7 +257,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         
         // 投影下推：在Scan上方添加Project节点，但是当SELECT *时不添加
         if (!query->is_select_all && query->table_projections.count(tables[i])) {
-            scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]]);
+            scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]], x->limit);
         }
 
         table_scan_executors[i] = scan_plan;
@@ -382,6 +384,16 @@ std::shared_ptr<Plan> Planner::generate_Group_plan(std::shared_ptr<Query> query,
     return std::make_shared<GroupPlan>(T_Group, std::move(plan), query->cols, query->group_cols, query->having_conds);
 }
 
+std::shared_ptr<Plan> Planner::generate_Distinct_plan(std::shared_ptr<Query> query, std::shared_ptr<Plan> plan)
+{
+    auto x = std::dynamic_pointer_cast<ast::SelectStmt>(query->parse);
+    if (!x->has_distinct) {
+        return plan;
+    }   
+    
+    return std::make_shared<DistinctPlan>(T_Distinct, std::move(plan), query->cols);
+}
+
 
 /**
  * @brief select plan 生成
@@ -393,12 +405,12 @@ std::shared_ptr<Plan> Planner::generate_Group_plan(std::shared_ptr<Query> query,
 std::shared_ptr<Plan> Planner::generate_select_plan(std::shared_ptr<Query> query, Context *context) {
     //逻辑优化
     query = logical_optimization(std::move(query), context);
-
+    auto x = std::dynamic_pointer_cast<ast::SelectStmt>(query->parse);
     //物理优化
     auto sel_cols = query->cols;
     std::shared_ptr<Plan> plannerRoot = physical_optimization(query, context);
     plannerRoot = std::make_shared<ProjectionPlan>(T_Projection, std::move(plannerRoot), 
-                                                        std::move(sel_cols), query->is_select_all);
+                                                        std::move(sel_cols), query->is_select_all, x->limit);
 
     return plannerRoot;
 }

@@ -22,7 +22,7 @@ using namespace ast;
 
 // keywords
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY AS HAVING COUNT SUM MAX MIN AVG LIMIT GROUP SEMI
-ON WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
+ON WHERE DISTINCT IN UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
@@ -180,7 +180,22 @@ dml:
             auto t = std::make_shared<JoinExpr>(tabs[i - 1], tabs[i], $4[i].cond, $4[i].join_type);
             jointree.push_back(t);
         }
-        $$ = std::make_shared<SelectStmt>($2, tabs, alias, jointree, $5, $6, $7, $8, $9);
+        $$ = std::make_shared<SelectStmt>($2, tabs, alias, jointree, $5, $6, $7, $8, $9, false);
+    }
+    |   SELECT DISTINCT selector FROM tableList optWhereClause opt_group_clauses opt_having_conds opt_order_clause opt_limit
+    {
+        std::vector<std::string> tabs;
+        std::vector<std::string> alias;
+        for (int i = 0; i < (int)$5.size(); i++) {
+            tabs.push_back($5[i].tab);
+            alias.push_back($5[i].alias);
+        }
+        std::vector<std::shared_ptr<JoinExpr>> jointree;
+        for (int i = 1; i < (int)$5.size(); i++) {
+            auto t = std::make_shared<JoinExpr>(tabs[i - 1], tabs[i], $5[i].cond, $5[i].join_type);
+            jointree.push_back(t);
+        }
+        $$ = std::make_shared<SelectStmt>($3, tabs, alias, jointree, $6, $7, $8, $9, $10, true);
     }
     ;
 
@@ -261,7 +276,20 @@ value:
 condition:
         col op expr
     {
-        $$ = std::make_shared<BinaryExpr>($1, $2, $3);
+        if ($3 == std::shared_ptr<Expr>() && parse_tree_sub != nullptr) {
+            $$ = std::make_shared<BinaryExpr>($1, $2, true);
+        } else {
+            $$ = std::make_shared<BinaryExpr>($1, $2, $3);
+        }
+    }
+    |   col IN '(' stmt ')'
+    {
+        $$ = std::make_shared<BinaryExpr>($1, SvCompOp::SV_OP_IN, true);
+        parse_tree_sub = $4;
+    }
+    |   col IN '(' valueList ')'
+    {
+        $$ = std::make_shared<BinaryExpr>($1, SvCompOp::SV_OP_IN, $4);
     }
     ;
 
@@ -443,6 +471,11 @@ expr:
     |   col
     {
         $$ = std::static_pointer_cast<Expr>($1);
+    }
+    | '(' stmt ')'
+    {
+        $$ = std::shared_ptr<Expr>(); // 空指针
+        parse_tree_sub = $2;
     }
     ;
 

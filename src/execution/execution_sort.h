@@ -80,6 +80,10 @@ class SortExecutor : public AbstractExecutor {
         return idx >= (int)cnt.size() || (limit_ != -1 && limit_ <= 0);
     }
 
+    bool is_aggregate() override {
+        return prev_->is_aggregate();
+    }
+
     int compare(const std::unique_ptr<RmRecord> &a, const std::unique_ptr<RmRecord> &b, ColMeta &col) {
         char * l_data = a->data + col.offset;
         char * r_data = b->data + col.offset;

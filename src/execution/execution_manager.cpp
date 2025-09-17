@@ -19,6 +19,7 @@ See the Mulan PSL v2 for more details. */
 #include "executor_update.h"
 #include "index/ix.h"
 #include "record_printer.h"
+#include "unordered_map"
 
 const char *help_info = "Supported SQL syntax:\n"
                    "  command ;\n"
@@ -43,6 +44,8 @@ const char *help_info = "Supported SQL syntax:\n"
                    "  {= | <> | < | > | <= | >=}\n"
                    "selector:\n"
                    "  {* | column [, column ...]}\n";
+
+std::unordered_map<std::string, std::vector<ColMeta>> rec_col;
 
 // 主要负责执行DDL语句
 void QlManager::run_mutli_query(std::shared_ptr<Plan> plan, Context *context){
@@ -209,6 +212,17 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot, 
     rec_printer.print_separator(context);
     // Print record count into buffer
     RecordPrinter::print_record_count(num_rec, context);
+}
+
+void QlManager::sub_select_result(std::unique_ptr<AbstractExecutor> executorTreeRoot, Context *context) {
+    // 执行query_plan
+    rec_col.clear();
+    for (executorTreeRoot->beginTuple(); !executorTreeRoot->is_end(); executorTreeRoot->nextTuple()) {
+        std::unique_ptr<RmRecord> Tuple;
+        Tuple = std::move(executorTreeRoot->Next());
+        std::string key(Tuple->data, Tuple->data + Tuple->size);
+        rec_col[key] = executorTreeRoot->cols();
+    }
 }
 
 // 执行DML语句

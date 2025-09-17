@@ -127,9 +127,12 @@ class AggregateExecutor : public AbstractExecutor {
         return idx >= (int)aggregated_records_.size();
     }
 
+    bool is_aggregate() override {
+        return true;
+    }
+
     const std::vector<ColMeta>& cols() const override { return output_cols_; }
 
     Rid& rid() override { return _abstract_rid; }
 
-    std::string getType() { return "AggregateExecutor"; };
 };

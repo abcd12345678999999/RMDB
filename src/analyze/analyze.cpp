@@ -9,6 +9,10 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
 
 #include "analyze.h"
+#include "optimizer/optimizer.h"
+#include "portal.h"
+
+extern std::unordered_map<std::string, std::vector<ColMeta>> rec_col;
 
 /**
  * @description: 分析器，进行语义分析和查询重写，需要检查不符合语义规定的部分
@@ -27,6 +31,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         // 处理表名
         query->tables = std::move(x->tabs);
         alias_tab_map.clear();
+        query->values.clear();
         /** TODO: 检查表是否存在 */
         for (int i = 0; i < (int)query->tables.size(); i++) {
             if (!sm_manager_->db_.is_table(query->tables[i])) {
@@ -99,6 +104,18 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         // 之前check_column判断group by的列中不会判断count(*),这里重新检查一下。
         check_group(query->group_cols, query->tables);
 
+        if (ast::parse_tree_sub != nullptr) {
+            auto sub_Query = do_analyze(std::move(ast::parse_tree_sub));
+            auto planner = std::make_unique<Planner>(sm_manager_);
+            auto optimizer = std::make_unique<Optimizer>(sm_manager_, planner.get());
+            std::shared_ptr<Plan> plan = optimizer->plan_query(sub_Query, nullptr);
+            auto portal = std::make_unique<Portal>(sm_manager_);
+            std::shared_ptr<PortalStmt> portalStmt = portal->start(plan, nullptr);
+            auto ql_manager = std::make_unique<QlManager>(sm_manager_, nullptr, nullptr);
+            ql_manager->sub_select_result(std::move(portalStmt->root), nullptr);
+            // 这里我们只考虑一种情况，就是where条件后面只可以跟着子查询，后面代完善。
+        }
+
         //处理where条件
         get_clause(x->conds, query->conds, query->tables);
         check_clause(query->conds);
@@ -114,6 +131,8 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         check_col_group_and_aggr(query->cols, query->group_cols);
         // 检测group by不存在时，是否有having条件
         check_without_group(query->group_cols, query->having_conds);
+
+        
 
     } else if (auto x = std::dynamic_pointer_cast<ast::UpdateStmt>(parse)) {
         /** TODO: */
@@ -218,10 +237,10 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
         Condition cond;
         cond.lhs_col = {.tab_name = expr->lhs->tab_name, .col_name = expr->lhs->col_name, 
             .as_name = expr->lhs->as_name, .agg_type = expr->lhs->agg_type};
-
         cond.lhs_col = check_column(all_cols, cond.lhs_col);
 
         cond.op = convert_sv_comp_op(expr->op);
+
         if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
             cond.is_rhs_val = true;
             cond.rhs_val = convert_sv_value(rhs_val);
@@ -231,6 +250,53 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
             .as_name = rhs_col->as_name, .agg_type = rhs_col->agg_type};
 
             cond.rhs_col = check_column(all_cols, cond.rhs_col);
+        } else if (expr->is_sub_query) {
+            // 判断是否是带有in的子查询，如果是我们就给这一些记录的值单独计算出来，方便进行子查询。
+            if (rec_col.size() == 0) {
+                throw RMDBError("rhs is nullptr");
+            }
+            if (rec_col.begin()->second.size() > 1) {
+                throw RMDBError("sub_select failure");
+            }
+            cond.is_rhs_val = true;
+            if (cond.op == OP_IN) {
+                for (auto & [x, y] : rec_col) {
+                    Value val;
+                    auto rhs_type = y[0].type;
+                    if (rhs_type == TYPE_INT) {
+                        val.set_int(*(int *)x.c_str());
+                    } else if (rhs_type == TYPE_FLOAT) {
+                        val.set_float(*(float *)x.c_str());
+                    } else if (rhs_type == TYPE_STRING) {
+                        val.set_str(x);
+                    } else {
+                        throw InternalError("Unexpected sv value type");
+                    }
+                    cond.rhs_vals.push_back(val);
+                }
+            } else {
+                // 判断是否是子查询，如果是那么只会存在一行并且也只有一列，单独计算出来即可。
+                if (rec_col.size() > 1) {
+                    throw RMDBError("sub_select failure");
+                }
+                Value val;
+                auto rhs_type = rec_col.begin()->second[0].type;
+                if (rhs_type == TYPE_INT) {
+                    val.set_int(*(int *)rec_col.begin()->first.c_str());
+                } else if (rhs_type == TYPE_FLOAT) {
+                    val.set_float(*(float *)rec_col.begin()->first.c_str());
+                } else if (rhs_type == TYPE_STRING) {
+                    val.set_str(rec_col.begin()->first);
+                } else {
+                    throw InternalError("Unexpected sv value type");
+                }
+                cond.rhs_val = val;
+            }
+        } else if (cond.op == OP_IN) {
+            cond.is_rhs_val = true;
+            for (auto & rhs_val : expr->in_vals) {
+                cond.rhs_vals.push_back(convert_sv_value(rhs_val));
+            }
         }
         conds.push_back(cond);
     }
@@ -267,8 +333,15 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
         ColType lhs_type = lhs_col->type;
         ColType rhs_type;
         if (cond.is_rhs_val) {
-            cond.rhs_val.init_raw(lhs_col->len);
-            rhs_type = cond.rhs_val.type;
+            if (cond.op == OP_IN) {
+                for (auto & rhs_val : cond.rhs_vals) {
+                    rhs_val.init_raw();
+                }
+                continue;
+            } else {
+                rhs_type = cond.rhs_val.type;
+                cond.rhs_val.init_raw();
+            }
         } else {
             TabMeta &rhs_tab = sm_manager_->db_.get_table(cond.rhs_col.tab_name);
             auto rhs_col = rhs_tab.get_col(cond.rhs_col.col_name);
@@ -412,6 +485,7 @@ CompOp Analyze::convert_sv_comp_op(ast::SvCompOp op) {
     std::map<ast::SvCompOp, CompOp> m = {
         {ast::SV_OP_EQ, OP_EQ}, {ast::SV_OP_NE, OP_NE}, {ast::SV_OP_LT, OP_LT},
         {ast::SV_OP_GT, OP_GT}, {ast::SV_OP_LE, OP_LE}, {ast::SV_OP_GE, OP_GE},
+        {ast::SV_OP_IN, OP_IN}, 
     };
     return m.at(op);
 }

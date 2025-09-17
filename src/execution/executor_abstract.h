@@ -44,6 +44,8 @@ class AbstractExecutor {
 
     virtual ColMeta get_col_offset(const TabCol &target) { return ColMeta();};
 
+    virtual bool is_aggregate() { return false; };
+
     std::vector<ColMeta>::const_iterator get_col(const std::vector<ColMeta> &rec_cols, const TabCol &target) {
         auto pos = std::find_if(rec_cols.begin(), rec_cols.end(), [&](const ColMeta &col) {
             return col.tab_name == target.tab_name && col.name == target.col_name;
@@ -83,6 +85,16 @@ class AbstractExecutor {
         ColType rhs_type;
         char * lhs_date = rec->data + lhs->offset;
         char * rhs_date;
+        if (condition.op == OP_IN) {
+            for (auto & rhs_val : condition.rhs_vals) {
+                rhs_type = rhs_val.type;
+                rhs_date = rhs_val.raw->data;
+                if (rhs_type != lhs_type) continue;
+                int cmp = compare(lhs_date, rhs_date, lhs_type, rhs_type, lhs->len);
+                if (cmp == 0) return true;
+            }
+            return false;
+        }
         if (condition.is_rhs_val) {
             rhs_type = condition.rhs_val.type;
             rhs_date = condition.rhs_val.raw->data;
@@ -94,7 +106,7 @@ class AbstractExecutor {
 
         int cmp = compare(lhs_date, rhs_date, lhs_type, rhs_type, lhs->len);
         
-        if (condition.op == OP_EQ) {
+        if (condition.op == OP_EQ || condition.op == OP_IN) {
             return cmp == 0;
         }else if (condition.op == OP_NE) {
             return cmp != 0;

@@ -23,7 +23,7 @@ enum SvType {
 };
 
 enum SvCompOp {
-    SV_OP_EQ, SV_OP_NE, SV_OP_LT, SV_OP_GT, SV_OP_LE, SV_OP_GE
+    SV_OP_EQ, SV_OP_NE, SV_OP_LT, SV_OP_GT, SV_OP_LE, SV_OP_GE, SV_OP_IN
 };
 
 enum OrderByDir {
@@ -176,9 +176,20 @@ struct BinaryExpr : public TreeNode {
     std::shared_ptr<Col> lhs;
     SvCompOp op;
     std::shared_ptr<Expr> rhs;
+    std::vector<std::shared_ptr<Value>> in_vals;
+    bool is_sub_query = false;
 
     BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_, std::shared_ptr<Expr> rhs_) :
             lhs(std::move(lhs_)), op(op_), rhs(std::move(rhs_)) {}
+
+    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_, 
+        std::vector<std::shared_ptr<Value>> in_vals_) :
+    lhs(std::move(lhs_)), op(op_), in_vals(std::move(in_vals_)) {}
+
+    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_, bool is_sub_query_ = false) :
+    lhs(std::move(lhs_)), op(op_) {
+        is_sub_query = is_sub_query_;
+    }
 };
 
 struct OrderBy : public TreeNode
@@ -237,6 +248,7 @@ struct SelectStmt : public TreeNode {
     bool has_aggregate = false;
     bool has_sort = false;
     bool has_group = false;
+    bool has_distinct = false;
 
     std::vector<std::shared_ptr<Col>> group_cols;
 
@@ -253,7 +265,7 @@ struct SelectStmt : public TreeNode {
                std::vector<std::shared_ptr<JoinExpr>> jointree_,
                std::vector<std::shared_ptr<BinaryExpr>> conds_, std::vector<std::shared_ptr<Col>> group_cols_,
                std::vector<std::shared_ptr<BinaryExpr>> having_conds_,
-                std::vector<std::shared_ptr<OrderBy>> order_, int limit_) :
+                std::vector<std::shared_ptr<OrderBy>> order_, int limit_, bool has_distinct_ = false) :
             cols(std::move(cols_)), tabs(std::move(tabs_)), alias(std::move(alias_)), jointree(std::move(jointree_)),
             conds(std::move(conds_)), group_cols(std::move(group_cols_)),
             having_conds(std::move(having_conds_)), order(std::move(order_)) {
@@ -266,6 +278,7 @@ struct SelectStmt : public TreeNode {
                 }
                 has_group = (bool)group_cols.size();
                 limit = limit_;
+                has_distinct = has_distinct_;
             }
 };
 
@@ -333,6 +346,7 @@ struct SemValue {
 };
 
 extern std::shared_ptr<ast::TreeNode> parse_tree;
+extern std::shared_ptr<ast::TreeNode> parse_tree_sub;
 
 }
 

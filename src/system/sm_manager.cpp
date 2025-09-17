@@ -299,7 +299,7 @@ void SmManager::create_index(const std::string& tab_name, const std::vector<std:
         auto rec = rfh->get_record(rid_, context);
         char* key = new char[tot_len];
         int offset = 0;
-        // 将这条记录中的所有数据依次放入key中，相当于就是给rec中的data单独取出来，便于后面进行插入和删除。
+        // 将这条记录中的部分数据依次放入key中，便于后面进行插入和删除。
         for (auto& col : cols) {
             memcpy(key + offset, rec->data + col.offset, col.len);
             offset += col.len;
@@ -308,7 +308,7 @@ void SmManager::create_index(const std::string& tab_name, const std::vector<std:
             for (int i = 0; i < prev.size(); i++) {
                 ih->delete_entry(prev[i], context->txn_);
             }
-            return ;
+            throw RMDBError("create index error");
         }
         prev.push_back(key);
         scan_->next();

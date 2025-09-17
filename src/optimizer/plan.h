@@ -43,6 +43,7 @@ typedef enum PlanTag{
     T_NestLoop,
     T_Aggregate,
     T_Group,
+    T_Distinct,
     T_SortMerge,    // sort merge join
     T_Sort,
     T_Projection,
@@ -130,19 +131,37 @@ class ProjectionPlan : public Plan
     public:
         // 用这种构造函数就不需要去自己手动写两个了，如果少了一个参数，最后一个参数默认就是false，否则就是我们自己的值，比较方便。
         // 并且projection添加了一个参数，表示此时是否选择为*，如果为*就不进行投影下推了，我们放在投影进行判断。
-        ProjectionPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols, bool is_select_all = false)
+        ProjectionPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_cols, bool is_select_all = false, int limit = -1)
         {
             Plan::tag = tag;
             subplan_ = std::move(subplan);
             sel_cols_ = std::move(sel_cols);
             is_select_all_ = is_select_all;
+            limit_ = limit;
         }
         ~ProjectionPlan(){}
         std::shared_ptr<Plan> subplan_;
         std::vector<TabCol> sel_cols_;
         bool is_select_all_;
+        int limit_;
         void Explain(std::ostream& os, int indent = 0) const override;
         
+};
+
+class DistinctPlan : public Plan
+{
+    public:
+        // 这里需要进行多关键字排序，所以需要给参数都变为vector<>类型，然后对每一个条件依次进行排序判断。
+        DistinctPlan(PlanTag tag, std::shared_ptr<Plan> subplan, std::vector<TabCol> sel_col)
+        {
+            Plan::tag = tag;
+            subplan_ = std::move(subplan);
+            sel_col_ = sel_col;
+        }
+        ~DistinctPlan(){}
+        std::shared_ptr<Plan> subplan_;
+        std::vector<TabCol> sel_col_;
+        void Explain(std::ostream& os, int indent = 0) const override {};
 };
 
 class SortPlan : public Plan

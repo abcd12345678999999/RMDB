@@ -26,6 +26,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution/execution_aggregate.h"
 #include "execution/execution_group.h"
 #include "execution/executor_semi_join.h"
+#include "execution/execution_distinct.h"
 #include "common/common.h"
 #include <sstream>
 
@@ -167,7 +168,7 @@ class Portal
     {
         if(auto x = std::dynamic_pointer_cast<ProjectionPlan>(plan)){
             return std::make_unique<ProjectionExecutor>(convert_plan_executor(x->subplan_, context), 
-                                                        x->sel_cols_);
+                                                        x->sel_cols_, x->limit_);
         } else if(auto x = std::dynamic_pointer_cast<ScanPlan>(plan)) {
             if(x->tag == T_SeqScan) {
                 return std::make_unique<SeqScanExecutor>(sm_manager_, x->tab_name_, x->conds_, context);
@@ -209,6 +210,8 @@ class Portal
                 merged_conditions, std::vector<std::string>());
             // 递归处理新的 ScanPlan
             return convert_plan_executor(new_scan_plan, context);
+        } else if (auto x = std::dynamic_pointer_cast<DistinctPlan>(plan)) {
+            return std::make_unique<DistinctExecutor>(convert_plan_executor(x->subplan_, context), x->sel_col_);
         }
         return nullptr;
     }

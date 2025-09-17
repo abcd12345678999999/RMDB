@@ -81,6 +81,10 @@ class GroupExecutor : public AbstractExecutor {
         return cnt == grouped_records.end();
     }
 
+    bool is_aggregate() override {
+        return prev_->is_aggregate();
+    }
+
    private:
     std::string generateGroupKey(std::unique_ptr<RmRecord>& record) {
         std::string group_key = "";

@@ -87,6 +87,10 @@ class SeqScanExecutor : public AbstractExecutor {
         return scan_->is_end();
     }
 
+    bool is_aggregate() override {
+        return false;
+    }
+
     Rid &rid() override { return rid_; }
 
     std::string getType() { return "SeqScanExecutor"; };
