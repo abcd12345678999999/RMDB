@@ -90,7 +90,7 @@ class AggregateExecutor : public AbstractExecutor {
         return std::move(aggregated_records_[idx]);
     }
 
-    std::unique_ptr<RmRecord> aggregateGroup(
+    std::unique_ptr<RmRecord> aggregateGroup( // 将聚合函数这一条记录生成出来。
         const std::vector<std::unique_ptr<RmRecord>>& records) {
         bool is_count = true;
         for (const auto& t : sel_cols_) {

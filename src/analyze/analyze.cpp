@@ -104,18 +104,6 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         // 之前check_column判断group by的列中不会判断count(*),这里重新检查一下。
         check_group(query->group_cols, query->tables);
 
-        if (ast::parse_tree_sub != nullptr) {
-            auto sub_Query = do_analyze(std::move(ast::parse_tree_sub));
-            auto planner = std::make_unique<Planner>(sm_manager_);
-            auto optimizer = std::make_unique<Optimizer>(sm_manager_, planner.get());
-            std::shared_ptr<Plan> plan = optimizer->plan_query(sub_Query, nullptr);
-            auto portal = std::make_unique<Portal>(sm_manager_);
-            std::shared_ptr<PortalStmt> portalStmt = portal->start(plan, nullptr);
-            auto ql_manager = std::make_unique<QlManager>(sm_manager_, nullptr, nullptr);
-            ql_manager->sub_select_result(std::move(portalStmt->root), nullptr);
-            // 这里我们只考虑一种情况，就是where条件后面只可以跟着子查询，后面代完善。
-        }
-
         //处理where条件
         get_clause(x->conds, query->conds, query->tables);
         check_clause(query->conds);
@@ -249,14 +237,26 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
             .as_name = rhs_col->as_name, .agg_type = rhs_col->agg_type};
 
             cond.rhs_col = check_column(all_cols, cond.rhs_col);
-        } else if (expr->is_sub_query) {
-            // 判断是否是带有in的子查询，如果是我们就给这一些记录的值单独计算出来，方便进行子查询。
+        } else if (auto rhs_subquery = std::dynamic_pointer_cast<ast::SelectStmt>(expr->subquery)) {
+            // 判断当前条件右边是否是子查询，如果是就单独对右边进行操作。
+            // 将右边的查询条件执行完，然后将记录和对应的列元数据统计出来，方便后续判断是否合法。
+            auto sub_Query = do_analyze(rhs_subquery);
+            auto planner = std::make_unique<Planner>(sm_manager_);
+            auto optimizer = std::make_unique<Optimizer>(sm_manager_, planner.get());
+            std::shared_ptr<Plan> plan = optimizer->plan_query(sub_Query, nullptr);
+            auto portal = std::make_unique<Portal>(sm_manager_);
+            std::shared_ptr<PortalStmt> portalStmt = portal->start(plan, nullptr);
+            auto ql_manager = std::make_unique<QlManager>(sm_manager_, nullptr, nullptr);
+            ql_manager->sub_select_result(std::move(portalStmt->root), nullptr);
+            
+            // 如果右边子查询结果为空或者右边存在多个列，这些都是不合法的，需要舍弃。
             if (rec_col.size() == 0) {
-                throw RMDBError("rhs is nullptr");
+                throw RMDBError("rhs_query is nullptr");
             }
             if (rec_col.begin()->second.size() > 1) {
                 throw RMDBError("sub_select failure");
             }
+            // 将当前位置标记为值，如果是in语句，那么右边就是一个值列表，否则就是一个值。
             cond.is_rhs_val = true;
             if (cond.op == OP_IN) {
                 for (auto & [x, y] : rec_col) {
@@ -274,7 +274,7 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
                     cond.rhs_vals.push_back(val);
                 }
             } else {
-                // 判断是否是子查询，如果是那么只会存在一行并且也只有一列，单独计算出来即可。
+                // 如果是值，那么就只可以存在一条记录，不可以存在多行记录。
                 if (rec_col.size() > 1) {
                     throw RMDBError("sub_select failure");
                 }
@@ -334,12 +334,25 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
         if (cond.is_rhs_val) {
             if (cond.op == OP_IN) {
                 for (auto & rhs_val : cond.rhs_vals) {
-                    rhs_val.init_raw();
+                    rhs_type = cond.rhs_val.type;
+                    if (rhs_type == TYPE_FLOAT) {
+                        cond.rhs_val.init_raw(sizeof(float));
+                    } else if (rhs_type == TYPE_INT) {
+                        cond.rhs_val.init_raw(sizeof(int));
+                    } else {
+                        cond.rhs_val.init_raw(lhs_col->len);
+                    }
                 }
                 continue;
             } else {
                 rhs_type = cond.rhs_val.type;
-                cond.rhs_val.init_raw();
+                if (rhs_type == TYPE_FLOAT) {
+                    cond.rhs_val.init_raw(sizeof(float));
+                } else if (rhs_type == TYPE_INT) {
+                    cond.rhs_val.init_raw(sizeof(int));
+                } else {
+                    cond.rhs_val.init_raw(lhs_col->len);
+                }
             }
         } else {
             TabMeta &rhs_tab = sm_manager_->db_.get_table(cond.rhs_col.tab_name);

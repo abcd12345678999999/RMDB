@@ -54,7 +54,9 @@ struct Value {
         type = TYPE_STRING;
         str_val = std::move(str_val_);
     }
-
+    // init_raw()存在构造函数，一个是存在参数的，一个是不存在参数的。
+    // 两者的区别就是再string这里会存在一点影响，如果是字符串比较，我们就需要控制他们大小一致。
+    // 所以对于字符串的处理我们就需要注意了,是否会存在字符串列的大小比较,如果存在就必须带参数.否则就没啥影响.
     void init_raw(int len) {
         assert(raw == nullptr);
         raw = std::make_shared<RmRecord>(len);

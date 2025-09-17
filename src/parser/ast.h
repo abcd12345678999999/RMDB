@@ -177,7 +177,7 @@ struct BinaryExpr : public TreeNode {
     SvCompOp op;
     std::shared_ptr<Expr> rhs;
     std::vector<std::shared_ptr<Value>> in_vals;
-    bool is_sub_query = false;
+    std::shared_ptr<TreeNode> subquery;
 
     BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_, std::shared_ptr<Expr> rhs_) :
             lhs(std::move(lhs_)), op(op_), rhs(std::move(rhs_)) {}
@@ -186,9 +186,9 @@ struct BinaryExpr : public TreeNode {
         std::vector<std::shared_ptr<Value>> in_vals_) :
     lhs(std::move(lhs_)), op(op_), in_vals(std::move(in_vals_)) {}
 
-    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_, bool is_sub_query_ = false) :
+    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_, std::shared_ptr<TreeNode> subquery_) :
     lhs(std::move(lhs_)), op(op_) {
-        is_sub_query = is_sub_query_;
+        subquery = subquery_;
     }
 };
 

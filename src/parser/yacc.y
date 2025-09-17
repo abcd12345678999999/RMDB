@@ -276,20 +276,15 @@ value:
 condition:
         col op expr
     {
-        if ($3 == std::shared_ptr<Expr>() && parse_tree_sub != nullptr) {
-            $$ = std::make_shared<BinaryExpr>($1, $2, true);
-        } else {
-            $$ = std::make_shared<BinaryExpr>($1, $2, $3);
-        }
+        $$ = std::make_shared<BinaryExpr>($1, $2, $3);
     }
-    |   col IN '(' stmt ')'
+    |   col op '(' dml ')'
     {
-        $$ = std::make_shared<BinaryExpr>($1, SvCompOp::SV_OP_IN, true);
-        parse_tree_sub = $4;
+        $$ = std::make_shared<BinaryExpr>($1, $2, $4);
     }
-    |   col IN '(' valueList ')'
+    |   col op '(' valueList ')'
     {
-        $$ = std::make_shared<BinaryExpr>($1, SvCompOp::SV_OP_IN, $4);
+        $$ = std::make_shared<BinaryExpr>($1, $2, $4);
     }
     ;
 
@@ -461,6 +456,10 @@ op:
     {
         $$ = SV_OP_GE;
     }
+    |   IN
+    {
+        $$ = SV_OP_IN;
+    }
     ;
 
 expr:
@@ -471,11 +470,6 @@ expr:
     |   col
     {
         $$ = std::static_pointer_cast<Expr>($1);
-    }
-    | '(' stmt ')'
-    {
-        $$ = std::shared_ptr<Expr>(); // 空指针
-        parse_tree_sub = $2;
     }
     ;
 
