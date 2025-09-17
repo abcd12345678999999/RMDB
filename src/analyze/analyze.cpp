@@ -240,9 +240,6 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
         cond.lhs_col = check_column(all_cols, cond.lhs_col);
         
         cond.op = convert_sv_comp_op(expr->op);
-        if (cond.op == OP_NE) {
-            std::cout << 111 << std::endl;
-        }
         if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
             cond.is_rhs_val = true;
             cond.rhs_val = convert_sv_value(rhs_val);
@@ -254,9 +251,9 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
             cond.rhs_col = check_column(all_cols, cond.rhs_col);
         } else if (expr->is_sub_query) {
             // 判断是否是带有in的子查询，如果是我们就给这一些记录的值单独计算出来，方便进行子查询。
-            // if (rec_col.size() == 0) {
-            //     throw RMDBError("rhs is nullptr");
-            // }
+            if (rec_col.size() == 0) {
+                throw RMDBError("rhs is nullptr");
+            }
             if (rec_col.begin()->second.size() > 1) {
                 throw RMDBError("sub_select failure");
             }
