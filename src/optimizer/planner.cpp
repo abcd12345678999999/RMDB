@@ -348,8 +348,11 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
                 }
             }
         }
-        
-        plan = std::make_shared<JoinPlan>(T_NestLoop, plan, join_order[i], join_conds);
+        if (enable_sortmerge_join && !enable_nestedloop_join) {
+            plan = std::make_shared<JoinPlan>(T_SortMerge, plan, join_order[i], join_conds);
+        } else {
+            plan = std::make_shared<JoinPlan>(T_NestLoop, plan, join_order[i], join_conds);
+        }
     }
 
     return plan;
