@@ -267,9 +267,9 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             }
         }
         // 投影下推：在Scan上方添加Project节点，但是当SELECT *时不添加
-        if (!query->is_select_all && query->table_projections.count(tables[i])) {
-            scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]], query->is_select_all, x->limit);
-        }
+        // if (!query->is_select_all && query->table_projections.count(tables[i])) {
+        //     scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]], query->is_select_all, x->limit);
+        // }
         table_scan_executors[i] = scan_plan;
         table_cardinalities.push_back(sm_manager_->db_.get_table(tables[i]).row_count);
     }
