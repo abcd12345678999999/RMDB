@@ -98,6 +98,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
                 .as_name = t->cols->as_name, .agg_type = t->cols->agg_type};
                 sel_col = check_column(all_cols, sel_col);
                 query->order_by.push_back(sel_col);
+                query->is_desc.push_back(t->orderby_dir == ast::OrderByDir::OrderBy_DESC ? true : false);
             }
         }
 

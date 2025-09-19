@@ -41,6 +41,8 @@ class Query{
 
     std::vector<TabCol> order_by;
 
+    std::vector<bool> is_desc;
+
     std::vector<jointree> join_conds;
 
     std::unordered_map<std::string, std::string> alias_tab_map; // 表名对应别名的映射

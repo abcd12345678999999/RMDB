@@ -254,12 +254,22 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         if (!index_exist && !curr_conds.empty()) {
             scan_plan = std::make_shared<FilterPlan>(scan_plan, curr_conds);
         }
-        
+
+        // 处理排序的情况，如果存在排序，我们就先执行，后面就可以按照合并两个有序数组进行实现。
+        // 这样就可以大大的降低时间复杂度了，从m*n优化到了m+n。
+        // 如果存在排序的列，就给最底层所有的套上一层排序，实现起来最简单，后面待改进。
+        if (x->has_sort) {
+            for (auto & t : query->order_by) {
+                if (t.tab_name == tables[i]) {
+                    scan_plan = std::make_shared<SortPlan>(T_Sort, scan_plan, query->order_by, query->is_desc, x->limit);
+                    break;
+                }
+            }
+        }
         // 投影下推：在Scan上方添加Project节点，但是当SELECT *时不添加
         if (!query->is_select_all && query->table_projections.count(tables[i])) {
-            scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]], x->limit);
+            scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]], query->is_select_all, x->limit);
         }
-
         table_scan_executors[i] = scan_plan;
         table_cardinalities.push_back(sm_manager_->db_.get_table(tables[i]).row_count);
     }
@@ -326,6 +336,8 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
                 collect_left_tables(filter->subplan_.get());
             } else if (auto projection = dynamic_cast<const ProjectionPlan*>(p)) {
                 collect_left_tables(projection->subplan_.get());
+            } else if (auto sort = dynamic_cast<const SortPlan*>(p)) {
+                collect_left_tables(sort->subplan_.get());
             } else if (auto join = dynamic_cast<const JoinPlan*>(p)) {
                 collect_left_tables(join->left_.get());
                 collect_left_tables(join->right_.get());
@@ -348,13 +360,14 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
                 }
             }
         }
-        if (enable_sortmerge_join && !enable_nestedloop_join) {
+        if (x->has_sort) {
             plan = std::make_shared<JoinPlan>(T_SortMerge, plan, join_order[i], join_conds);
         } else {
             plan = std::make_shared<JoinPlan>(T_NestLoop, plan, join_order[i], join_conds);
         }
     }
-
+    // sort实现了下压，那么这个计算部分就没有用了，后续可以直接删除。
+    x->has_sort = false;
     return plan;
 
 }
@@ -363,11 +376,7 @@ std::shared_ptr<Plan> Planner::generate_sort_plan(std::shared_ptr<Query> query, 
 {
     auto x = std::dynamic_pointer_cast<ast::SelectStmt>(query->parse);
     if (!x->has_sort) return plan;
-    std::vector<bool> is_desc;
-    for (auto & t : x->order) {
-        is_desc.push_back(t->orderby_dir == ast::OrderByDir::OrderBy_DESC ? true : false);
-    }
-    return std::make_shared<SortPlan>(T_Sort, std::move(plan), query->order_by, is_desc, x->limit);
+    return std::make_shared<SortPlan>(T_Sort, std::move(plan), query->order_by, query->is_desc, x->limit);
 }
 
 std::shared_ptr<Plan> Planner::generate_Aggregate_plan(std::shared_ptr<Query> query, std::shared_ptr<Plan> plan)
@@ -562,6 +571,8 @@ void JoinPlan::Explain(std::ostream& os, int indent) const {
             collect_tables(filter->subplan_.get(), ts);
         } else if (auto projection = dynamic_cast<const ProjectionPlan*>(p)) {
             collect_tables(projection->subplan_.get(), ts);
+        } else if (auto sort = dynamic_cast<const SortPlan*>(p)) {
+            collect_tables(sort->subplan_.get(), ts);
         } else if (auto join = dynamic_cast<const JoinPlan*>(p)) {
             collect_tables(join->left_.get(), ts);
             collect_tables(join->right_.get(), ts);
@@ -631,6 +642,8 @@ void JoinPlan::Explain(std::ostream& os, int indent) const {
             return get_first_table(filter->subplan_.get());
         } else if (auto projection = dynamic_cast<const ProjectionPlan*>(p)) {
             return get_first_table(projection->subplan_.get());
+        }  else if (auto sort = dynamic_cast<const SortPlan*>(p)) {
+            return get_first_table(sort->subplan_.get());
         } else if (auto join = dynamic_cast<const JoinPlan*>(p)) {
             return get_first_table(join->left_.get());
         }
@@ -692,12 +705,11 @@ void ProjectionPlan::Explain(std::ostream& os, int indent) const {
 }
 
 void SortPlan::Explain(std::ostream& os, int indent) const {
-    os << std::string(indent, ' ') << "Sort";
+    print_indent(os, indent);
     if (limit_ != -1) {
         os << " (limit=" << limit_ << ")";
     }
-    os << std::endl;
-    os << std::string(indent + 2, ' ') << "-> Sort By (";
+    os << "Sort By (";
     for (size_t i = 0; i < sel_col_.size(); ++i) {
         os << sel_col_[i].col_name << (is_desc_[i] ? " desc" : " asc");
         if (i != sel_col_.size() - 1) {
@@ -705,5 +717,5 @@ void SortPlan::Explain(std::ostream& os, int indent) const {
         }
     }
     os << ")" << std::endl;
-    subplan_->Explain(os, indent + 2);
+    subplan_->Explain(os, indent + 1);
 }

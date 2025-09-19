@@ -45,6 +45,10 @@ class SortExecutor : public AbstractExecutor {
         return prev_->cols();
     };
 
+    size_t tupleLen() const override {
+        return prev_->tupleLen();
+    }
+
     void beginTuple() override { 
         prev_->beginTuple();
         while (!prev_->is_end()) {
