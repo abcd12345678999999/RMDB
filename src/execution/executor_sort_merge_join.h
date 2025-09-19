@@ -39,13 +39,6 @@ private:
         // 以期望格式写入 sorted_results.txt
         auto out_expected_file = std::fstream("sorted_results.txt", std::ios::out | std::ios::app);
         
-        // 打印左表头
-        out_expected_file << "|";
-        for (auto &col_meta: left_->cols()) {
-            out_expected_file << " " << col_meta.name << " |";
-        }
-        out_expected_file << "\n";
-
         // 左表
         for (left_->beginTuple(); !left_->is_end(); left_->nextTuple()) {
             lhs_rec_ = left_->Next();
@@ -82,7 +75,7 @@ private:
         }
         out_expected_file << "\n";
 
-        // 右表
+        // 右表先开始
         for (right_->beginTuple(); !right_->is_end(); right_->nextTuple()) {
             rhs_rec_ = right_->Next();
             // 打印记录
