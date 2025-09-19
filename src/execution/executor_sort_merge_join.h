@@ -126,6 +126,7 @@ public:
         }
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
         last_cond_ = fed_conds_[0];
+        write_sorted_results();
     }
 
     void beginTuple() override {

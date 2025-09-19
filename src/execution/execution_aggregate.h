@@ -61,6 +61,7 @@ class AggregateExecutor : public AbstractExecutor {
     }
     void beginTuple() override {
         prev_->beginTuple();
+        aggregated_records_ = std::vector<std::unique_ptr<RmRecord>>();
         if (auto x = dynamic_cast<GroupExecutor*>(prev_.get())) {
             for (auto & [_, rec] : x->grouped_records) {
                 auto record = aggregateGroup(rec);

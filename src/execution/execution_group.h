@@ -62,7 +62,7 @@ class GroupExecutor : public AbstractExecutor {
         for (auto & key : ret) {
             grouped_records.erase(key);
         }
-        if (grouped_records.size() != 0) cnt = grouped_records.begin();
+        cnt = grouped_records.begin();
     }
 
     void nextTuple() override {

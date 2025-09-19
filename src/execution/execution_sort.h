@@ -51,6 +51,7 @@ class SortExecutor : public AbstractExecutor {
 
     void beginTuple() override { 
         prev_->beginTuple();
+        cnt = std::vector<std::unique_ptr<RmRecord>>();
         while (!prev_->is_end()) {
             cnt.push_back(prev_->Next());
             prev_->nextTuple();
