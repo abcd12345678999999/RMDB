@@ -48,13 +48,11 @@ class SortExecutor : public AbstractExecutor {
     void sortAndSaveChunk() {
         std::sort(records_.begin(), records_.end(), [&] (const std::unique_ptr<RmRecord> &a, const std::unique_ptr<RmRecord> &b) {
             for (int i = 0; i < (int)cols_.size(); i++) {
-                int cmp = compare(a, b, cols_[i]);
-                if (is_desc_[i]) {
-                    if (cmp == 1) return true;
-                    else if (cmp == -1) return false;
-                }else {
-                    if (cmp == 1) return false;
-                    else if (cmp == -1) return true;
+                auto &&lhs = a->data + cols_[i].offset;
+                auto &&rhs = b->data + cols_[i].offset;
+                int cmp = ix_compare(lhs, rhs, cols_[i].type, cols_[i].len);
+                if (cmp != 0) {
+                    return is_desc_[i] ? cmp > 0 : cmp < 0;
                 }
             }
             return false;
@@ -74,13 +72,11 @@ class SortExecutor : public AbstractExecutor {
         auto compareRecords = [&](std::pair<std::unique_ptr<RmRecord>, std::ifstream *> &a,
                                   std::pair<std::unique_ptr<RmRecord>, std::ifstream *> &b) {
             for (int i = 0; i < (int)cols_.size(); i++) {
-                int cmp = compare(a.first, b.first, cols_[i]);
-                if (is_desc_[i]) {
-                    if (cmp == 1) return true;
-                    else if (cmp == -1) return false;
-                }else {
-                    if (cmp == 1) return false;
-                    else if (cmp == -1) return true;
+                auto &&lhs = a.first->data + cols_[i].offset;
+                auto &&rhs = b.first->data + cols_[i].offset;
+                int cmp = ix_compare(lhs, rhs, cols_[i].type, cols_[i].len);
+                if (cmp != 0) {
+                    return is_desc_[i] ? cmp > 0 : cmp < 0;
                 }
             }
             return false;
@@ -366,7 +362,7 @@ class SortExecutor : public AbstractExecutor {
     }
 
     bool is_end() const override {
-        return is_end_ || (limit_ != -1 && limit_ <= 0);
+        return is_end_;
     }
 
     bool is_aggregate() override {
