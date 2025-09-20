@@ -248,6 +248,15 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             index_col_names.clear();
             scan_plan = std::make_shared<ScanPlan>(T_SeqScan, sm_manager_, tables[i], curr_conds, index_col_names);
         } else {  // 存在索引
+            // 且在排序列上，不需要排序
+            if (x->has_sort) {
+                for (auto &cond: curr_conds) {
+                    if (cond.lhs_col == query->order_by[0] || cond.rhs_col == query->order_by[0]) {
+                        x->has_sort = false;
+                        break;
+                    }
+                }
+            }
             scan_plan = std::make_shared<ScanPlan>(T_IndexScan, sm_manager_, tables[i], curr_conds, index_col_names);
         }
         // 如果有条件，创建FilterPlan
@@ -296,12 +305,9 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         }
         if (semi_join_plan != nullptr) return semi_join_plan;
     }
-
-    if (!enable_nestedloop_join && enable_sortmerge_join && x->has_sort) {
-        // 处理排序的情况，如果存在排序，我们就先执行，后面就可以按照合并两个有序数组进行实现。
-        // 这样就可以大大的降低时间复杂度了，从m*n优化到了m+n。
-        // 题目只说了只会存在两张表的连接操作，所以这里我们只考虑两个表。
-        std::shared_ptr<Plan> left, right;
+    // TODO 优化 sort 转索引
+    if (x->has_sort) {
+        std::shared_ptr<Plan> left, right, table_join_executors;
         for (int i = 0; i < (int)table_scan_executors.size(); i++) {
             auto x = std::dynamic_pointer_cast<ScanPlan>(table_scan_executors[i]);
             if (x->tab_name_ == conds[0].lhs_col.tab_name) {
@@ -309,16 +315,66 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             } 
             if (x->tab_name_ == conds[0].rhs_col.tab_name) {
                 right = table_scan_executors[i];
-            } 
+            }
         }
-        if (conds[0].lhs_col == query->order_by[0] || 
-            conds[0].rhs_col == query->order_by[0]) {
-            left = std::make_shared<SortPlan>(T_Sort, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
-            right = std::make_shared<SortPlan>(T_Sort, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
-            // 不用再生成 sort 算子来排序了
-            x->has_sort = false;
-            return std::make_shared<JoinPlan>(T_Sort, std::move(left), std::move(right), conds);
+        if (left->tag != T_IndexScan && right->tag == T_IndexScan) {
+            // 为左列生成 sort
+            if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
+                // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
+                left = std::make_shared<SortPlan>(T_Sort, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
+                // 不用再生成 sort 算子来排序了
+                x->has_sort = false;
+            }
+        } else if (left->tag == T_IndexScan && right->tag != T_IndexScan) {
+            // 为右列生成 sort
+            if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
+                // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
+                right = std::make_shared<SortPlan>(T_Sort, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
+                // 不用再生成 sort 算子来排序了
+                x->has_sort = false;
+            }
+        } else if (left->tag != T_IndexScan && right->tag != T_IndexScan) {
+            if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
+                // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
+                left = std::make_shared<SortPlan>(T_Sort, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
+                right = std::make_shared<SortPlan>(T_Sort, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
+                // 不用再生成 sort 算子来排序了
+                x->has_sort = false;
+            }
+        } else if (left->tag == T_IndexScan && right->tag == T_IndexScan) {
+            if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
+                x->has_sort = false;
+            }
         }
+        // 建立join
+        // 判断使用哪种join方式
+        if (enable_nestedloop_join && enable_sortmerge_join) {
+            // 默认nested loop join
+            table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right),
+                                                                std::move(conds));
+        } else if (enable_nestedloop_join) {
+            table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right),
+                                                                std::move(conds));
+        } else if (enable_sortmerge_join) {
+            // 默认是 sortmerge，这里要判断是否真正满足
+            if ((left->tag == T_Sort || left->tag == T_IndexScan) && (
+                    right->tag == T_Sort || right->tag == T_IndexScan)) {
+                table_join_executors = std::make_shared<JoinPlan>(T_SortMerge, std::move(left), std::move(right),
+                                                                    std::move(conds));
+            } else {
+                // ticky 把嵌套连接变成归并连接来加速
+                // left = std::make_shared<SortPlan>(T_Sort, std::move(left), it->lhs_col,
+                //                                   false);
+                // right = std::make_shared<SortPlan>(T_Sort, std::move(right), it->rhs_col,
+                //                                    false);
+                table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right),
+                                                                    std::move(conds));
+            }
+        } else {
+            // error
+            throw RMDBError("No join executor selected!");
+        }
+        return table_join_executors;
     }
     
     // 两表的连接价值就是记录的个数，每次需要两个表连接价值最小，从最小的方案开始就是最合适的。
