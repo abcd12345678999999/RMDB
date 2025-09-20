@@ -63,6 +63,9 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
         // get_clause是将语法树中的codes赋值到query的conds中去。
         // check_clause是分析query中where语句是否合法，比如判断where语句中操作符两边的类型是否一致等功能。
 
+        if (x->has_sort) {
+            query->sort_bys = check_column(all_cols, {x->order->cols->tab_name, x->order->cols->col_name});
+        }
         //处理where条件
         get_clause(x->conds, query->conds);
         check_clause(query->tables, query->conds);

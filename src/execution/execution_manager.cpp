@@ -134,6 +134,9 @@ void QlManager::run_cmd_utility(std::shared_ptr<Plan> plan, txn_id_t *txn_id, Co
         switch (x->set_knob_type_)
         {
         case ast::SetKnobType::EnableNestLoop: {
+            if (planner_ == nullptr) {
+                std::cout << 222 << std::endl;
+            }
             planner_->set_enable_nestedloop_join(x->bool_value_);
             break;
         }

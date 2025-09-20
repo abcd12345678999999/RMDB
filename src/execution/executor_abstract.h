@@ -14,6 +14,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution_defs.h"
 #include "index/ix.h"
 #include "system/sm.h"
+#include <sstream>
 
 class AbstractExecutor {
    public:
@@ -51,6 +52,25 @@ class AbstractExecutor {
             throw ColumnNotFoundError(target.tab_name + '.' + target.col_name);
         }
         return pos;
+    }
+
+    static inline int compare(const char *a, const char *b, int col_len, ColType col_type) {
+        switch (col_type) {
+            case TYPE_INT: {
+                const int ai = *reinterpret_cast<const int *>(a);
+                const int bi = *reinterpret_cast<const int *>(b);
+                return (ai > bi) - (ai < bi);
+            }
+            case TYPE_FLOAT: {
+                const float af = *reinterpret_cast<const float *>(a);
+                const float bf = *reinterpret_cast<const float *>(b);
+                return (af > bf) - (af < bf);
+            }
+            case TYPE_STRING:
+                return memcmp(a, b, col_len);
+            default:
+                throw InternalError("Unexpected data type！");
+        }
     }
 
     static int compare(const char* lhs, const char* rhs, ColType lhs_type, ColType rhs_type, int len) {

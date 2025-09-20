@@ -72,4 +72,6 @@ class ProjectionExecutor : public AbstractExecutor {
 
     Rid& rid() override { return _abstract_rid; }
 
+    size_t tupleLen() const { return len_; };
+
 };

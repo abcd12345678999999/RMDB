@@ -150,13 +150,24 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         // int index_no = get_indexNo(tables[i], curr_conds);
         std::vector<std::string> index_col_names;
         bool index_exist = get_index_cols(tables[i], curr_conds, index_col_names);
-        if (index_exist == false) {  // 该表没有索引
+        if (index_exist == false) {
+            // 该表没有索引
             index_col_names.clear();
-            table_scan_executors[i] = 
-                std::make_shared<ScanPlan>(T_SeqScan, sm_manager_, tables[i], curr_conds, index_col_names);
-        } else {  // 存在索引
             table_scan_executors[i] =
-                std::make_shared<ScanPlan>(T_IndexScan, sm_manager_, tables[i], curr_conds, index_col_names);
+                    std::make_shared<ScanPlan>(T_SeqScan, sm_manager_, tables[i], curr_conds, index_col_names);
+        } else {
+            // 存在索引
+            // 且在排序列上，不需要排序
+            if (x->has_sort) {
+                for (auto &cond: curr_conds) {
+                    if (cond.lhs_col == query->sort_bys || cond.rhs_col == query->sort_bys) {
+                        x->has_sort = false;
+                        break;
+                    }
+                }
+            }
+            table_scan_executors[i] =
+                    std::make_shared<ScanPlan>(T_IndexScan, sm_manager_, tables[i], curr_conds, index_col_names);
         }
     }
     // 只有一个表，不需要join。
@@ -186,6 +197,71 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             left = pop_scan(scantbl, it->lhs_col.tab_name, joined_tables, table_scan_executors);
             right = pop_scan(scantbl, it->rhs_col.tab_name, joined_tables, table_scan_executors);
             std::vector<Condition> join_conds{*it};
+
+            auto left_plan = std::dynamic_pointer_cast<ScanPlan>(left);
+            // TODO 这里是优化成index
+            if (left_plan->tag != T_IndexScan) {
+                std::vector<std::string> index_col_names;
+                bool index_exist = get_index_cols(it->lhs_col.tab_name, join_conds, index_col_names);
+                if (index_exist) {
+                    left_plan->tag = T_IndexScan;
+                    left_plan->conds_ = join_conds;
+                    left_plan->index_col_names_ = std::move(index_col_names);
+                }
+                index_col_names.clear();
+            }
+
+            auto right_conds = join_conds;
+            std::swap(right_conds[0].lhs_col, right_conds[0].rhs_col);
+            auto right_plan = std::dynamic_pointer_cast<ScanPlan>(right);
+            if (right_plan->tag != T_IndexScan) {
+                std::vector<std::string> index_col_names;
+                bool index_exist = get_index_cols(it->rhs_col.tab_name, right_conds, index_col_names);
+                if (index_exist) {
+                    right_plan->tag = T_IndexScan;
+                    right_plan->conds_ = std::move(right_conds);
+                    right_plan->index_col_names_ = std::move(index_col_names);
+                }
+                index_col_names.clear();
+            }
+
+            if (x->has_sort) {
+                if (left->tag != T_IndexScan && right->tag == T_IndexScan) {
+                    // 为左列生成 sort
+                    if (join_conds[0].lhs_col == query->sort_bys || join_conds[0].rhs_col == query->sort_bys) {
+                        // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
+                        left = std::make_shared<SortPlan>(T_Sort, std::move(left), it->lhs_col,
+                                                          x->order->orderby_dir == ast::OrderBy_DESC);
+                        // 不用再生成 sort 算子来排序了
+                        x->has_sort = false;
+                    }
+                } else if (left->tag == T_IndexScan && right->tag != T_IndexScan) {
+                    // 为右列生成 sort
+                    if (join_conds[0].lhs_col == query->sort_bys || join_conds[0].rhs_col == query->sort_bys) {
+                        // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
+                        right = std::make_shared<SortPlan>(T_Sort, std::move(right), it->rhs_col,
+                                                           x->order->orderby_dir == ast::OrderBy_DESC);
+                        // 不用再生成 sort 算子来排序了
+                        x->has_sort = false;
+                    }
+                } else if (left->tag != T_IndexScan && right->tag != T_IndexScan) {
+                    if (join_conds[0].lhs_col == query->sort_bys || join_conds[0].rhs_col == query->sort_bys) {
+                        // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
+                        left = std::make_shared<SortPlan>(T_Sort, std::move(left), it->lhs_col,
+                                                          x->order->orderby_dir == ast::OrderBy_DESC);
+                        right = std::make_shared<SortPlan>(T_Sort, std::move(right), it->rhs_col,
+                                                           x->order->orderby_dir == ast::OrderBy_DESC);
+                        // 不用再生成 sort 算子来排序了
+                        x->has_sort = false;
+                    }
+                } else if (left->tag == T_IndexScan && right->tag == T_IndexScan) {
+                    if (join_conds[0].lhs_col == query->sort_bys || join_conds[0].rhs_col == query->sort_bys) {
+                        x->has_sort = false;
+                    }
+                }
+            }
+
+
             //建立join
             // 判断使用哪种join方式
             if(enable_nestedloop_join && enable_sortmerge_join) {
@@ -194,7 +270,14 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             } else if(enable_nestedloop_join) {
                 table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right), join_conds);
             } else if(enable_sortmerge_join) {
-                table_join_executors = std::make_shared<JoinPlan>(T_SortMerge, std::move(left), std::move(right), join_conds);
+                if ((left->tag == T_Sort || left->tag == T_IndexScan) && (
+                        right->tag == T_Sort || right->tag == T_IndexScan)) {
+                    table_join_executors = std::make_shared<JoinPlan>(T_SortMerge, std::move(left), std::move(right),
+                                                                      std::move(join_conds));
+                } else {
+                    table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right),
+                                                                      std::move(join_conds));
+                }
             } else {
                 // error
                 throw RMDBError("No join executor selected!");
@@ -268,19 +351,19 @@ std::shared_ptr<Plan> Planner::generate_sort_plan(std::shared_ptr<Query> query, 
     if(!x->has_sort) {
         return plan;
     }
-    std::vector<std::string> tables = query->tables;
-    std::vector<ColMeta> all_cols;
-    for (auto &sel_tab_name : tables) {
-        // 这里db_不能写成get_db(), 注意要传指针
-        const auto &sel_tab_cols = sm_manager_->db_.get_table(sel_tab_name).cols;
-        all_cols.insert(all_cols.end(), sel_tab_cols.begin(), sel_tab_cols.end());
-    }
-    TabCol sel_col;
-    for (auto &col : all_cols) {
-        if(col.name.compare(x->order->cols->col_name) == 0 )
-        sel_col = {.tab_name = col.tab_name, .col_name = col.name};
-    }
-    return std::make_shared<SortPlan>(T_Sort, std::move(plan), sel_col, 
+    // std::vector<std::string> tables = query->tables;
+    // std::vector<ColMeta> all_cols;
+    // for (auto &sel_tab_name : tables) {
+    //     // 这里db_不能写成get_db(), 注意要传指针
+    //     const auto &sel_tab_cols = sm_manager_->db_.get_table(sel_tab_name).cols;
+    //     all_cols.insert(all_cols.end(), sel_tab_cols.begin(), sel_tab_cols.end());
+    // }
+    // TabCol sel_col;
+    // for (auto &col : all_cols) {
+    //     if(col.name.compare(x->order->cols->col_name) == 0 )
+    //     sel_col = {.tab_name = col.tab_name, .col_name = col.name};
+    // }
+    return std::make_shared<SortPlan>(T_Sort, std::move(plan), query->sort_bys, 
                                     x->order->orderby_dir == ast::OrderBy_DESC);
 }
 
