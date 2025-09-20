@@ -248,15 +248,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             index_col_names.clear();
             scan_plan = std::make_shared<ScanPlan>(T_SeqScan, sm_manager_, tables[i], curr_conds, index_col_names);
         } else {  // 存在索引
-            // 且在排序列上，不需要排序
-            if (x->has_sort) {
-                for (auto &cond: curr_conds) {
-                    if (cond.lhs_col == query->order_by[0] || cond.rhs_col == query->order_by[0]) {
-                        x->has_sort = false;
-                        break;
-                    }
-                }
-            }
             scan_plan = std::make_shared<ScanPlan>(T_IndexScan, sm_manager_, tables[i], curr_conds, index_col_names);
         }
         // 如果有条件，创建FilterPlan
@@ -305,7 +296,8 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         }
         if (semi_join_plan != nullptr) return semi_join_plan;
     }
-    // TODO 优化 sort 转索引
+
+    // TODO 优化 sort 转索引, 这里值考虑两表连接。
     if (x->has_sort) {
         std::shared_ptr<Plan> left, right, table_join_executors;
         for (int i = 0; i < (int)table_scan_executors.size(); i++) {
@@ -315,13 +307,13 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             } 
             if (x->tab_name_ == conds[0].rhs_col.tab_name) {
                 right = table_scan_executors[i];
-            }
+            } 
         }
         if (left->tag != T_IndexScan && right->tag == T_IndexScan) {
             // 为左列生成 sort
             if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
                 // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
-                left = std::make_shared<SortPlan>(T_Sort, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
+                left = std::make_shared<SortPlan>(T_SortMerge, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
                 // 不用再生成 sort 算子来排序了
                 x->has_sort = false;
             }
@@ -329,15 +321,15 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             // 为右列生成 sort
             if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
                 // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
-                right = std::make_shared<SortPlan>(T_Sort, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
+                right = std::make_shared<SortPlan>(T_SortMerge, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
                 // 不用再生成 sort 算子来排序了
                 x->has_sort = false;
             }
         } else if (left->tag != T_IndexScan && right->tag != T_IndexScan) {
             if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
                 // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
-                left = std::make_shared<SortPlan>(T_Sort, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
-                right = std::make_shared<SortPlan>(T_Sort, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
+                left = std::make_shared<SortPlan>(T_SortMerge, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
+                right = std::make_shared<SortPlan>(T_SortMerge, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
                 // 不用再生成 sort 算子来排序了
                 x->has_sort = false;
             }
@@ -346,6 +338,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
                 x->has_sort = false;
             }
         }
+        
         // 建立join
         // 判断使用哪种join方式
         if (enable_nestedloop_join && enable_sortmerge_join) {
@@ -376,7 +369,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
         }
         return table_join_executors;
     }
-    
     // 两表的连接价值就是记录的个数，每次需要两个表连接价值最小，从最小的方案开始就是最合适的。
     // 从剩余表中依次选择价值最小的表，放入到join_order中去。
     for (int k = 0; k < tables.size(); k++) {
