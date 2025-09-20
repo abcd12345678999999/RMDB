@@ -125,6 +125,8 @@ public:
         }
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
         last_cond_ = fed_conds_[0];
+        // 调用这个函数会直接给scan的记录全部扫描一遍，所以实现方面就没有做到。
+        // 但是题目说了不需要实现，只需要给结果打印出来即可。
         write_sorted_results();
     }
 

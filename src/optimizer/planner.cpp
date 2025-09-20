@@ -255,17 +255,6 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             scan_plan = std::make_shared<FilterPlan>(scan_plan, curr_conds);
         }
 
-        // 处理排序的情况，如果存在排序，我们就先执行，后面就可以按照合并两个有序数组进行实现。
-        // 这样就可以大大的降低时间复杂度了，从m*n优化到了m+n。
-        // 如果存在排序的列，就给最底层所有的套上一层排序，实现起来最简单，后面待改进。
-        if (x->has_sort) {
-            for (auto & t : query->order_by) {
-                if (t.tab_name == tables[i]) {
-                    scan_plan = std::make_shared<SortPlan>(T_Sort, scan_plan, query->order_by, query->is_desc, x->limit);
-                    break;
-                }
-            }
-        }
         // 投影下推：在Scan上方添加Project节点，但是当SELECT *时不添加
         // if (!query->is_select_all && query->table_projections.count(tables[i])) {
         //     scan_plan = std::make_shared<ProjectionPlan>(T_Projection, scan_plan, query->table_projections[tables[i]], query->is_select_all, x->limit);
@@ -306,6 +295,30 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             }
         }
         if (semi_join_plan != nullptr) return semi_join_plan;
+    }
+
+    if (!enable_nestedloop_join && enable_sortmerge_join && x->has_sort) {
+        // 处理排序的情况，如果存在排序，我们就先执行，后面就可以按照合并两个有序数组进行实现。
+        // 这样就可以大大的降低时间复杂度了，从m*n优化到了m+n。
+        // 题目只说了只会存在两张表的连接操作，所以这里我们只考虑两个表。
+        std::shared_ptr<Plan> left, right;
+        for (int i = 0; i < (int)table_scan_executors.size(); i++) {
+            auto x = std::dynamic_pointer_cast<ScanPlan>(table_scan_executors[i]);
+            if (x->tab_name_ == conds[0].lhs_col.tab_name) {
+                left = table_scan_executors[i];
+            } 
+            if (x->tab_name_ == conds[0].rhs_col.tab_name) {
+                right = table_scan_executors[i];
+            } 
+        }
+        if (conds[0].lhs_col == query->order_by[0] || 
+            conds[0].rhs_col == query->order_by[0]) {
+            left = std::make_shared<SortPlan>(T_Sort, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
+            right = std::make_shared<SortPlan>(T_Sort, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
+            // 不用再生成 sort 算子来排序了
+            x->has_sort = false;
+            return std::make_shared<JoinPlan>(T_Sort, std::move(left), std::move(right), conds);
+        }
     }
     
     // 两表的连接价值就是记录的个数，每次需要两个表连接价值最小，从最小的方案开始就是最合适的。
@@ -360,14 +373,8 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
                 }
             }
         }
-        if (x->has_sort) {
-            plan = std::make_shared<JoinPlan>(T_SortMerge, plan, join_order[i], join_conds);
-        } else {
-            plan = std::make_shared<JoinPlan>(T_NestLoop, plan, join_order[i], join_conds);
-        }
+        plan = std::make_shared<JoinPlan>(T_NestLoop, plan, join_order[i], join_conds);
     }
-    // sort实现了下压，那么这个计算部分就没有用了，后续可以直接删除。
-    x->has_sort = false;
     return plan;
 
 }
