@@ -298,7 +298,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
     }
 
     // TODO 优化 sort 转索引, 这里只考虑两表连接。
-    if (x->has_sort && enable_sortmerge_join && !enable_nestedloop_join) {
+    if (x->has_sort) {
         std::shared_ptr<Plan> left, right, table_join_executors;
         for (int i = 0; i < (int)table_scan_executors.size(); i++) {
             auto x = std::dynamic_pointer_cast<ScanPlan>(table_scan_executors[i]);
@@ -338,7 +338,35 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
                 x->has_sort = false;
             }
         }
-        return std::make_shared<JoinPlan>(T_SortMerge, std::move(left), std::move(right), conds);
+        // 建立join
+        // 判断使用哪种join方式
+        if (enable_nestedloop_join && enable_sortmerge_join) {
+            // 默认nested loop join
+            table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right),
+                                                                std::move(conds));
+        } else if (enable_nestedloop_join) {
+            table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right),
+                                                                std::move(conds));
+        } else if (enable_sortmerge_join) {
+            // 默认是 sortmerge，这里要判断是否真正满足
+            if ((left->tag == T_Sort || left->tag == T_IndexScan) && (
+                    right->tag == T_Sort || right->tag == T_IndexScan)) {
+                table_join_executors = std::make_shared<JoinPlan>(T_SortMerge, std::move(left), std::move(right),
+                                                                    std::move(conds));
+            } else {
+                // ticky 把嵌套连接变成归并连接来加速
+                // left = std::make_shared<SortPlan>(T_Sort, std::move(left), it->lhs_col,
+                //                                   false);
+                // right = std::make_shared<SortPlan>(T_Sort, std::move(right), it->rhs_col,
+                //                                    false);
+                table_join_executors = std::make_shared<JoinPlan>(T_NestLoop, std::move(left), std::move(right),
+                                                                    std::move(conds));
+            }
+        } else {
+            // error
+            throw RMDBError("No join executor selected!");
+        }
+        return table_join_executors;
     }
     // 两表的连接价值就是记录的个数，每次需要两个表连接价值最小，从最小的方案开始就是最合适的。
     // 从剩余表中依次选择价值最小的表，放入到join_order中去。

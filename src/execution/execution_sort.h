@@ -156,53 +156,53 @@ class SortExecutor : public AbstractExecutor {
         filename_ = std::move(temp_files_[0]);
         temp_files_.clear();
 
-        // outfile_.open(filename_, std::ios::in | std::ios::binary);
+        outfile_.open(filename_, std::ios::in | std::ios::binary);
 
-        // // 以期望格式写入 sorted_results.txt
-        // out_expected_file_.open("sorted_results.txt", std::ios::out | std::ios::app);
+        // 以期望格式写入 sorted_results.txt
+        out_expected_file_.open("sorted_results.txt", std::ios::out | std::ios::app);
 
-        // // 打印表头
-        // out_expected_file_ << "|";
-        // for (auto &col_meta: prev_->cols()) {
-        //     out_expected_file_ << " " << col_meta.name << " |";
-        // }
-        // out_expected_file_ << "\n";
+        // 打印表头
+        out_expected_file_ << "|";
+        for (auto &col_meta: prev_->cols()) {
+            out_expected_file_ << " " << col_meta.name << " |";
+        }
+        out_expected_file_ << "\n";
 
-        // while (true) {
-        //     current_tuple_ = std::make_unique<RmRecord>(len_);
-        //     outfile_.read(current_tuple_->data, current_tuple_->size);
-        //     if (outfile_.gcount() > 0) {
-        //         // 打印记录
-        //         std::vector<std::string> columns;
-        //         columns.reserve(prev_->cols().size());
+        while (true) {
+            current_tuple_ = std::make_unique<RmRecord>(len_);
+            outfile_.read(current_tuple_->data, current_tuple_->size);
+            if (outfile_.gcount() > 0) {
+                // 打印记录
+                std::vector<std::string> columns;
+                columns.reserve(prev_->cols().size());
 
-        //         for (auto &col: prev_->cols()) {
-        //             std::string col_str;
-        //             char *rec_buf = current_tuple_->data + col.offset;
-        //             if (col.type == TYPE_INT) {
-        //                 col_str = std::to_string(*(int *) rec_buf);
-        //             } else if (col.type == TYPE_FLOAT) {
-        //                 col_str = std::to_string(*(float *) rec_buf);
-        //             } else if (col.type == TYPE_STRING) {
-        //                 col_str = std::string((char *) rec_buf, col.len);
-        //                 col_str.resize(strlen(col_str.c_str()));
-        //             }
-        //             columns.emplace_back(col_str);
-        //         }
+                for (auto &col: prev_->cols()) {
+                    std::string col_str;
+                    char *rec_buf = current_tuple_->data + col.offset;
+                    if (col.type == TYPE_INT) {
+                        col_str = std::to_string(*(int *) rec_buf);
+                    } else if (col.type == TYPE_FLOAT) {
+                        col_str = std::to_string(*(float *) rec_buf);
+                    } else if (col.type == TYPE_STRING) {
+                        col_str = std::string((char *) rec_buf, col.len);
+                        col_str.resize(strlen(col_str.c_str()));
+                    }
+                    columns.emplace_back(col_str);
+                }
 
-        //         // 打印记录
-        //         out_expected_file_ << "|";
-        //         for (auto &col: columns) {
-        //             out_expected_file_ << " " << col << " |";
-        //         }
-        //         out_expected_file_ << "\n";
-        //     } else {
-        //         break;
-        //     }
-        // }
+                // 打印记录
+                out_expected_file_ << "|";
+                for (auto &col: columns) {
+                    out_expected_file_ << " " << col << " |";
+                }
+                out_expected_file_ << "\n";
+            } else {
+                break;
+            }
+        }
 
-        // outfile_.close();
-        // out_expected_file_.close();
+        outfile_.close();
+        out_expected_file_.close();
     }
 
    public:
@@ -277,6 +277,7 @@ class SortExecutor : public AbstractExecutor {
     }
 
     void nextTuple() override {
+        if (limit_ != -1) limit_--;
         if (!records_.empty()) {
             current_tuple_ = std::move(records_.front());
             records_.pop_front();
@@ -307,7 +308,7 @@ class SortExecutor : public AbstractExecutor {
     }
 
     bool is_end() const override {
-        return is_end_;
+        return is_end_ || (limit_ != -1 && limit_ <= 0);
     }
 
     bool is_aggregate() override {
