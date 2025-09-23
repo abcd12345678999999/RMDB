@@ -46,6 +46,7 @@ class SortExecutor : public AbstractExecutor {
 
     // 排序一部分元组并放入块（临时文件）中
     void sortAndSaveChunk() {
+        // 给满足小于等于缓冲池大小的全部加入内存，然后进行排序。
         std::sort(records_.begin(), records_.end(), [&] (const std::unique_ptr<RmRecord> &a, const std::unique_ptr<RmRecord> &b) {
             for (int i = 0; i < (int)cols_.size(); i++) {
                 auto &&lhs = a->data + cols_[i].offset;
@@ -57,7 +58,7 @@ class SortExecutor : public AbstractExecutor {
             }
             return false;
         });
-
+        // 将排序好的这个部分写到temp_file中去，记录下来。
         std::string temp_filename = "sorted_chunk_" + std::to_string(temp_files_.size()) + ".tmp";
         std::ofstream temp_file(temp_filename, std::ios::out | std::ios::binary);
         for (const auto &record: records_) {
@@ -67,9 +68,10 @@ class SortExecutor : public AbstractExecutor {
         temp_files_.emplace_back(temp_filename);
         records_.clear();
     }
-
+    // 打印数组到sort_result中去。
     void print() {
         assert(temp_files_.size() == 1);
+
         // 最终排序好的文件名
         filename_ = std::move(temp_files_[0]);
         temp_files_.clear();
@@ -122,8 +124,9 @@ class SortExecutor : public AbstractExecutor {
         outfile_.close();
         out_expected_file_.close();
     }
-
+    // 合并每一个文件存储的信息，最终变为一个块。
     void mergeSortedChunks() {
+        // 自定义堆排序。
         auto compareRecords = [&](std::pair<std::unique_ptr<RmRecord>, std::ifstream *> &a,
                                   std::pair<std::unique_ptr<RmRecord>, std::ifstream *> &b) {
             for (int i = 0; i < (int)cols_.size(); i++) {
@@ -131,7 +134,7 @@ class SortExecutor : public AbstractExecutor {
                 auto &&rhs = b.first->data + cols_[i].offset;
                 int cmp = ix_compare(lhs, rhs, cols_[i].type, cols_[i].len);
                 if (cmp != 0) {
-                    return is_desc_[i] ? cmp > 0 : cmp < 0;
+                    return is_desc_[i] ? cmp < 0 : cmp > 0;
                 }
             }
             return false;
@@ -139,8 +142,8 @@ class SortExecutor : public AbstractExecutor {
 
         std::priority_queue<
             std::pair<std::unique_ptr<RmRecord>, std::ifstream *>,
-            std::vector<std::pair<std::unique_ptr<RmRecord>, std::ifstream *> >,
-            decltype(compareRecords)> min_heap(compareRecords);
+            std::vector<std::pair<std::unique_ptr<RmRecord>, std::ifstream *>>,
+            decltype(compareRecords) > min_heap(compareRecords);
 
         // 必须要支持多级归并排序，因为系统可以使用的文件描述符有限，超过使用限制会发生阻塞
         // 排序阶段，已经完成了第几级排序
@@ -153,18 +156,17 @@ class SortExecutor : public AbstractExecutor {
 
         // 最后归并为一个排好序的文件
         while (temp_files_.size() > 1) {
-            std::size_t total_files = temp_files_.size();
-            std::size_t processed_files = 0;
+            std::size_t total_files = temp_files_.size(); // 当层操作的总次数
+            std::size_t processed_files = 0; // 当层操作到了第几个。
 
             while (processed_files < total_files) {
-                std::vector<std::ifstream> temp_file_streams;
-                temp_file_streams.reserve(batch_size);
-
+                std::vector<std::ifstream> temp_file_streams; // 临时操作文件
+                // 将batch_size个放入，并且判断此时是否会超过总长度（最后一组可能不满）。
                 for (size_t i = 0; i < batch_size && processed_files < total_files; ++i, ++processed_files) {
                     const auto &filename = temp_files_[processed_files];
                     temp_file_streams.emplace_back(filename, std::ios::in | std::ios::binary);
                 }
-
+                // 初始化最小堆，将每一个文件的第一个元素放入到最小堆中去，每次选出最小的写入。
                 for (auto &file_stream: temp_file_streams) {
                     auto record = std::make_unique<RmRecord>(len_);
                     file_stream.read(record->data, record->size);
@@ -178,7 +180,7 @@ class SortExecutor : public AbstractExecutor {
                 std::ofstream temp_file(temp_filename, std::ios::out | std::ios::binary);
                 level_temp_files.emplace_back(std::move(temp_filename));
 
-                // 放到第 level 阶段临时文件中
+                // 放到第 level 阶段临时文件中, 并且进行堆模拟，将两个文件合并为一个文件。
                 while (!min_heap.empty()) {
                     auto &[record, file_stream] = min_heap.top();
                     temp_file.write(record->data, record->size);
@@ -195,11 +197,11 @@ class SortExecutor : public AbstractExecutor {
                 temp_file.close();
             }
 
-            // 清除临时文件
+            // 清除之前的临时文件
             for (auto &temp_file: temp_files_) {
                 unlink(temp_file.c_str());
             }
-
+            // 然后将本层执行的临时文件赋值给总文件，不断地进行迭代循环。
             temp_files_ = std::move(level_temp_files);
             level_temp_files.clear();
             ++level;
@@ -225,54 +227,13 @@ class SortExecutor : public AbstractExecutor {
     };
 
     size_t tupleLen() const override {
-        return prev_->tupleLen();
+        return len_;
     }
 
     void beginTuple() override {
-        
         records_.clear();
         temp_files_.clear();
         current_tuple_ = nullptr;
-
-        // struct stat st;
-        // 当前算子排序过了，已经存在排序结果文件
-        if (!filename_.empty()) {
-            // 可能是算子结束进来的，也有可能是到一部分重新开始了
-            if (!is_end_) {
-                outfile_.close();
-            }
-
-            // 记得一定要重置，否则读到文件尾后算子会一直保持结束状态
-            is_end_ = false;
-
-            outfile_.open(filename_, std::ios::in | std::ios::binary);
-            if (!outfile_.is_open()) {
-                std::stringstream s;
-                s << "Failed to open file: " << std::strerror(errno);
-                throw InternalError(s.str());
-            }
-
-            // 缓存记录
-            do {
-                current_tuple_ = std::make_unique<RmRecord>(len_);
-                outfile_.read(current_tuple_->data, current_tuple_->size);
-                if (outfile_.gcount() == 0) {
-                    break;
-                }
-                records_.emplace_back(std::move(current_tuple_));
-            } while (records_.size() < MAX_CHUNK_SIZE);
-
-            if (!records_.empty()) {
-                current_tuple_ = std::move(records_.front());
-                records_.pop_front();
-            } else {
-                is_end_ = true;
-                current_tuple_ = nullptr;
-                outfile_.close();
-            }
-            return;
-        }
-
         is_end_ = false;
         // 内存中可能放不下，实现外部排序
         for (prev_->beginTuple(); !prev_->is_end(); prev_->nextTuple()) {
@@ -299,7 +260,7 @@ class SortExecutor : public AbstractExecutor {
         // 读模式
         outfile_.open(filename_, std::ios::in | std::ios::binary);
 
-        // 缓存记录
+        // 缓存记录，每次最多值可以读取MAX_CHUNK_SIZE多个。
         do {
             current_tuple_ = std::make_unique<RmRecord>(len_);
             outfile_.read(current_tuple_->data, current_tuple_->size);
