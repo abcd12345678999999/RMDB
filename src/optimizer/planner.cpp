@@ -298,7 +298,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
     }
 
     // TODO 优化 sort 转索引, 这里只考虑两表连接。
-    if (x->has_sort) {
+    if (x->has_sort && !conds.empty()) {
         std::shared_ptr<Plan> left, right, table_join_executors;
         for (int i = 0; i < (int)table_scan_executors.size(); i++) {
             auto x = std::dynamic_pointer_cast<ScanPlan>(table_scan_executors[i]);
@@ -313,7 +313,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             // 为左列生成 sort
             if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
                 // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
-                left = std::make_shared<SortPlan>(T_SortMerge, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
+                left = std::make_shared<SortPlan>(T_Sort, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
                 // 不用再生成 sort 算子来排序了
                 x->has_sort = false;
             }
@@ -321,15 +321,15 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             // 为右列生成 sort
             if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
                 // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
-                right = std::make_shared<SortPlan>(T_SortMerge, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
+                right = std::make_shared<SortPlan>(T_Sort, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
                 // 不用再生成 sort 算子来排序了
                 x->has_sort = false;
             }
         } else if (left->tag != T_IndexScan && right->tag != T_IndexScan) {
             if (conds[0].lhs_col == query->order_by[0] || conds[0].rhs_col == query->order_by[0]) {
                 // TODO 检查排序列是否就是连接列，检查排序列上是否有索引
-                left = std::make_shared<SortPlan>(T_SortMerge, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
-                right = std::make_shared<SortPlan>(T_SortMerge, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
+                left = std::make_shared<SortPlan>(T_Sort, std::move(left), std::vector<TabCol>{conds[0].lhs_col}, query->is_desc, x->limit);
+                right = std::make_shared<SortPlan>(T_Sort, std::move(right), std::vector<TabCol>{conds[0].rhs_col}, query->is_desc, x->limit);
                 // 不用再生成 sort 算子来排序了
                 x->has_sort = false;
             }
