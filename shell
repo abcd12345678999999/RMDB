@@ -2,6 +2,6 @@
 git init
 git add .
 git commit -m "索引部分"
-git branch -d thrid_question
-git branch thrid_question
-git push thrid thrid_question
+git branch -d sss
+git branch sss
+git push thrid sss

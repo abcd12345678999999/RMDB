@@ -29,12 +29,12 @@ bool LRUReplacer::victim(frame_id_t* frame_id) {
     // Todo:
     //  利用lru_replacer中的LRUlist_,LRUHash_实现LRU策略
     //  选择合适的frame指定为淘汰页面,赋值给*frame_id
-    if (Size() == 0) {
+    if (LRUlist_.empty()) {
+        *frame_id = INVALID_FRAME_ID;
         return false;
     }
-    int back_frame_id = LRUlist_.back();//获取最久未用的帧id
-    *frame_id = back_frame_id;
-    LRUhash_.erase(back_frame_id);//在hash表和链表中删除帧的记录。
+    *frame_id = LRUlist_.back();
+    LRUhash_.erase(*frame_id);//删除记录
     LRUlist_.pop_back();
     return true;
 }
@@ -48,9 +48,9 @@ void LRUReplacer::pin(frame_id_t frame_id) {
     // Todo:
     // 固定指定id的frame
     // 在数据结构中移除该frame
-    if (LRUhash_.count(frame_id)) {// 判断是否在hash的集合里
-        LRUlist_.erase(LRUhash_[frame_id]);// 用hash集合找到当前帧在LRUlist的位置，并进行删除。
-        LRUhash_.erase(frame_id); // 然后再从hash集合中删去。
+    if (LRUhash_.count(frame_id)) {//在hash的集合里
+        LRUlist_.erase(LRUhash_[frame_id]);//在LRU中删除
+        LRUhash_.erase(frame_id);
     }
 }
 
@@ -63,10 +63,10 @@ void LRUReplacer::unpin(frame_id_t frame_id) {
     //  支持并发锁
     //  选择一个frame取消固定
     std::scoped_lock lock{latch_};
-    if (!LRUhash_.count(frame_id)) {//如果不存在hash表中则进行操作
-        if (Size() >= max_size_) return; // 如果LRU替换器已满，则不进行任何操作。
-        LRUlist_.push_front(frame_id);//加入LRU替换器，放入当前链表的头部。
-        LRUhash_[frame_id] = LRUlist_.begin();// 并且用hash集合记录当前frame_id在链表中的位置，方便后续查找。
+    if (!LRUhash_.count(frame_id)) {//不在原来的队列中
+        if (Size() >= max_size_) return;
+        LRUlist_.emplace_front(frame_id);//加可淘汰列
+        LRUhash_.emplace(frame_id, LRUlist_.begin());
     }
 }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+
 #include <queue>
 
 #define MAX_CHUNK_SIZE 5
@@ -24,6 +25,7 @@ private:
     // 为每个 sort 算子实例分配一个 ID
     size_t id_;
     bool is_end_;
+    
 
     static std::size_t generateID() {
         static size_t current_id = 0;
@@ -37,8 +39,8 @@ private:
                       auto &&lhs = l_rec->data + cols_.offset;
                       auto &&rhs = r_rec->data + cols_.offset;
                       return is_desc_
-                                 ? compare(lhs, rhs, cols_.len, cols_.type) > 0
-                                 : compare(lhs, rhs, cols_.len, cols_.type) < 0;
+                                 ? compare(lhs, rhs, cols_.type, cols_.type,cols_.len) > 0
+                                 : compare(lhs, rhs, cols_.type, cols_.type,cols_.len) < 0;
                   });
 
         std::string temp_filename = "sorted_chunk_" + std::to_string(temp_files_.size()) + ".tmp";
@@ -57,8 +59,8 @@ private:
             auto &&lhs = a.first->data + cols_.offset;
             auto &&rhs = b.first->data + cols_.offset;
             return is_desc_
-                       ? compare(lhs, rhs, cols_.len, cols_.type) < 0
-                       : compare(lhs, rhs, cols_.len, cols_.type) > 0;
+                       ? compare(lhs, rhs, cols_.type, cols_.type,cols_.len) < 0
+                       : compare(lhs, rhs, cols_.type, cols_.type,cols_.len) > 0;
         };
 
         std::priority_queue<
@@ -185,6 +187,7 @@ private:
     }
 
 public:
+    bool is_agg_sort;
     SortExecutor(std::unique_ptr<AbstractExecutor> prev, const TabCol &sel_cols, bool is_desc) {
         prev_ = std::move(prev);
         // cols_ = prev_->get_col_offset(sel_cols);
@@ -194,6 +197,10 @@ public:
         used_tuple.clear();
         len_ = prev_->tupleLen();
         id_ = generateID();
+        is_agg_sort = false;
+        if (prev_->getType() == "AggregateExecutor") {
+            is_agg_sort = true;
+        }
         // filename_ = "sorted_results" + std::to_string(id_) + ".txt";
     }
 

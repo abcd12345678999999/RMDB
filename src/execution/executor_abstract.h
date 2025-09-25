@@ -37,6 +37,8 @@ class AbstractExecutor {
 
     virtual bool is_end() const { return true; };
 
+    virtual std::string getType() { return "null"; };
+
     virtual Rid& rid() = 0;
 
     virtual std::unique_ptr<RmRecord> Next() = 0;

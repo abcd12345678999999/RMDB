@@ -178,9 +178,11 @@ bool BufferPoolManager::delete_page(PageId page_id) {
     frame_id_t frame_id = page_table_[page_id];//获取该页号对应的帧号
     Page* page = pages_ + frame_id;//帧对应的页
     if (page->pin_count_ != 0) return false;//该页还在被引用
-
-    disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_, PAGE_SIZE);//将数据写回磁盘
+    if (page->is_dirty()) {
+        disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_, PAGE_SIZE);//将数据写回磁盘
     page->is_dirty_ = false;
+    }
+    
     
     page_table_.erase(page_id);//删除缓冲池映射
     page->reset_memory();//重置页面
@@ -201,33 +203,5 @@ void BufferPoolManager::flush_all_pages(int fd) {
                                       PAGE_SIZE);
             page->is_dirty_ = false;
         }
-    }
-}
-
-/**
- * @description: 删除文件fd对应的所有page
- * @param {int} fd 文件句柄
- */
-void BufferPoolManager::delete_all_pages(int fd) {
-    std::scoped_lock lock{latch_};
-    std::vector<PageId> to_be_deleted;
-    for (auto& [page_id, frame] : page_table_) {
-        if (page_id.fd == fd) {
-            to_be_deleted.push_back(page_id);
-        }
-    }
-
-    for (auto page_id : to_be_deleted) {
-        auto frame = page_table_[page_id];
-        // 如果该页面还没有unpin，则unpin
-        replacer_->unpin(frame);
-        // 从页表中删除该页面并添加到free_list中
-        Page* page = &(pages_[frame]);
-        page->reset_memory();
-        page->is_dirty_ = false;
-        page->pin_count_ = 0;
-
-        page_table_.erase(page_id);
-        free_list_.emplace_back(frame);
     }
 }

@@ -133,23 +133,13 @@ class IxManager {
         disk_manager_->close_file(fd);
     }
 
-    void destroy_index(const std::string& filename,
-                       const std::vector<ColMeta>& index_cols) {
+    void destroy_index(const std::string &filename, const std::vector<ColMeta>& index_cols) {
         std::string ix_name = get_index_name(filename, index_cols);
         disk_manager_->destroy_file(ix_name);
     }
 
-    void destroy_index(const std::string& filename,
-                       const std::vector<std::string>& index_cols) {
+    void destroy_index(const std::string &filename, const std::vector<std::string>& index_cols) {
         std::string ix_name = get_index_name(filename, index_cols);
-        disk_manager_->destroy_file(ix_name);
-    }
-
-    void destroy_index(const IxIndexHandle* ih, const std::string& filename,
-                       const std::vector<std::string>& index_cols) {
-        std::string ix_name = get_index_name(filename, index_cols);
-        // 删除bufferpool中的相关页
-        buffer_pool_manager_->delete_all_pages(ih->fd_);
         disk_manager_->destroy_file(ix_name);
     }
 
@@ -167,9 +157,8 @@ class IxManager {
     }
 
     void close_index(const IxIndexHandle *ih) {
-        char* data = new char[ih->file_hdr_->tot_len_];//动态分配了一块大小为 tot_len_ 的字符数组（即索引文件头的总长度）
-        ih->file_hdr_->serialize(data);//将索引文件头信息转换为字节流存储在 data 中，以便后续写入磁盘。
-        //将文件头数据写回对应的索引文件中
+        char* data = new char[ih->file_hdr_->tot_len_];
+        ih->file_hdr_->serialize(data);
         disk_manager_->write_page(ih->fd_, IX_FILE_HDR_PAGE, data, ih->file_hdr_->tot_len_);
         // 缓冲区的所有页刷到磁盘，注意这句话必须写在close_file前面
         buffer_pool_manager_->flush_all_pages(ih->fd_);
