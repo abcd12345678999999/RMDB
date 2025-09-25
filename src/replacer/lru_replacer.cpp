@@ -29,12 +29,12 @@ bool LRUReplacer::victim(frame_id_t* frame_id) {
     // Todo:
     //  利用lru_replacer中的LRUlist_,LRUHash_实现LRU策略
     //  选择合适的frame指定为淘汰页面,赋值给*frame_id
-    if (Size() == 0) {
+    if (LRUlist_.empty()) {
+        *frame_id = INVALID_FRAME_ID;
         return false;
     }
-    int back_frame_id = LRUlist_.back();//获取最久未用的帧id
-    *frame_id = back_frame_id;
-    LRUhash_.erase(back_frame_id);//删除记录
+    *frame_id = LRUlist_.back();
+    LRUhash_.erase(*frame_id);//删除记录
     LRUlist_.pop_back();
     return true;
 }
@@ -65,8 +65,8 @@ void LRUReplacer::unpin(frame_id_t frame_id) {
     std::scoped_lock lock{latch_};
     if (!LRUhash_.count(frame_id)) {//不在原来的队列中
         if (Size() >= max_size_) return;
-        LRUlist_.push_front(frame_id);//加可淘汰列
-        LRUhash_[frame_id] = LRUlist_.begin();
+        LRUlist_.emplace_front(frame_id);//加可淘汰列
+        LRUhash_.emplace(frame_id, LRUlist_.begin());
     }
 }
 

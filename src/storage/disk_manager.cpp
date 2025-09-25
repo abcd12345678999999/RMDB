@@ -171,8 +171,8 @@ int DiskManager::open_file(const std::string& path) {
     if (fd < 0) {
         throw UnixError();
     }
-    path2fd_[path] = fd;//更新映射表
-    fd2path_[fd] = path;
+    path2fd_.emplace(path, fd); // 更新映射表。
+    fd2path_.emplace(fd, path);
     return fd;
 }
 

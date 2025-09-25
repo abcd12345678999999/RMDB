@@ -38,6 +38,7 @@ class SortExecutor : public AbstractExecutor {
     // 为每个 sort 算子实例分配一个 ID
     size_t id_;
     bool is_end_;
+    const std::size_t batch_size = 2; // 二路归并, 可以修改为多路归并
 
     static std::size_t generateID() {
         static size_t current_id = 0;
@@ -124,8 +125,103 @@ class SortExecutor : public AbstractExecutor {
         outfile_.close();
         out_expected_file_.close();
     }
-    // 合并每一个文件存储的信息，最终变为一个块。
-    void mergeSortedChunks() {
+
+    void mergeTwoFile() {
+        // 必须要支持多级归并排序，因为系统可以使用的文件描述符有限，超过使用限制会发生阻塞
+        // 排序阶段，已经完成了第几级排序
+        std::size_t level = 1;
+        // 每个阶段的临时文件
+        std::deque<std::string> level_temp_files;
+        
+        // 最后归并为一个排好序的文件
+        while (temp_files_.size() > 1) {
+            std::size_t total_files = temp_files_.size(); // 当层操作的总次数
+            std::size_t processed_files = 0; // 当层操作到了第几个。
+
+            while (processed_files < total_files) {
+                std::vector<std::ifstream> temp_file_streams; // 临时操作文件
+                // 将batch_size个放入，并且判断此时是否会超过总长度（最后一组可能不满）。
+                for (size_t i = 0; i < batch_size && processed_files < total_files; ++i, ++processed_files) {
+                    const auto &filename = temp_files_[processed_files];
+                    temp_file_streams.emplace_back(filename, std::ios::in | std::ios::binary);
+                }
+                
+                std::string temp_filename = "sorted_ID" + std::to_string(id_) + "_chunk_" + std::to_string(level) + "_"
+                                            + std::to_string(level_temp_files.size()) + ".tmp";
+                std::ofstream temp_file(temp_filename, std::ios::out | std::ios::binary);
+                level_temp_files.emplace_back(std::move(temp_filename));
+                // 如果长度为1，就单独进行操作，直接全部写入。
+                if (temp_file_streams.size() == 1) {
+                    std::unique_ptr<RmRecord> left_record = std::make_unique<RmRecord>(len_);
+                    temp_file_streams[0].read(left_record->data, left_record->size);
+                    while (temp_file_streams[0].gcount()) {
+                        temp_file.write(left_record->data, left_record->size);
+                        temp_file_streams[0].read(left_record->data, left_record->size);
+                    }
+                    temp_file_streams[0].close();
+                    temp_file.close();
+                    break;
+                }
+                
+                // 否则进行两个有序记录的合并，双指针去模拟可以做到线性复杂度。
+                std::unique_ptr<RmRecord> left_record = std::make_unique<RmRecord>(len_);
+                std::unique_ptr<RmRecord> right_record = std::make_unique<RmRecord>(len_);
+                temp_file_streams[0].read(left_record->data, left_record->size);
+                temp_file_streams[1].read(right_record->data, right_record->size);
+                while (temp_file_streams[0].gcount() && temp_file_streams[1].gcount()) {
+                    int cmp = -1, flag = -1; // 需要分类讨论升序和降序，以及两边大小的情况。
+                    for (int i = 0; i < (int)cols_.size(); i++) {
+                        auto lhs = left_record->data + cols_[i].offset;
+                        auto rhs = right_record->data + cols_[i].offset;
+                        cmp = ix_compare(lhs, rhs, cols_[i].type, cols_[i].len);
+                        if (cmp != 0) {
+                            flag = is_desc_[i];
+                            break;
+                        }
+                    }
+                    // 如果flag为-1表示两者相等，可以同时移动。
+                    // 如果flag为1并且cmp也为1，表示降序左边大或者升序右边大，那么就操作左边，相反同理。
+                    if (flag == -1) {
+                        temp_file.write(left_record->data, left_record->size);
+                        temp_file.write(right_record->data, right_record->size);
+                        temp_file_streams[0].read(left_record->data, left_record->size);
+                        temp_file_streams[1].read(right_record->data, right_record->size);
+                    } else if ((flag == 1 && cmp > 0) || (flag == 0 && cmp < 0)) {
+                        temp_file.write(left_record->data, left_record->size);
+                        temp_file_streams[0].read(left_record->data, left_record->size);
+                    } else {
+                        temp_file.write(right_record->data, right_record->size);
+                        temp_file_streams[1].read(right_record->data, right_record->size);
+                    }
+                }
+
+                while (temp_file_streams[0].gcount()) {
+                    temp_file.write(left_record->data, left_record->size);
+                    temp_file_streams[0].read(left_record->data, left_record->size);
+                }
+                temp_file_streams[0].close();
+
+                while (temp_file_streams[1].gcount()) {
+                    temp_file.write(right_record->data, right_record->size);
+                    temp_file_streams[1].read(right_record->data, right_record->size);
+                }
+                temp_file_streams[1].close();
+
+                temp_file.close();
+            }
+
+            // 清除之前的临时文件
+            for (auto &temp_file: temp_files_) {
+                unlink(temp_file.c_str());
+            }
+            // 然后将本层执行的临时文件赋值给总文件，不断地进行迭代循环。
+            temp_files_ = std::move(level_temp_files);
+            level_temp_files.clear();
+            ++level;
+        }
+    }
+
+    void mergeKFile() {
         // 自定义堆排序。
         auto compareRecords = [&](std::pair<std::unique_ptr<RmRecord>, std::ifstream *> &a,
                                   std::pair<std::unique_ptr<RmRecord>, std::ifstream *> &b) {
@@ -150,10 +246,7 @@ class SortExecutor : public AbstractExecutor {
         std::size_t level = 1;
         // 每个阶段的临时文件
         std::deque<std::string> level_temp_files;
-
-        // 一次处理100个排序好的文件，原来2000个，处理完一趟后剩下20个文件，然后再用一次就都处理完了
-        const std::size_t batch_size = 2; // 二路归并
-
+        
         // 最后归并为一个排好序的文件
         while (temp_files_.size() > 1) {
             std::size_t total_files = temp_files_.size(); // 当层操作的总次数
@@ -205,6 +298,15 @@ class SortExecutor : public AbstractExecutor {
             temp_files_ = std::move(level_temp_files);
             level_temp_files.clear();
             ++level;
+        }
+    }
+
+    // 合并每一个文件存储的信息，最终变为一个块。
+    void mergeSortedChunks() {
+        if (batch_size > 2) {
+            mergeKFile();
+        } else {
+            mergeTwoFile();
         }
         print();
     }
