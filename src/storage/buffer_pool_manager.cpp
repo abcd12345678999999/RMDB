@@ -202,11 +202,6 @@ void BufferPoolManager::flush_all_pages(int fd) {
                 disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_, PAGE_SIZE);//将数据写回磁盘
                 page->is_dirty_ = false;
             } 
-            frame_id_t frame_id = page_table_[page->id_];
-            replacer_->unpin(frame_id);
-            page_table_.erase(page->id_);//删除缓冲池映射
-            page->reset_memory();//重置页面
-            free_list_.emplace_back(frame_id);//加入空闲帧
         }
     }
 }
