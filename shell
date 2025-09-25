@@ -4,4 +4,4 @@ git add .
 git commit -m "索引部分"
 git branch -d sss
 git branch sss
-git push thrid sss
+git push origin sss
