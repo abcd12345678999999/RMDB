@@ -36,6 +36,50 @@ class IndexScanExecutor : public AbstractExecutor {
 
     SmManager* sm_manager_;
 
+    // for index scan
+    void write_sorted_results() {
+        // 以期望格式写入 sorted_results.txt
+        auto out_expected_file = std::fstream("sorted_results.txt", std::ios::out | std::ios::app);
+
+        // 打印右表头
+        out_expected_file << "|";
+        for (auto &col_meta: cols_) {
+            out_expected_file << " " << col_meta.name << " |";
+        }
+        out_expected_file << "\n";
+
+        // 右表先开始
+        for (; !scan_->is_end(); scan_->next()) {
+            // 打印记录
+            auto rm_record_ = fh_->get_record(scan_->rid(), context_);
+
+            std::vector<std::string> columns;
+            columns.reserve(cols_.size());
+
+            for (auto &col: cols_) {
+                std::string col_str;
+                char *rec_buf = rm_record_->data + col.offset;
+                if (col.type == TYPE_INT) {
+                    col_str = std::to_string(*(int *) rec_buf);
+                } else if (col.type == TYPE_FLOAT) {
+                    col_str = std::to_string(*(float *) rec_buf);
+                } else if (col.type == TYPE_STRING) {
+                    col_str = std::string((char *) rec_buf, col.len);
+                    col_str.resize(strlen(col_str.c_str()));
+                }
+                columns.emplace_back(col_str);
+            }
+
+            // 打印记录
+            out_expected_file << "|";
+            for (auto &col: columns) {
+                out_expected_file << " " << col << " |";
+            }
+            out_expected_file << "\n";
+        }
+        out_expected_file.close();
+    }
+
    public:
     IndexScanExecutor(SmManager* sm_manager, std::string tab_name,
                       std::vector<Condition> conds,
@@ -72,6 +116,10 @@ class IndexScanExecutor : public AbstractExecutor {
         fed_conds_ = conds_;
         context_->lock_mgr_->lock_shared_on_table(
             context_->txn_, sm_manager_->fhs_[tab_name_]->GetFd());
+    }
+
+    size_t tupleLen() const override {
+        return len_;
     }
 
     void beginTuple() override {
@@ -151,6 +199,10 @@ class IndexScanExecutor : public AbstractExecutor {
         auto end = ih->upper_bound(upper_record.data);
         scan_ = std::make_unique<IxScan>(ih, start, end, sm_manager_->get_bpm());
 
+        if (conds_.size() == 1 && !conds_[0].is_rhs_val) {
+            write_sorted_results();
+        }
+        scan_ = std::make_unique<IxScan>(ih, start, end, sm_manager_->get_bpm());
         while (!is_end()) {
             rid_ = scan_->rid();
             auto rec = fh_->get_record(rid_, context_);

@@ -196,12 +196,31 @@ bool BufferPoolManager::delete_page(PageId page_id) {
  */
 void BufferPoolManager::flush_all_pages(int fd) {
     std::scoped_lock lock{latch_};
-    for (size_t i = 0; i < pool_size_; i++) {
-        Page* page = pages_ + i;
+    for (auto & [page_id, frame_id] : page_table_) {
+        Page* page = pages_ + frame_id;
         if (page->id_.fd == fd && page->id_.page_no != INVALID_PAGE_ID) {//判断是否为目标文件且是有效页面id
             disk_manager_->write_page(fd, page->id_.page_no, page->data_,
                                       PAGE_SIZE);
             page->is_dirty_ = false;
+        }
+    }
+}
+
+void BufferPoolManager::delete_all_pages(int fd) {
+    std::lock_guard lock(latch_);
+
+    for (auto it = page_table_.begin(); it != page_table_.end();) {
+        if (it->first.fd == fd) {
+            // 清页面
+            auto &page = pages_[it->second];
+            page.reset_memory();
+            page.is_dirty_ = false;
+            page.pin_count_ = 0;
+            // 记得把页框还回去
+            free_list_.push_back(it->second);
+            it = page_table_.erase(it);
+        } else {
+            ++it;
         }
     }
 }

@@ -223,7 +223,6 @@ void SmManager::create_table(const std::string& tab_name, const std::vector<ColD
         curr_offset += col_def.len;
         tab.cols.push_back(col);
     }
-
     // Create & open record file
     int record_size = curr_offset;  // record_size就是col meta所占的大小（表的元数据也是以记录的形式进行存储的）
     rm_manager_->create_file(tab_name, record_size);
@@ -243,17 +242,17 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
     if (!db_.is_table(tab_name)) {  // 如果表不存在
         throw TableNotFoundError(tab_name);
     }
-    TabMeta tab = db_.get_table(tab_name);  // 获取表的元数据
+    TabMeta &tab = db_.get_table(tab_name);  // 获取表的元数据
     
     for (const auto& index : tab.indexes) {  // 删除表的索引
         drop_index(tab_name, index.cols, context);
     }
-    if (fhs_.count(tab_name)) {  // 如果表的文件句柄存在
-        rm_manager_->close_file(fhs_[tab_name].get());//关闭表数据文件
-        fhs_.erase(tab_name);//清除打开记录
-    }
-    rm_manager_->destroy_file(tab_name);//删除表的数据文件
-    db_.tabs_.erase(tab_name);//删去数据库中表记录
+    // 先关闭再删除表文件
+    rm_manager_->close_file(fhs_[tab_name].get());
+    rm_manager_->destroy_file(tab_name);
+
+    fhs_.erase(tab_name);
+    db_.tabs_.erase(tab_name);
 
     flush_meta();
 }
@@ -266,7 +265,6 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
  * @param {Context*} context
  */
 void SmManager::create_index(const std::string& tab_name, const std::vector<std::string>& col_names, Context* context) {
-    
     TabMeta& tab = db_.get_table(tab_name); // 得到表的原数据。
     std::vector<ColMeta> cols; // 列的元数据，创建索引需要列的元数据。
     int tot_len = 0; // 记录的长度。
@@ -279,35 +277,33 @@ void SmManager::create_index(const std::string& tab_name, const std::vector<std:
     tab.indexes.push_back(IndexMeta{tab_name, tot_len, (int)col_names.size(), cols});
     // 创建索引，并且添加到ihs_中去。其中ihs_是索引名映射索引句柄，便于对索引进行操作。
     ix_manager_->create_index(tab_name, cols);
-    auto ix_name = ix_manager_->get_index_name(tab_name, cols);
+    auto && ix_name = ix_manager_->get_index_name(tab_name, cols);
     ihs_.emplace(ix_name, ix_manager_->open_index(tab_name, cols));
     // 得到文件句柄，索引句柄以及扫描记录。
-    auto rfh = fhs_[tab_name].get();
-    auto ih = ihs_[ix_name].get();
-    auto scan_ = std::make_unique<RmScan>(rfh);
-    // 在建立所有之前以及插入的记录，需要保证都是唯一的，不可以存在重复的情况。
-    // 如果出现了重复值，那么就需要将原先插入的所有数据都回退回去，并且抛出错误，表示不合法。
-    std::vector<char *> prev;
-    while (!scan_->is_end()) {
-        auto rid_ = scan_->rid();
-        auto rec = rfh->get_record(rid_, context);
-        char* key = new char[tot_len];
-        int offset = 0;
-        // 将这条记录中的部分数据依次放入key中，便于后面进行插入和删除。
-        for (auto& col : cols) {
-            memcpy(key + offset, rec->data + col.offset, col.len);
-            offset += col.len;
+    auto && rfh = fhs_[tab_name].get();
+    auto && ih = ihs_[ix_name].get();
+    int offset = 0;
+    char *key = new char[tot_len];
+    for (auto &&scan = std::make_unique<RmScan>(rfh); !scan->is_end(); scan->next()) {
+        auto &&rid = scan->rid();
+        auto &&record = rfh->get_record(rid, context);
+        offset = 0;
+        for (auto &col_meta: cols) {
+            memcpy(key + offset, record->data + col_meta.offset, col_meta.len);
+            offset += col_meta.len;
         }
-        if (ih->insert_entry(key, rid_, context->txn_) == -1) {
-            for (int i = 0; i < prev.size(); i++) {
-                ih->delete_entry(prev[i], context->txn_);
-            }
+        // 插入B+树
+        if (ih->insert_entry(key, rid, context->txn_) == IX_NO_PAGE) {
+            // 释放内存
+            delete []key;
+            drop_index(tab_name, cols, context);
             throw RMDBError("create index error");
         }
-        prev.push_back(key);
-        scan_->next();
     }
-    ix_manager_->close_index(ih);
+    // 释放内存
+    delete []key;
+    
+    // ix_manager_->close_index(ih);
     flush_meta();
 }
 
@@ -325,15 +321,15 @@ void SmManager::drop_index(const std::string& tab_name, const std::vector<std::s
     }
     // 删除索引
     TabMeta& tab = db_.get_table(tab_name);
-    auto index_name = ix_manager_->get_index_name(tab_name, col_names);
+    auto && index_name = ix_manager_->get_index_name(tab_name, col_names);
     ix_manager_->close_index(ihs_.at(index_name).get());
     ix_manager_->destroy_index(tab_name, col_names);
 
     // 从tab的indexs中删除对应列，然后再ihs中删除。
-    auto ix_meta = tab.get_index_meta(col_names);
+    auto &&ix_meta = tab.get_index_meta(col_names);
     tab.indexes.erase(ix_meta);
     ihs_.erase(index_name);
-
+    flush_meta();
     return ;
 }
 
@@ -350,6 +346,7 @@ void SmManager::drop_index(const std::string& tab_name, const std::vector<ColMet
         cols_name.push_back(cols[i].name);
     }
     drop_index(tab_name, cols_name, context);
+    flush_meta();
     return ;
 }
 
