@@ -104,6 +104,7 @@ value_datetime  '{digit}+\-{digit}+\-{digit}+\ {digit}+\:{digit}+\:{digit}\+'
 "EXPLAIN" { return EXPLAIN; }
 "DISTINCT" { return DISTINCT; }
 "IN" { return IN; }
+"BETWEEN" { return BETWEEN; }
 
 "ENABLE_NESTLOOP" { return ENABLE_NESTLOOP; }
 "ENABLE_SORTMERGE" { return ENABLE_SORTMERGE; }

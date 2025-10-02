@@ -14,6 +14,7 @@ class GroupExecutor : public AbstractExecutor {
     std::vector<ColMeta> group_cols_;
     std::vector<Condition> having_conds_;
     std::map<std::string, std::vector<std::unique_ptr<RmRecord>>>::iterator cnt;
+    ConditionEvaluator Cal;
    public:
     std::map<std::string, std::vector<std::unique_ptr<RmRecord>>> grouped_records;
 
@@ -106,7 +107,7 @@ class GroupExecutor : public AbstractExecutor {
         } else {
             rhs_val = get_aggr_value(rec_cols, rec, copy_cond.rhs_col);
         }
-        return check_cond(lhs_val, rhs_val, cond.op);
+        return Cal.check_cond(lhs_val, rhs_val, cond.op);
     }
 
     bool eval_aggr_conds(const std::vector<ColMeta>& rec_cols,

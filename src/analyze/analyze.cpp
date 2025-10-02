@@ -22,6 +22,46 @@ extern std::unordered_map<std::string, std::vector<ColMeta>> rec_col;
 
 std::unordered_map<std::string, std::string> alias_tab_map;
 
+static void val_set_init(Value & val, ColType & type, std::string x) {
+    if (type == TYPE_INT) {
+        val.set_int(*(int *)x.c_str());
+    } else if (type == TYPE_FLOAT) {
+        val.set_float(*(float *)x.c_str());
+    } else if (type == TYPE_STRING) {
+        val.set_str(x);
+    } else if (type == TYPE_BIGINT) {
+        val.set_bigint(BigInt(*(long long *)x.c_str()));
+    } else if (type == TYPE_DATETIME) {
+        val.set_datetime(DateTime(x));
+    } else {
+        throw InternalError("Unexpected sv value type");
+    }
+}
+
+static void val_raw_init(Value & val, ColType & type, int len) {
+    if (type == TYPE_FLOAT) {
+        val.init_raw(sizeof(float));
+    } else if (type == TYPE_INT) {
+        val.init_raw(sizeof(int));
+    } else if (type == TYPE_BIGINT) {
+        val.init_raw(sizeof(BigInt));
+    } else if (type == TYPE_DATETIME) {
+        val.init_raw(sizeof(DateTime));
+    } else {
+        val.init_raw(len);
+    }
+}
+
+static void check_type(ColType lhs_type, ColType rhs_type) {
+    if ((lhs_type == TYPE_INT && rhs_type == TYPE_FLOAT) || (lhs_type == TYPE_FLOAT && rhs_type == TYPE_INT)){}
+    else if ((lhs_type == TYPE_BIGINT && rhs_type == TYPE_INT) || (lhs_type == TYPE_INT && rhs_type == TYPE_BIGINT)){}
+    else if (lhs_type == TYPE_STRING && rhs_type == TYPE_DATETIME){}
+    else {
+        throw IncompatibleTypeError(coltype2str(lhs_type), coltype2str(rhs_type));
+    }
+    return ;
+}
+
 std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
 {
     std::shared_ptr<Query> query = std::make_shared<Query>();
@@ -227,9 +267,12 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
         cond.lhs_col = {.tab_name = expr->lhs->tab_name, .col_name = expr->lhs->col_name, 
             .as_name = expr->lhs->as_name, .agg_type = expr->lhs->agg_type};
         cond.lhs_col = check_column(all_cols, cond.lhs_col);
-        
         cond.op = convert_sv_comp_op(expr->op);
-        if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
+
+        if (cond.op == OP_BETWEEN_AND) {
+            cond.rhs_between_val.first = convert_sv_value(expr->rhs_betwenn_val.first);
+            cond.rhs_between_val.second = convert_sv_value(expr->rhs_betwenn_val.second);
+        } else if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
             cond.is_rhs_val = true;
             cond.rhs_val = convert_sv_value(rhs_val);
         } else if (auto rhs_col = std::dynamic_pointer_cast<ast::Col>(expr->rhs)) {
@@ -263,19 +306,7 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
                 for (auto & [x, y] : rec_col) {
                     Value val;
                     auto rhs_type = y[0].type;
-                    if (rhs_type == TYPE_INT) {
-                        val.set_int(*(int *)x.c_str());
-                    } else if (rhs_type == TYPE_FLOAT) {
-                        val.set_float(*(float *)x.c_str());
-                    } else if (rhs_type == TYPE_STRING) {
-                        val.set_str(x);
-                    } else if (rhs_type == TYPE_BIGINT) {
-                        val.set_bigint(BigInt(*(long long *)x.c_str()));
-                    } else if (rhs_type == TYPE_DATETIME) {
-                        val.set_datetime(DateTime(x));
-                    } else {
-                        throw InternalError("Unexpected sv value type");
-                    }
+                    val_set_init(val, rhs_type, x);
                     cond.rhs_vals.push_back(val);
                 }
             } else {
@@ -285,19 +316,7 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
                 }
                 Value val;
                 auto rhs_type = rec_col.begin()->second[0].type;
-                if (rhs_type == TYPE_INT) {
-                    val.set_int(*(int *)rec_col.begin()->first.c_str());
-                } else if (rhs_type == TYPE_FLOAT) {
-                    val.set_float(*(float *)rec_col.begin()->first.c_str());
-                } else if (rhs_type == TYPE_STRING) {
-                    val.set_str(rec_col.begin()->first);
-                } else if (rhs_type == TYPE_BIGINT) {
-                    val.set_bigint(BigInt(*(long long *)rec_col.begin()->first.c_str()));
-                } else if (rhs_type == TYPE_DATETIME) {
-                    val.set_datetime(DateTime(rec_col.begin()->first));
-                } else {
-                    throw InternalError("Unexpected sv value type");
-                }
+                val_set_init(val, rhs_type, rec_col.begin()->first);
                 cond.rhs_val = val;
             }
         } else if (cond.op == OP_IN) {
@@ -315,6 +334,22 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
 
     // Get raw values in where clause
     for (auto &cond : conds) {
+        if (cond.op == OP_BETWEEN_AND) {
+            TabMeta &lhs_tab = sm_manager_->db_.get_table(cond.lhs_col.tab_name);
+            auto lhs_col = lhs_tab.get_col(cond.lhs_col.col_name);
+            ColType lhs_type = lhs_col->type;
+            ColType rhs_type1 = cond.rhs_between_val.first.type;
+            ColType rhs_type2 = cond.rhs_between_val.second.type;
+            if (rhs_type1 != rhs_type2) {
+                check_type(rhs_type1, rhs_type2);
+            }
+            if (lhs_type != rhs_type1) {
+                check_type(lhs_type, rhs_type1);
+            }
+            val_raw_init(cond.rhs_between_val.first, rhs_type1, lhs_col->len);
+            val_raw_init(cond.rhs_between_val.second, rhs_type2, lhs_col->len);
+            continue;
+        }
         if (cond.lhs_col.agg_type == ast::Aggregatetype::SV_TYPE_COUNT &&
             cond.lhs_col.col_name == "*") {
             // count(*)类型一定是一个int，判断右边是什么类型，进行分类讨论。
@@ -329,10 +364,10 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
                                .get_col(cond.rhs_col.col_name)
                                ->type;
             }
-            if (lhs_type != rhs_type &&
-                (lhs_type == TYPE_STRING || rhs_type == TYPE_STRING)) {
-                throw IncompatibleTypeError(coltype2str(lhs_type),
-                                            coltype2str(rhs_type));
+            if (lhs_type != rhs_type) {
+                if (lhs_type != rhs_type) {
+                    check_type(lhs_type, rhs_type);
+                }
             }
             continue;
         }
@@ -343,33 +378,13 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
         if (cond.is_rhs_val) {
             if (cond.op == OP_IN) {
                 for (auto & rhs_val : cond.rhs_vals) {
-                    rhs_type = cond.rhs_val.type;
-                    if (rhs_type == TYPE_FLOAT) {
-                        rhs_val.init_raw(sizeof(float));
-                    } else if (rhs_type == TYPE_INT) {
-                        rhs_val.init_raw(sizeof(int));
-                    } else if (rhs_type == TYPE_BIGINT) {
-                        rhs_val.init_raw(sizeof(BigInt));
-                    } else if (rhs_type == TYPE_DATETIME) {
-                        rhs_val.init_raw(sizeof(DateTime));
-                    } else {
-                        rhs_val.init_raw(lhs_col->len);
-                    }
+                    rhs_type = rhs_val.type;
+                    val_raw_init(rhs_val, rhs_type, lhs_col->len);
                 }
                 continue;
             } else {
                 rhs_type = cond.rhs_val.type;
-                if (rhs_type == TYPE_FLOAT) {
-                    cond.rhs_val.init_raw(sizeof(float));
-                } else if (rhs_type == TYPE_INT) {
-                    cond.rhs_val.init_raw(sizeof(int));
-                } else if (rhs_type == TYPE_BIGINT) {
-                    cond.rhs_val.init_raw(sizeof(BigInt));
-                } else if (rhs_type == TYPE_DATETIME) {
-                    cond.rhs_val.init_raw(sizeof(DateTime));
-                } else {
-                    cond.rhs_val.init_raw(lhs_col->len);
-                }
+                val_raw_init(cond.rhs_val, rhs_type, lhs_col->len);
             }
         } else {
             TabMeta &rhs_tab = sm_manager_->db_.get_table(cond.rhs_col.tab_name);
@@ -377,9 +392,7 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
             rhs_type = rhs_col->type;
         }
         if (lhs_type != rhs_type) {
-            if (lhs_type == TYPE_STRING || rhs_type == TYPE_STRING) {
-                throw IncompatibleTypeError(coltype2str(lhs_type), coltype2str(rhs_type));
-            }
+            check_type(lhs_type, rhs_type);
         }
     }
 }
@@ -407,7 +420,7 @@ void Analyze::check_group(const std::vector<TabCol>& group_cols,
 void Analyze::check_conds_with_aggregate(const std::vector<Condition>& conds) {
     for (auto& cond : conds) {
         if (cond.lhs_col.agg_type != ast::Aggregatetype::SV_TYPE_NONE ||
-            (!cond.is_rhs_val && cond.rhs_col.agg_type != ast::Aggregatetype::SV_TYPE_NONE)) {
+            (!cond.is_rhs_val && cond.rhs_col.agg_type != ast::Aggregatetype::SV_TYPE_NONE && cond.op != OP_BETWEEN_AND)) {
             throw RMDBError("Aggregate column in where clause");
         }
     }
@@ -518,7 +531,7 @@ CompOp Analyze::convert_sv_comp_op(ast::SvCompOp op) {
     std::map<ast::SvCompOp, CompOp> m = {
         {ast::SV_OP_EQ, OP_EQ}, {ast::SV_OP_NE, OP_NE}, {ast::SV_OP_LT, OP_LT},
         {ast::SV_OP_GT, OP_GT}, {ast::SV_OP_LE, OP_LE}, {ast::SV_OP_GE, OP_GE},
-        {ast::SV_OP_IN, OP_IN}, 
+        {ast::SV_OP_IN, OP_IN}, {ast::SV_OP_BETWEEN_AND, OP_BETWEEN_AND}, 
     };
     return m.at(op);
 }

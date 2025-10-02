@@ -25,6 +25,7 @@ public:
         Value& rhsValue =
             getOperandValue(condition.rhs_col, cols, record, condition.rhs_val);
 
+
         if (lhsValue.type != rhsValue.type) {
             if (lhsValue.type == TYPE_BIGINT && rhsValue.type == TYPE_INT) {
                 BigInt bigint(rhsValue.int_val);
@@ -52,6 +53,8 @@ public:
                 return isLessThanOrEqual(lhsValue, rhsValue);
             case OP_GE:
                 return isGreaterThanOrEqual(lhsValue, rhsValue);
+            case OP_BETWEEN_AND:
+                return isBetWeenAnd(lhsValue, condition.rhs_between_val.first, condition.rhs_between_val.second);
             default:
                 throw std::string("Invalid comparison operator");
         }
@@ -75,21 +78,23 @@ public:
             }
         }
         switch (condition.op) {
-        case OP_EQ:
-            return isEqual(lhsValue, rhsValue);
-        case OP_NE:
-            return !isEqual(lhsValue, rhsValue);
-        case OP_LT:
-            return isLessThan(lhsValue, rhsValue);
-        case OP_GT:
-            return isGreaterThan(lhsValue, rhsValue);
-        case OP_LE:
-            return isLessThanOrEqual(lhsValue, rhsValue);
-        case OP_GE:
-            return isGreaterThanOrEqual(lhsValue, rhsValue);
-        default:
-            throw std::string("Invalid comparison operator");
-        }
+            case OP_EQ:
+                return isEqual(lhsValue, rhsValue);
+            case OP_NE:
+                return !isEqual(lhsValue, rhsValue);
+            case OP_LT:
+                return isLessThan(lhsValue, rhsValue);
+            case OP_GT:
+                return isGreaterThan(lhsValue, rhsValue);
+            case OP_LE:
+                return isLessThanOrEqual(lhsValue, rhsValue);
+            case OP_GE:
+                return isGreaterThanOrEqual(lhsValue, rhsValue);
+            case OP_BETWEEN_AND:
+                return isBetWeenAnd(lhsValue, condition.rhs_between_val.first, condition.rhs_between_val.second);
+            default:
+                throw std::string("Invalid comparison operator");
+            }
     }
 
     bool eval_conds(std::vector<Condition>& conditions,
@@ -98,6 +103,35 @@ public:
                            [&](Condition& condition) {
                                return eval_cond(condition, cols, record);
                            });
+    }
+
+    bool check_cond(Value lhsValue, Value rhsValue, CompOp op) {
+        if (lhsValue.type != rhsValue.type) {
+            if (lhsValue.type == TYPE_BIGINT && rhsValue.type == TYPE_INT) {
+                BigInt bigint(rhsValue.int_val);
+                rhsValue.set_bigint(bigint);
+            } else if (lhsValue.type == TYPE_INT &&
+                       rhsValue.type == TYPE_BIGINT) {
+                BigInt bigint(rhsValue.int_val);
+                rhsValue.set_bigint(bigint);
+            }
+        }
+        switch (op) {
+            case OP_EQ:
+                return isEqual(lhsValue, rhsValue);
+            case OP_NE:
+                return !isEqual(lhsValue, rhsValue);
+            case OP_LT:
+                return isLessThan(lhsValue, rhsValue);
+            case OP_GT:
+                return isGreaterThan(lhsValue, rhsValue);
+            case OP_LE:
+                return isLessThanOrEqual(lhsValue, rhsValue);
+            case OP_GE:
+                return isGreaterThanOrEqual(lhsValue, rhsValue);
+            default:
+                throw std::string("Invalid comparison operator");
+            }
     }
 
     Value& getOperandValue(TabCol& col, std::vector<ColMeta>& cols,
@@ -225,6 +259,9 @@ public:
     static bool isGreaterThanOrEqual(const Value& lhs, const Value& rhs) {
         return isEqual(lhs, rhs) || isGreaterThan(lhs, rhs);
     }
+    static bool isBetWeenAnd(const Value& lhs, const Value& rhs1, const Value & rhs2) {
+        return isGreaterThanOrEqual(lhs, rhs1) && isLessThanOrEqual(lhs, rhs2);
+    }
 };
 
 
@@ -269,133 +306,60 @@ class AbstractExecutor {
         return pos;
     }
 
-    int compare(const char* lhs, const char* rhs, ColType lhs_type, ColType rhs_type, int len) {
-        // 如果类型一致，直接调用ix_compare进行比较（字符串比较必须要用memcmp）。
-        // 否则如果是int和float类型导致不一样，我们就全部转化为float进行比价。其他情况就不合法，抛出错误。
-        if (rhs_type != lhs_type) {
-            if (lhs_type == TYPE_STRING || rhs_type == TYPE_STRING) {
-                throw InternalError("convert::Unexpected value type");
-            }
-            float a, b;
-            if (lhs_type == TYPE_INT) {
-                a = (float)(*(int *)lhs);
-            }else {
-                a = *(float*)lhs;
-            }
-            if (rhs_type == TYPE_INT) {
-                b = (float)(*(int *)rhs);
-            }else {
-                b = *(float*)rhs;
-            }
-            return (a < b ? -1 : (a > b ? 1 : 0));
-        }
-        return ix_compare(lhs, rhs, lhs_type, len);
-    }
+    // bool check_cond(Value a, Value b, CompOp op) {
+    //     if (a.type != b.type) {
+    //         if (a.type == TYPE_STRING || b.type == TYPE_STRING) {
+    //             throw IncompatibleTypeError(coltype2str(a.type), coltype2str(b.type));
+    //         }
+    //         if (a.type == TYPE_INT) {
+    //             a.set_float((float)a.int_val);
+    //         }
+    //         if (b.type == TYPE_INT) {
+    //             b.set_float((float)b.int_val);
+    //         }
+    //     }
+    //     int cmp = 0;
+    //     switch (a.type) {
+    //         case TYPE_FLOAT: {
+    //             float va = a.float_val;
+    //             float vb = b.float_val;
+    //             cmp = (va < vb) ? -1 : ((va > vb) ? 1 : 0);
+    //             break;
+    //         }
+    //         case TYPE_INT: {
+    //             int va = a.int_val;
+    //             int vb = b.int_val;
+    //             cmp = (va < vb) ? -1 : ((va > vb) ? 1 : 0);
+    //             break;
+    //         }
+    //         case TYPE_STRING: {
+    //             auto same_size_str = b.str_val;
+    //             while (same_size_str.size() < a.str_val.size()) {
+    //                 same_size_str += char(0);
+    //             }
+    //             cmp = (a.str_val < same_size_str)
+    //                        ? -1
+    //                        : ((a.str_val > same_size_str) ? 1 : 0);
+    //             break;
+    //         }
+    //     }
 
-    bool eval_cond(const std::vector<ColMeta> &cols, const Condition & condition, const RmRecord *rec) {
-        auto lhs = get_col(cols, condition.lhs_col);
-        ColType lhs_type = lhs->type;
-        ColType rhs_type;
-        char * lhs_date = rec->data + lhs->offset;
-        char * rhs_date;
-        if (condition.op == OP_IN) {
-            for (auto & rhs_val : condition.rhs_vals) {
-                rhs_type = rhs_val.type;
-                rhs_date = rhs_val.raw->data;
-                if (rhs_type != lhs_type) continue;
-                int cmp = compare(lhs_date, rhs_date, lhs_type, rhs_type, lhs->len);
-                if (cmp == 0) return true;
-            }
-            return false;
-        }
-        if (condition.is_rhs_val) {
-            rhs_type = condition.rhs_val.type;
-            rhs_date = condition.rhs_val.raw->data;
-        }else {
-            auto rhs = get_col(cols, condition.rhs_col);
-            rhs_type = rhs->type;
-            rhs_date = rec->data + rhs->offset;
-        }
-
-        int cmp = compare(lhs_date, rhs_date, lhs_type, rhs_type, lhs->len);
-        
-        if (condition.op == OP_EQ || condition.op == OP_IN) {
-            return cmp == 0;
-        }else if (condition.op == OP_NE) {
-            return cmp != 0;
-        }else if (condition.op == OP_LT) {
-            return cmp < 0;
-        }else if (condition.op == OP_GT) {
-            return cmp > 0;
-        }else if (condition.op == OP_LE) {
-            return cmp <= 0;
-        }else if (condition.op == OP_GE) {
-            return cmp >= 0;
-        }else {
-            throw InternalError("not find op");
-        }
-    }
-
-    bool eval_conds(const std::vector<ColMeta> cols, const std::vector<Condition> &conds, const RmRecord *rec) {
-        return std::all_of(conds.begin(), conds.end(), [&] (const Condition & cond) {
-            return eval_cond(cols, cond, rec);
-        });
-    }
-
-    bool check_cond(Value a, Value b, CompOp op) {
-        if (a.type != b.type) {
-            if (a.type == TYPE_STRING || b.type == TYPE_STRING) {
-                throw IncompatibleTypeError(coltype2str(a.type), coltype2str(b.type));
-            }
-            if (a.type == TYPE_INT) {
-                a.set_float((float)a.int_val);
-            }
-            if (b.type == TYPE_INT) {
-                b.set_float((float)b.int_val);
-            }
-        }
-        int cmp = 0;
-        switch (a.type) {
-            case TYPE_FLOAT: {
-                float va = a.float_val;
-                float vb = b.float_val;
-                cmp = (va < vb) ? -1 : ((va > vb) ? 1 : 0);
-                break;
-            }
-            case TYPE_INT: {
-                int va = a.int_val;
-                int vb = b.int_val;
-                cmp = (va < vb) ? -1 : ((va > vb) ? 1 : 0);
-                break;
-            }
-            case TYPE_STRING: {
-                auto same_size_str = b.str_val;
-                while (same_size_str.size() < a.str_val.size()) {
-                    same_size_str += char(0);
-                }
-                cmp = (a.str_val < same_size_str)
-                           ? -1
-                           : ((a.str_val > same_size_str) ? 1 : 0);
-                break;
-            }
-        }
-
-        if (op == OP_EQ) {
-            return cmp == 0;
-        }else if (op == OP_NE) {
-            return cmp != 0;
-        }else if (op == OP_LT) {
-            return cmp < 0;
-        }else if (op == OP_GT) {
-            return cmp > 0;
-        }else if (op == OP_LE) {
-            return cmp <= 0;
-        }else if (op == OP_GE) {
-            return cmp >= 0;
-        }else {
-            throw InternalError("not find op");
-        }
-    }
+    //     if (op == OP_EQ) {
+    //         return cmp == 0;
+    //     }else if (op == OP_NE) {
+    //         return cmp != 0;
+    //     }else if (op == OP_LT) {
+    //         return cmp < 0;
+    //     }else if (op == OP_GT) {
+    //         return cmp > 0;
+    //     }else if (op == OP_LE) {
+    //         return cmp <= 0;
+    //     }else if (op == OP_GE) {
+    //         return cmp >= 0;
+    //     }else {
+    //         throw InternalError("not find op");
+    //     }
+    // }
 
     Value get_aggr_value(
         const std::vector<ColMeta>& rec_cols,

@@ -36,6 +36,8 @@ class IndexScanExecutor : public AbstractExecutor {
 
     SmManager* sm_manager_;
 
+    ConditionEvaluator Cal;
+
     // for index scan
     void write_sorted_results() {
         // 以期望格式写入 sorted_results.txt
@@ -181,9 +183,9 @@ class IndexScanExecutor : public AbstractExecutor {
                         max_value = cond.rhs_val;
                         min_value = cond.rhs_val;
                     } else if (cond.op == OP_LT || cond.op == OP_LE) {
-                        if (check_cond(cond.rhs_val, max_value, OP_LT)) max_value = cond.rhs_val;
+                        if (Cal.check_cond(cond.rhs_val, max_value, OP_LT)) max_value = cond.rhs_val;
                     } else if (cond.op == OP_GT || cond.op == OP_GE) {
-                        if (check_cond(cond.rhs_val, min_value, OP_GT)) min_value = cond.rhs_val;
+                        if (Cal.check_cond(cond.rhs_val, min_value, OP_GT)) min_value = cond.rhs_val;
                     }
                 }
             }
@@ -198,7 +200,7 @@ class IndexScanExecutor : public AbstractExecutor {
         while (!is_end()) {
             rid_ = scan_->rid();
             auto rec = fh_->get_record(rid_, context_);
-            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+            if (fed_conds_.empty() || Cal.eval_conds(fed_conds_, cols_, *rec.get())) {
                 break;
             }
             scan_->next();
@@ -216,7 +218,7 @@ class IndexScanExecutor : public AbstractExecutor {
         while (!is_end()) {
             rid_ = scan_->rid();
             auto record = fh_->get_record(rid_, context_);
-            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, record.get())) {
+            if (fed_conds_.empty() || Cal.eval_conds(fed_conds_, cols_, *record.get())) {
                 break;
             }
             scan_->next();

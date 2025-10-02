@@ -122,7 +122,7 @@ struct Value {
     }
 };
 
-enum CompOp { OP_EQ, OP_NE, OP_LT, OP_GT, OP_LE, OP_GE, OP_IN};
+enum CompOp { OP_EQ, OP_NE, OP_LT, OP_GT, OP_LE, OP_GE, OP_IN, OP_BETWEEN_AND};
 
 struct Condition {
     TabCol lhs_col;   // left-hand side column
@@ -132,6 +132,7 @@ struct Condition {
     Value rhs_val;    // right-hand side value
     std::vector<Value> rhs_vals;
     JoinType join_type;
+    std::pair<Value, Value> rhs_between_val; 
 };
 
 struct SetClause {

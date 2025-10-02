@@ -24,7 +24,7 @@ enum SvType {
 };
 
 enum SvCompOp {
-    SV_OP_EQ, SV_OP_NE, SV_OP_LT, SV_OP_GT, SV_OP_LE, SV_OP_GE, SV_OP_IN
+    SV_OP_EQ, SV_OP_NE, SV_OP_LT, SV_OP_GT, SV_OP_LE, SV_OP_GE, SV_OP_IN, SV_OP_BETWEEN_AND
 };
 
 enum OrderByDir {
@@ -190,6 +190,7 @@ struct BinaryExpr : public TreeNode {
     std::shared_ptr<Col> lhs;
     SvCompOp op;
     std::shared_ptr<Expr> rhs;
+    std::pair<std::shared_ptr<Value>, std::shared_ptr<Value>> rhs_betwenn_val;
     std::vector<std::shared_ptr<Value>> in_vals;
     std::shared_ptr<TreeNode> subquery;
 
@@ -204,6 +205,10 @@ struct BinaryExpr : public TreeNode {
     lhs(std::move(lhs_)), op(op_) {
         subquery = subquery_;
     }
+
+    BinaryExpr(std::shared_ptr<Col> lhs_, SvCompOp op_, 
+        std::pair<std::shared_ptr<Value>, std::shared_ptr<Value>> rhs_betwenn_val_) :
+    lhs(std::move(lhs_)), op(op_), rhs_betwenn_val(std::move(rhs_betwenn_val_)) {}
 };
 
 struct OrderBy : public TreeNode
