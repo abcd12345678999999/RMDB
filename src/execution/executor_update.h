@@ -105,6 +105,14 @@ class UpdateExecutor : public AbstractExecutor {
                         throw IncompatibleTypeError(coltype2str(col.type), coltype2str(val.type));
                     }
                 }
+                if (val.type == TYPE_BIGINT) {
+                    if (val.bigint_val.flag == 1) {
+                        throw RMDBError("The value is not valid");
+                    }
+                }
+                if (val.type == TYPE_DATETIME and val.datetime_val.flag == false){  // 如果是DateTime且该类型不合法
+                    throw RMDBError("The value is not valid");
+                }
                 val.init_raw(col.len);
                 memcpy(rec->data + col.offset, val.raw->data, col.len);    
             }
