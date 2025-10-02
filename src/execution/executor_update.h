@@ -89,16 +89,24 @@ class UpdateExecutor : public AbstractExecutor {
             record.push_back({rec.get(), old_rec.get()});
             delete_index(old_rec.get());
             for (auto & t : set_clauses_) {
-                auto lhs = *get_col(tab_.cols, t.lhs);
-                auto value = t.rhs;
-                if (lhs.type != value.type) {
-                    if (lhs.type == TYPE_STRING || lhs.type == TYPE_INT || value.type == TYPE_STRING) {
-                        throw IncompatibleTypeError(coltype2str(lhs.type), coltype2str(value.type));
+                auto col = *get_col(tab_.cols, t.lhs);
+                auto val = t.rhs;
+                if (col.type != val.type) {
+                    if(col.type == TYPE_BIGINT && val.type == TYPE_INT){
+                        BigInt bigint(val.int_val);
+                        val.set_bigint(bigint);
+                    }else if(col.type == TYPE_INT && val.type == TYPE_BIGINT){
+                        int value = val.bigint_val.value;
+                        val.set_int(value);
+                    }else if(col.type == TYPE_STRING && val.type == TYPE_DATETIME){
+                        std::string str_val = val.datetime_val.get_datetime();
+                        val.set_str(str_val);
+                    }else{
+                        throw IncompatibleTypeError(coltype2str(col.type), coltype2str(val.type));
                     }
-                    value.set_float((float)value.int_val);
                 }
-                value.init_raw(lhs.len);
-                memcpy(rec->data + lhs.offset, value.raw->data, lhs.len);    
+                val.init_raw(col.len);
+                memcpy(rec->data + col.offset, val.raw->data, col.len);    
             }
             if (!insert_index(rec.get(), rid)) {
                 cnt = i;

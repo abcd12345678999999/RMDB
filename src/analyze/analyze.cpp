@@ -269,6 +269,10 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
                         val.set_float(*(float *)x.c_str());
                     } else if (rhs_type == TYPE_STRING) {
                         val.set_str(x);
+                    } else if (rhs_type == TYPE_BIGINT) {
+                        val.set_bigint(BigInt(*(long long *)x.c_str()));
+                    } else if (rhs_type == TYPE_DATETIME) {
+                        val.set_datetime(DateTime(x));
                     } else {
                         throw InternalError("Unexpected sv value type");
                     }
@@ -287,6 +291,10 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
                     val.set_float(*(float *)rec_col.begin()->first.c_str());
                 } else if (rhs_type == TYPE_STRING) {
                     val.set_str(rec_col.begin()->first);
+                } else if (rhs_type == TYPE_BIGINT) {
+                    val.set_bigint(BigInt(*(long long *)rec_col.begin()->first.c_str()));
+                } else if (rhs_type == TYPE_DATETIME) {
+                    val.set_datetime(DateTime(rec_col.begin()->first));
                 } else {
                     throw InternalError("Unexpected sv value type");
                 }
@@ -340,6 +348,10 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
                         rhs_val.init_raw(sizeof(float));
                     } else if (rhs_type == TYPE_INT) {
                         rhs_val.init_raw(sizeof(int));
+                    } else if (rhs_type == TYPE_BIGINT) {
+                        rhs_val.init_raw(sizeof(BigInt));
+                    } else if (rhs_type == TYPE_DATETIME) {
+                        rhs_val.init_raw(sizeof(DateTime));
                     } else {
                         rhs_val.init_raw(lhs_col->len);
                     }
@@ -351,6 +363,10 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
                     cond.rhs_val.init_raw(sizeof(float));
                 } else if (rhs_type == TYPE_INT) {
                     cond.rhs_val.init_raw(sizeof(int));
+                } else if (rhs_type == TYPE_BIGINT) {
+                    cond.rhs_val.init_raw(sizeof(BigInt));
+                } else if (rhs_type == TYPE_DATETIME) {
+                    cond.rhs_val.init_raw(sizeof(DateTime));
                 } else {
                     cond.rhs_val.init_raw(lhs_col->len);
                 }
@@ -488,7 +504,11 @@ Value Analyze::convert_sv_value(const std::shared_ptr<ast::Value> &sv_val) {
         val.set_float(float_lit->val);
     } else if (auto str_lit = std::dynamic_pointer_cast<ast::StringLit>(sv_val)) {
         val.set_str(str_lit->val);
-    } else {
+    } else if (auto bigint_lit = std::dynamic_pointer_cast<ast::BigIntLit>(sv_val)) {
+        val.set_bigint(bigint_lit->val);
+    } else if (auto datetime_lit = std::dynamic_pointer_cast<ast::DateTimeLit>(sv_val)) {
+        val.set_datetime(datetime_lit->val);
+    }else {
         throw InternalError("Unexpected sv value type");
     }
     return val;

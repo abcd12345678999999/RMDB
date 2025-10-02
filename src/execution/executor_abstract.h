@@ -15,6 +15,219 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "system/sm.h"
 
+class ConditionEvaluator {
+public:
+    bool eval_cond(Condition& condition, std::vector<ColMeta>& cols,
+                   RmRecord& record) {
+        Value invalid = Value{};
+        Value& lhsValue =
+            getOperandValue(condition.lhs_col, cols, record, invalid);
+        Value& rhsValue =
+            getOperandValue(condition.rhs_col, cols, record, condition.rhs_val);
+
+        if (lhsValue.type != rhsValue.type) {
+            if (lhsValue.type == TYPE_BIGINT && rhsValue.type == TYPE_INT) {
+                BigInt bigint(rhsValue.int_val);
+                rhsValue.set_bigint(bigint);
+            } else if (lhsValue.type == TYPE_INT &&
+                       rhsValue.type == TYPE_BIGINT) {
+                BigInt bigint(lhsValue.int_val);
+                lhsValue.set_bigint(bigint);
+            } else if (lhsValue.type == TYPE_STRING &&
+                       rhsValue.type == TYPE_DATETIME) {
+                std::string str = rhsValue.datetime_val.get_datetime();
+                rhsValue.set_str(str);
+            }
+        }
+        switch (condition.op) {
+            case OP_EQ:
+                return isEqual(lhsValue, rhsValue);
+            case OP_NE:
+                return !isEqual(lhsValue, rhsValue);
+            case OP_LT:
+                return isLessThan(lhsValue, rhsValue);
+            case OP_GT:
+                return isGreaterThan(lhsValue, rhsValue);
+            case OP_LE:
+                return isLessThanOrEqual(lhsValue, rhsValue);
+            case OP_GE:
+                return isGreaterThanOrEqual(lhsValue, rhsValue);
+            default:
+                throw std::string("Invalid comparison operator");
+        }
+    }
+    bool eval_cond(Condition& condition, std::vector<ColMeta>& cols,
+                   RmRecord& record_l, RmRecord& record_r) {
+        Value invalid = Value{};
+        Value& lhsValue =
+            getOperandValue(condition.lhs_col, cols, record_l, invalid);
+        Value& rhsValue = getOperandValue(condition.rhs_col, cols, record_r,
+                                          condition.rhs_val);
+        // rz-dev
+        if (lhsValue.type != rhsValue.type) {
+            if (lhsValue.type == TYPE_BIGINT && rhsValue.type == TYPE_INT) {
+                BigInt bigint(rhsValue.int_val);
+                rhsValue.set_bigint(bigint);
+            } else if (lhsValue.type == TYPE_INT &&
+                       rhsValue.type == TYPE_BIGINT) {
+                BigInt bigint(rhsValue.int_val);
+                rhsValue.set_bigint(bigint);
+            }
+        }
+        switch (condition.op) {
+        case OP_EQ:
+            return isEqual(lhsValue, rhsValue);
+        case OP_NE:
+            return !isEqual(lhsValue, rhsValue);
+        case OP_LT:
+            return isLessThan(lhsValue, rhsValue);
+        case OP_GT:
+            return isGreaterThan(lhsValue, rhsValue);
+        case OP_LE:
+            return isLessThanOrEqual(lhsValue, rhsValue);
+        case OP_GE:
+            return isGreaterThanOrEqual(lhsValue, rhsValue);
+        default:
+            throw std::string("Invalid comparison operator");
+        }
+    }
+
+    bool eval_conds(std::vector<Condition>& conditions,
+                    std::vector<ColMeta>& cols, RmRecord& record) {
+        return std::all_of(conditions.begin(), conditions.end(),
+                           [&](Condition& condition) {
+                               return eval_cond(condition, cols, record);
+                           });
+    }
+
+    Value& getOperandValue(TabCol& col, std::vector<ColMeta>& cols,
+                           RmRecord& record, Value& value) {
+
+        if (col.tab_name.empty() && col.col_name.empty()) {
+            // 使用常量值
+            return value;
+        } else {
+            // 使用列值
+            value = Value{};
+            for (const auto& meta : cols) {
+                if (meta.tab_name == col.tab_name &&
+                    meta.name == col.col_name) {
+                    auto type = meta.type;
+                    if (type == TYPE_INT) {
+                        char* charPointer1 =
+                            reinterpret_cast<char*>(record.data + meta.offset);
+                        int int_val = *reinterpret_cast<int*>(charPointer1);
+                        value.set_int(int_val);
+                        value.init_raw(meta.len);
+                        return value;
+                    } else if (type == TYPE_FLOAT) {
+                        char* charPointer2 =
+                            reinterpret_cast<char*>(record.data + meta.offset);
+                        double float_val =
+                            *reinterpret_cast<double*>(charPointer2);
+                        value.set_float(float_val);
+                        value.init_raw(meta.len);
+                        return value;
+                    } else if (type == TYPE_STRING) {
+                        char* charPointer3 =
+                            reinterpret_cast<char*>(record.data + meta.offset);
+                        std::string str(charPointer3, charPointer3 + meta.len);
+                        value.set_str(str);
+                        value.init_raw(meta.len);
+                        return value;
+                    } else if (type == TYPE_BIGINT) {
+                        char* charPointer4 =
+                            reinterpret_cast<char*>(record.data + meta.offset);
+                        BigInt bigint_val =
+                            *reinterpret_cast<BigInt*>(charPointer4);
+                        value.set_bigint(bigint_val);
+                        value.init_raw(meta.len);
+                        return value;
+                    } else if (type == TYPE_DATETIME) {
+                        char* charPointer5 =
+                            reinterpret_cast<char*>(record.data + meta.offset);
+                        DateTime datetime_val =
+                            *reinterpret_cast<DateTime*>(charPointer5);
+                        value.set_datetime(datetime_val);
+                        value.init_raw(meta.len);
+                        return value;
+                    }
+                }
+            }
+            throw std::string("Invalid column reference");
+        }
+    }
+
+    static bool isEqual(const Value& lhs, const Value& rhs) {
+        if ((lhs.type == TYPE_INT) && (rhs.type == TYPE_FLOAT)) {
+            return lhs.int_val == rhs.float_val;
+        } else if ((lhs.type == TYPE_FLOAT) && (rhs.type == TYPE_INT)) {
+            return lhs.float_val == rhs.int_val;
+        } else if ((lhs.type == TYPE_INT) && (rhs.type == TYPE_INT)) {
+            return lhs.int_val == rhs.int_val;
+        } else if ((lhs.type == TYPE_FLOAT) && (rhs.type == TYPE_FLOAT)) {
+            return lhs.float_val == rhs.float_val;
+        } else if ((lhs.type == TYPE_STRING) && (rhs.type == TYPE_STRING)) {
+            return lhs.str_val == rhs.str_val;
+        } else if ((lhs.type == TYPE_BIGINT) && (rhs.type == TYPE_BIGINT)) {
+            return lhs.bigint_val == rhs.bigint_val;
+        } else if ((lhs.type == TYPE_DATETIME) && (rhs.type == TYPE_DATETIME)) {
+            return lhs.datetime_val == rhs.datetime_val;
+        } else {
+            throw std::string("Invalid value type");
+        }
+    }
+
+    static bool isLessThan(const Value& lhs, const Value& rhs) {
+        if ((lhs.type == TYPE_INT) && (rhs.type == TYPE_FLOAT)) {
+            return lhs.int_val < rhs.float_val;
+        } else if ((lhs.type == TYPE_FLOAT) && (rhs.type == TYPE_INT)) {
+            return lhs.float_val < rhs.int_val;
+        } else if ((lhs.type == TYPE_INT) && (rhs.type == TYPE_INT)) {
+            return lhs.int_val < rhs.int_val;
+        } else if ((lhs.type == TYPE_FLOAT) && (rhs.type == TYPE_FLOAT)) {
+            return lhs.float_val < rhs.float_val;
+        } else if ((lhs.type == TYPE_STRING) && (rhs.type == TYPE_STRING)) {
+            return lhs.str_val < rhs.str_val;
+        } else if ((lhs.type == TYPE_BIGINT) && (rhs.type == TYPE_BIGINT)) {
+            return lhs.bigint_val < rhs.bigint_val;
+        } else if ((lhs.type == TYPE_DATETIME) && (rhs.type == TYPE_DATETIME)) {
+            return lhs.datetime_val < rhs.datetime_val;
+        } else {
+            throw std::string("Invalid value type");
+        }
+    }
+
+    static bool isGreaterThan(const Value& lhs, const Value& rhs) {
+        if ((lhs.type == TYPE_INT) && (rhs.type == TYPE_FLOAT)) {
+            return lhs.int_val > rhs.float_val;
+        } else if ((lhs.type == TYPE_FLOAT) && (rhs.type == TYPE_INT)) {
+            return lhs.float_val > rhs.int_val;
+        } else if ((lhs.type == TYPE_INT) && (rhs.type == TYPE_INT)) {
+            return lhs.int_val > rhs.int_val;
+        } else if ((lhs.type == TYPE_FLOAT) && (rhs.type == TYPE_FLOAT)) {
+            return lhs.float_val > rhs.float_val;
+        } else if ((lhs.type == TYPE_STRING) && (rhs.type == TYPE_STRING)) {
+            return lhs.str_val > rhs.str_val;
+        } else if ((lhs.type == TYPE_BIGINT) && (rhs.type == TYPE_BIGINT)) {
+            return lhs.bigint_val > rhs.bigint_val;
+        } else if ((lhs.type == TYPE_DATETIME) && (rhs.type == TYPE_DATETIME)) {
+            return lhs.datetime_val > rhs.datetime_val;
+        } else {
+            throw std::string("Invalid value type");
+        }
+    }
+
+    static bool isLessThanOrEqual(const Value& lhs, const Value& rhs) {
+        return isEqual(lhs, rhs) || isLessThan(lhs, rhs);
+    }
+
+    static bool isGreaterThanOrEqual(const Value& lhs, const Value& rhs) {
+        return isEqual(lhs, rhs) || isGreaterThan(lhs, rhs);
+    }
+};
+
+
 class AbstractExecutor {
    public:
     Rid _abstract_rid;

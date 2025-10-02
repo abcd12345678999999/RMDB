@@ -30,6 +30,8 @@ class SeqScanExecutor : public AbstractExecutor {
 
     SmManager *sm_manager_;
 
+    ConditionEvaluator Cal;
+
    public:
     SeqScanExecutor(SmManager *sm_manager, std::string tab_name, std::vector<Condition> conds, Context *context) {
         sm_manager_ = sm_manager;
@@ -58,7 +60,7 @@ class SeqScanExecutor : public AbstractExecutor {
         while (!scan_->is_end()) {
             std::unique_ptr<RmRecord> rec = fh_->get_record(scan_->rid(), context_);
             rid_ = scan_->rid();
-            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+            if (fed_conds_.empty() || Cal.eval_conds(fed_conds_, cols_, *rec.get())) {
                 return ;
             }
             scan_->next();
@@ -71,7 +73,7 @@ class SeqScanExecutor : public AbstractExecutor {
         while (!scan_->is_end()) {
             std::unique_ptr<RmRecord> rec = fh_->get_record(scan_->rid(), context_);
             rid_ = scan_->rid();
-            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+            if (fed_conds_.empty() || Cal.eval_conds(fed_conds_, cols_, *rec.get())) {
                 return ;
             }
             scan_->next();

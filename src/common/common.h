@@ -39,8 +39,9 @@ struct Value {
         int int_val;      // int value
         float float_val;  // float value
     };
+    BigInt bigint_val;
     std::string str_val;  // string value
-
+    DateTime datetime_val;
     std::shared_ptr<RmRecord> raw;  // raw record buffer
 
     void set_int(int int_val_) {
@@ -57,6 +58,16 @@ struct Value {
         type = TYPE_STRING;
         str_val = std::move(str_val_);
     }
+
+    void set_bigint(BigInt bigint_val_) {
+        type = TYPE_BIGINT;
+        bigint_val = bigint_val_;
+    }
+    void set_datetime(DateTime datetime_val_) {
+        type = TYPE_DATETIME;
+        datetime_val = datetime_val_;
+    }
+
     // init_raw()存在构造函数，一个是存在参数的，一个是不存在参数的。
     // 两者的区别就是再string这里会存在一点影响，如果是字符串比较，我们就需要控制他们大小一致。
     // 所以对于字符串的处理我们就需要注意了,是否会存在字符串列的大小比较,如果存在就必须带参数.否则就没啥影响.
@@ -75,6 +86,16 @@ struct Value {
             }
             memset(raw->data, 0, len);
             memcpy(raw->data, str_val.c_str(), str_val.size());
+        } else if (type == TYPE_BIGINT){
+            //8byte
+            assert(len == sizeof(BigInt));
+            memset(raw->data, 0, len);
+            memcpy(raw->data, &bigint_val, len);
+        }else if (type == TYPE_DATETIME){
+            //8byte
+            assert(len == sizeof(DateTime));
+            memset(raw->data, 0, len);
+            memcpy(raw->data, &datetime_val, len);
         }
     }
 
@@ -89,6 +110,14 @@ struct Value {
         } else if (type == TYPE_STRING) {
             raw = std::make_shared<RmRecord>(str_val.size());
             memcpy(raw->data, str_val.c_str(), str_val.size());
+        } else if (type == TYPE_BIGINT){
+            //8byte
+            raw = std::make_shared<RmRecord>(sizeof(BigInt));
+            memcpy(raw->data, &bigint_val, sizeof(BigInt));
+        }else if (type == TYPE_DATETIME){
+            //8byte
+            raw = std::make_shared<RmRecord>(sizeof(DateTime));
+            memcpy(raw->data, &datetime_val, sizeof(DateTime));
         }
     }
 };

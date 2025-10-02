@@ -131,7 +131,8 @@ bool BufferPoolManager::flush_page(PageId page_id) {//强制写回磁盘，无�
     // 2. 无论P是否为脏都将其写回磁盘。
     // 3. 更新P的is_dirty_
     std::scoped_lock lock{latch_};
-    if (!page_table_.count(page_id)) return false;
+    if (!page_table_.count(page_id))
+        return false;
     Page* page = pages_ + page_table_[page_id];//获取id对应的页面
 
     //将页面从缓冲池写入磁盘
@@ -177,14 +178,13 @@ bool BufferPoolManager::delete_page(PageId page_id) {
     frame_id_t frame_id = page_table_[page_id];//获取该页号对应的帧号
     Page* page = pages_ + frame_id;//帧对应的页
     if (page->pin_count_ != 0) return false;//该页还在被引用
-
     if (page->is_dirty()) {
         disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_, PAGE_SIZE);//将数据写回磁盘
         page->is_dirty_ = false;
-    } 
-    replacer_->unpin(frame_id);
+    }
     page_table_.erase(page_id);//删除缓冲池映射
     page->reset_memory();//重置页面
+    replacer_->unpin(frame_id);
     free_list_.emplace_back(frame_id);//加入空闲帧
     return true;
 }
@@ -194,14 +194,32 @@ bool BufferPoolManager::delete_page(PageId page_id) {
  * @param {int} fd 文件句柄
  */
 void BufferPoolManager::flush_all_pages(int fd) {
-    // std::scoped_lock lock{latch_};
-    for (size_t i = 0; i < pool_size_; i++) {
-        Page* page = pages_ + i;
+    std::scoped_lock lock{latch_};
+    for (auto & [page_id, frame_id] : page_table_) {
+        Page* page = pages_ + frame_id;
         if (page->id_.fd == fd && page->id_.page_no != INVALID_PAGE_ID) {//判断是否为目标文件且是有效页面id
-            if (page->is_dirty()) {
-                disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_, PAGE_SIZE);//将数据写回磁盘
-                page->is_dirty_ = false;
-            } 
+            disk_manager_->write_page(fd, page->id_.page_no, page->data_,
+                                      PAGE_SIZE);
+            page->is_dirty_ = false;
+        }
+    }
+}
+
+void BufferPoolManager::delete_all_pages(int fd) {
+    std::lock_guard lock(latch_);
+
+    for (auto it = page_table_.begin(); it != page_table_.end();) {
+        if (it->first.fd == fd) {
+            // 清页面
+            auto &page = pages_[it->second];
+            page.reset_memory();
+            page.is_dirty_ = false;
+            page.pin_count_ = 0;
+            // 记得把页框还回去
+            free_list_.push_back(it->second);
+            it = page_table_.erase(it);
+        } else {
+            ++it;
         }
     }
 }

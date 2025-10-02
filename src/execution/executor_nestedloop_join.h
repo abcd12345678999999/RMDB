@@ -26,6 +26,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     std::vector<std::unique_ptr<RmRecord>> cnt;
     int idx;
 
+    ConditionEvaluator Cal;
+
    public:
     NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left, std::unique_ptr<AbstractExecutor> right, 
                             std::vector<Condition> conds) {
@@ -60,7 +62,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
                 auto r = right_->Next();
                 memcpy(rec->data, l->data, left_->tupleLen());
                 memcpy(rec->data + left_->tupleLen(), r->data, right_->tupleLen());
-                if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+                if (fed_conds_.empty() || Cal.eval_conds(fed_conds_, cols_, *rec.get())) {
                     cnt.push_back(std::move(rec));
                 }
             }

@@ -22,7 +22,7 @@ using namespace ast;
 
 // keywords
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY AS HAVING COUNT SUM MAX MIN AVG LIMIT GROUP SEMI
-ON WHERE DISTINCT IN UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
+ON WHERE DISTINCT IN UPDATE SET SELECT INT CHAR FLOAT BIGINT DATETIME INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
@@ -31,6 +31,8 @@ ON WHERE DISTINCT IN UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP T
 %token <sv_int> VALUE_INT
 %token <sv_float> VALUE_FLOAT
 %token <sv_bool> VALUE_BOOL
+%token <sv_datetime> VALUE_DATETIME
+%token <sv_bigint> VALUE_BIGINT
 %token EXPLAIN
 
 // specify types for non-terminal symbol
@@ -241,6 +243,14 @@ type:
     {
         $$ = std::make_shared<TypeLen>(SV_TYPE_FLOAT, sizeof(float));
     }
+    |   BIGINT
+    {
+        $$ = std::make_shared<TypeLen>(SV_TYPE_BIGINT, sizeof(BigInt));
+    }
+    |   DATETIME
+    {
+        $$ = std::make_shared<TypeLen>(SV_TYPE_DATETIME, sizeof(DateTime));
+    }
     ;
 
 valueList:
@@ -270,6 +280,14 @@ value:
     |   VALUE_BOOL
     {
         $$ = std::make_shared<BoolLit>($1);
+    }
+    |   VALUE_BIGINT
+    {
+        $$ = std::make_shared<BigIntLit>($1);
+    }
+    |   VALUE_DATETIME
+    {
+        $$ = std::make_shared<DateTimeLit>($1);
     }
     ;
 

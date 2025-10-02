@@ -26,6 +26,14 @@ class InsertExecutor : public AbstractExecutor {
 
    public:
     InsertExecutor(SmManager *sm_manager, const std::string &tab_name, std::vector<Value> values, Context *context) {
+        for(auto value:values){
+            if (value.type == TYPE_BIGINT ){
+                if(value.bigint_val.flag == 1) throw RMDBError("The value is not valid");
+            }
+            if (value.type == TYPE_DATETIME and value.datetime_val.flag == false){  // 如果是DateTime且该类型不合法
+                throw RMDBError("The value is not valid");
+            }
+        }
         sm_manager_ = sm_manager;
         tab_ = sm_manager_->db_.get_table(tab_name);
         values_ = values;
@@ -44,11 +52,17 @@ class InsertExecutor : public AbstractExecutor {
             auto &col = tab_.cols[i];
             auto &val = values_[i];
             if (col.type != val.type) {
-                if (col.type == TYPE_STRING || col.type == TYPE_STRING) {
+                if(col.type == TYPE_BIGINT && val.type == TYPE_INT){
+                    BigInt bigint(val.int_val);
+                    val.set_bigint(bigint);
+                }else if(col.type == TYPE_INT && val.type == TYPE_BIGINT){
+                    int value = val.bigint_val.value;
+                    val.set_int(value);
+                }else if(col.type == TYPE_STRING && val.type == TYPE_DATETIME){
+                    std::string str_val = val.datetime_val.get_datetime();
+                    val.set_str(str_val);
+                }else{
                     throw IncompatibleTypeError(coltype2str(col.type), coltype2str(val.type));
-                }
-                if (val.type == TYPE_INT) {
-                    val.set_float((float)val.int_val);
                 }
             }
             val.init_raw(col.len);

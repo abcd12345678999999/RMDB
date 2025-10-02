@@ -12,6 +12,7 @@ See the Mulan PSL v2 for more details. */
 #include <vector>
 #include <string>
 #include <memory>
+#include "defs.h"
 
 enum JoinType {
     INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN, SEMI_JOIN
@@ -19,7 +20,7 @@ enum JoinType {
 namespace ast {
 
 enum SvType {
-    SV_TYPE_INT, SV_TYPE_FLOAT, SV_TYPE_STRING, SV_TYPE_BOOL
+    SV_TYPE_INT, SV_TYPE_FLOAT, SV_TYPE_STRING, SV_TYPE_BOOL, SV_TYPE_BIGINT, SV_TYPE_DATETIME
 };
 
 enum SvCompOp {
@@ -153,6 +154,19 @@ struct BoolLit : public Value {
 
     BoolLit(bool val_) : val(val_) {}
 };
+
+struct BigIntLit : public Value {
+    BigInt val;
+
+    BigIntLit(BigInt val_) : val(std::move(val_)) {}
+};
+
+struct DateTimeLit : public Value {
+    DateTime val;
+
+    DateTimeLit(DateTime val_) : val(val_) {}
+};
+
 
 struct Col : public Expr {
     std::string tab_name;
@@ -312,6 +326,8 @@ struct SemValue {
     float sv_float;
     std::string sv_str;
     bool sv_bool;
+    BigInt sv_bigint;
+    DateTime sv_datetime;
     OrderByDir sv_orderby_dir;
     std::vector<std::string> sv_strs;
 
