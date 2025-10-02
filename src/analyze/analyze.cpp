@@ -43,12 +43,12 @@ static void val_raw_init(Value & val, ColType & type, int len) {
         val.init_raw(sizeof(float));
     } else if (type == TYPE_INT) {
         val.init_raw(sizeof(int));
+    } else if (type == TYPE_STRING) {
+        val.init_raw(len);
     } else if (type == TYPE_BIGINT) {
         val.init_raw(sizeof(BigInt));
     } else if (type == TYPE_DATETIME) {
         val.init_raw(sizeof(DateTime));
-    } else {
-        val.init_raw(len);
     }
 }
 
@@ -365,9 +365,7 @@ void Analyze::check_clause(std::vector<Condition> &conds) {
                                ->type;
             }
             if (lhs_type != rhs_type) {
-                if (lhs_type != rhs_type) {
-                    check_type(lhs_type, rhs_type);
-                }
+                check_type(lhs_type, rhs_type);
             }
             continue;
         }

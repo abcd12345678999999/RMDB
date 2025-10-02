@@ -25,6 +25,7 @@ class SemiJoinExecutor : public AbstractExecutor {
     std::vector<ColMeta> left_cols_;
     std::vector<Condition> fed_conds_;          // join条件
     std::vector<std::unique_ptr<RmRecord>> cnt;
+    ConditionEvaluator Cal;
     int idx;
 
    public:
@@ -67,7 +68,7 @@ class SemiJoinExecutor : public AbstractExecutor {
                 auto r = right_->Next();
                 memcpy(rec->data, l->data, left_->tupleLen());
                 memcpy(rec->data + left_->tupleLen(), r->data, right_->tupleLen());
-                if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+                if (fed_conds_.empty() || Cal.eval_conds(fed_conds_, cols_, *rec.get())) {
                     auto record = std::make_unique<RmRecord>(len_);
                     memcpy(record->data, l->data, left_->tupleLen());
                     cnt.push_back(std::move(record));

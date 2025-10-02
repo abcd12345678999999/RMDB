@@ -92,16 +92,16 @@ class UpdateExecutor : public AbstractExecutor {
                 auto col = *get_col(tab_.cols, t.lhs);
                 auto val = t.rhs;
                 if (col.type != val.type) {
-                    if(col.type == TYPE_BIGINT && val.type == TYPE_INT){
+                    if (col.type == TYPE_BIGINT && val.type == TYPE_INT) {
                         BigInt bigint(val.int_val);
                         val.set_bigint(bigint);
-                    }else if(col.type == TYPE_INT && val.type == TYPE_BIGINT){
-                        int value = val.bigint_val.value;
-                        val.set_int(value);
-                    }else if(col.type == TYPE_STRING && val.type == TYPE_DATETIME){
+                    } else if (col.type == TYPE_STRING && val.type == TYPE_DATETIME) {
                         std::string str_val = val.datetime_val.get_datetime();
                         val.set_str(str_val);
-                    }else{
+                    } else if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
+                        float float_val = val.int_val;
+                        val.set_float(float_val);
+                    } else {
                         throw IncompatibleTypeError(coltype2str(col.type), coltype2str(val.type));
                     }
                 }

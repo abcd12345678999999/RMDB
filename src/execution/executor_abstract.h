@@ -131,7 +131,7 @@ public:
                 return isGreaterThanOrEqual(lhsValue, rhsValue);
             default:
                 throw std::string("Invalid comparison operator");
-            }
+        }
     }
 
     Value& getOperandValue(TabCol& col, std::vector<ColMeta>& cols,
@@ -157,15 +157,15 @@ public:
                     } else if (type == TYPE_FLOAT) {
                         char* charPointer2 =
                             reinterpret_cast<char*>(record.data + meta.offset);
-                        double float_val =
-                            *reinterpret_cast<double*>(charPointer2);
+                        float float_val =
+                            *reinterpret_cast<float*>(charPointer2);
                         value.set_float(float_val);
                         value.init_raw(meta.len);
                         return value;
                     } else if (type == TYPE_STRING) {
                         char* charPointer3 =
                             reinterpret_cast<char*>(record.data + meta.offset);
-                        std::string str(charPointer3, charPointer3 + meta.len);
+                        std::string str(charPointer3);
                         value.set_str(str);
                         value.init_raw(meta.len);
                         return value;
