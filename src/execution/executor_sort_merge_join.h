@@ -15,6 +15,11 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "system/sm.h"
 
+// 这份代码是看沈阳工业大学的，在这里感谢他们提供给我们的帮组，外部归并排序自己已经通过了，感觉还是非常不错的。
+// 自己准备对外部归并排序进行重新构建，如果还是一样仅支持单字段操作自己已经想好了，可以通过abstract中的ConditionEvaluator调用实现。
+// 但是如果需要支持多个字段，需要考虑多个字段的升序和降序，也要进行很多的分类讨论，整体思路也是差不多的，就是写起来可能要注意很多细节地方。
+// 具体的代码实现在我的外部归并排序项目中，可能还是会存在一点缺陷，需要不断地改进和完善。
+
 class SortMergeJoinExecutor : public AbstractExecutor {
 private:
     std::unique_ptr<AbstractExecutor> left_; // 左儿子节点（需要join的表，已经sort）

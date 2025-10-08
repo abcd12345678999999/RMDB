@@ -7,6 +7,8 @@
 
 #include <unordered_set>
 
+// 去重算子的实现，还需要改进，去重和聚合函数的语法没有实现，以及去重计划树的位置也不是很完美。
+
 class DistinctExecutor : public AbstractExecutor {
 
 private:
