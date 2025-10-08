@@ -90,19 +90,6 @@ public:
     BigInt(int val) {
         value = val;
     }
-    //输出
-    friend std::ostream& operator<<(std::ostream& os, const BigInt& num) {
-        os << num.value;
-        return os;
-    }
-    //输入
-    friend std::istream& operator>>(std::istream& is, BigInt& num) {
-        num.value = 0;
-        char* bit = new char();
-        is >> bit;
-        num.value = std::atoll(bit);   
-        return is;
-    }
 
     //转化为string
     std::string tostring() {
@@ -193,21 +180,6 @@ public:
         if (second < 0 || second > 59 || end != 19){ return false;}
 
         return true;
-    }
-
-    // 输出
-    friend std::ostream& operator<<(std::ostream& os, const DateTime& num) {
-        os << num.value;
-        return os;
-    }
-
-    // 输入
-    friend std::istream& operator>>(std::istream& is, DateTime& num) {
-        // num.value = '1000-01-01 00:00:00';
-        char* bit = new char();
-        is >> bit;
-        num.value = bit;   
-        return is;
     }
     
     bool operator>(const DateTime& other) const {

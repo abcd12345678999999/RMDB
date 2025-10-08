@@ -41,9 +41,6 @@ value_float {sign}?{digit}+\.({digit}+)?
 value_string '[^']*'
 single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 
-value_bigint {sign}?{digit}+
-value_datetime  '{digit}+\-{digit}+\-{digit}+\ {digit}+\:{digit}+\:{digit}\+'
-
 %x STATE_COMMENT
 
 %%
@@ -127,22 +124,14 @@ value_datetime  '{digit}+\-{digit}+\-{digit}+\ {digit}+\:{digit}+\:{digit}\+'
     return IDENTIFIER;
 }
     /* literals */
-{value_datetime} {
-    DateTime *datetime = new DateTime(yytext);
-    datetime->flag = datetime->isLegal();
-    yylval->sv_datetime = *datetime;
-    return VALUE_DATETIME;
-}
 {value_int} {
     std::string str_value(yytext);  // 将输入字符转为string
     int int_value = atoi(yytext);   // 将输入字符转为int
-    long long bigint_value = std::atoll(yytext);   // 将输入字符转为long long
 
-    if (std::to_string(int_value) == str_value){    // 转换前后字符相等
+    if (std::to_string(int_value) == str_value) {    // 转换前后字符相等
         yylval->sv_int = atoi(yytext);
         return VALUE_INT;
-    }
-    else{
+    } else {
         BigInt *bigint = new BigInt(yytext);
         if (std::to_string(bigint->value) != str_value){
             bigint->flag = true;
@@ -179,10 +168,6 @@ value_datetime  '{digit}+\-{digit}+\-{digit}+\ {digit}+\:{digit}+\:{digit}\+'
 
     yylval->sv_str = str;
     return VALUE_STRING;
-}
-{value_bigint} {
-    yylval->sv_bigint = *(new BigInt(yytext));
-    return VALUE_BIGINT;
 }
     /* EOF */
 <<EOF>> { return T_EOF; }
