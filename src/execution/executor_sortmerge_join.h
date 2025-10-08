@@ -24,6 +24,7 @@ private:
     size_t rollback_cnts_; // 回滚后需要返回的元组数量
     std::shared_ptr<RmRecord> prev_rhs_rec_;
 
+    // 进行两个有序数组的合并操作，对于比较两个记录的大小可以封装成一个函数，后面都可以使用，会方便很多。
 public:
     SortMergeJoinExecutor(std::unique_ptr<AbstractExecutor> left, std::unique_ptr<AbstractExecutor> right,
                           std::vector<Condition> conds): left_(std::move(left)), right_(std::move(right)),
