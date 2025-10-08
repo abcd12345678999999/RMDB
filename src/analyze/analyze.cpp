@@ -20,8 +20,9 @@ extern std::unordered_map<std::string, std::vector<ColMeta>> rec_col;
  * @return {shared_ptr<Query>} Query 
  */
 
-std::unordered_map<std::string, std::string> alias_tab_map;
+std::unordered_map<std::string, std::string> alias_tab_map; // 别名映射的hash表。
 
+// 对val进行set赋值，对类型和具体大小进行操作。
 static void val_set_init(Value & val, ColType & type, std::string x) {
     if (type == TYPE_INT) {
         val.set_int(*(int *)x.c_str());
@@ -38,6 +39,7 @@ static void val_set_init(Value & val, ColType & type, std::string x) {
     }
 }
 
+// 对val进行raw赋值，对真实的数据进行存入。
 static void val_raw_init(Value & val, ColType & type, int len) {
     if (type == TYPE_FLOAT) {
         val.init_raw(sizeof(float));
@@ -52,6 +54,7 @@ static void val_raw_init(Value & val, ColType & type, int len) {
     }
 }
 
+// 判断左右两边的类型是否匹配，如果不合法需要抛出错误。
 static void check_type(ColType lhs_type, ColType rhs_type) {
     if ((lhs_type == TYPE_INT && rhs_type == TYPE_FLOAT) || (lhs_type == TYPE_FLOAT && rhs_type == TYPE_INT)){}
     else if ((lhs_type == TYPE_BIGINT && rhs_type == TYPE_INT) || (lhs_type == TYPE_INT && rhs_type == TYPE_BIGINT)){}
@@ -77,7 +80,7 @@ std::shared_ptr<Query> Analyze::do_analyze(std::shared_ptr<ast::TreeNode> parse)
             if (!sm_manager_->db_.is_table(query->tables[i])) {
                 throw TableNotFoundError(query->tables[i]);
             }
-            // 处理别名和表名的映射关系。
+            // 处理别名和表名的映射关系，可以通过别名去找到表名。
             if (x->alias[i] == "") {
                 x->alias[i] = query->tables[i];
             }
@@ -269,7 +272,7 @@ void Analyze::get_clause(const std::vector<std::shared_ptr<ast::BinaryExpr>> &sv
         cond.lhs_col = check_column(all_cols, cond.lhs_col);
         cond.op = convert_sv_comp_op(expr->op);
 
-        if (cond.op == OP_BETWEEN_AND) {
+        if (cond.op == OP_BETWEEN_AND) { // 先判断是否为between，这里单独进行操作。
             cond.rhs_between_val.first = convert_sv_value(expr->rhs_betwenn_val.first);
             cond.rhs_between_val.second = convert_sv_value(expr->rhs_betwenn_val.second);
         } else if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {

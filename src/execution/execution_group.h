@@ -44,13 +44,14 @@ class GroupExecutor : public AbstractExecutor {
     void beginTuple() override {
         prev_->beginTuple();
         grouped_records.clear();
+        // 给所有记录进行存储并且分组。
         while (!prev_->is_end()) {
             auto tuple = prev_->Next();
             std::string group_key = generateGroupKey(tuple);
             grouped_records[group_key].emplace_back(std::move(tuple));
             prev_->nextTuple();
         }
-        // 条件过滤
+        // 条件过滤，处理having条件，找到不合法的情况放入到ret中，从分组中删除。
         std::vector<std::string> ret;
         for (auto & [key, records] : grouped_records) {
             if (having_conds_.empty()) {
@@ -87,6 +88,7 @@ class GroupExecutor : public AbstractExecutor {
     }
 
    private:
+    // 生成分组关键字。
     std::string generateGroupKey(std::unique_ptr<RmRecord>& record) {
         std::string group_key = "";
         for (const auto& group_col : group_cols_) {
@@ -95,17 +97,17 @@ class GroupExecutor : public AbstractExecutor {
         }
         return group_key;
     }
-
+    // 判断此时的分组条件是否满足其中一个having条件。
     bool eval_aggr_cond(const std::vector<ColMeta>& rec_cols,
                         const Condition& cond,
                         std::vector<std::unique_ptr<RmRecord>>& rec) {
         auto copy_cond = cond;
-        Value lhs_val = get_aggr_value(rec_cols, rec, copy_cond.lhs_col);
+        Value lhs_val = Cal.get_aggr_value(rec_cols, rec, copy_cond.lhs_col);
         Value rhs_val;
         if (cond.is_rhs_val) {
             rhs_val = cond.rhs_val;
         } else {
-            rhs_val = get_aggr_value(rec_cols, rec, copy_cond.rhs_col);
+            rhs_val = Cal.get_aggr_value(rec_cols, rec, copy_cond.rhs_col);
         }
         return Cal.check_cond(lhs_val, rhs_val, cond.op);
     }

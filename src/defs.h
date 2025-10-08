@@ -29,6 +29,7 @@ std::istream &operator>>(std::istream &is, T &enum_val) {
     return is;
 }
 
+// 对记录进行封装，需要知道页号和槽位号，就可以确定当前记录的位置。
 struct Rid {
     int page_no;
     int slot_no;
@@ -40,10 +41,12 @@ struct Rid {
     friend bool operator!=(const Rid &x, const Rid &y) { return !(x == y); }
 };
 
+// 定义的类型，如果又存在了一个新的类型我们就继续操作。
 enum ColType {
     TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_BIGINT, TYPE_DATETIME
 };
 
+// 识别类型，方便我们进行报错。
 inline std::string coltype2str(ColType type) {
     std::map<ColType, std::string> m = {
             {TYPE_INT,    "INT"},
@@ -55,6 +58,7 @@ inline std::string coltype2str(ColType type) {
     return m.at(type);
 }
 
+// 对扫描算子进行多态实现，扫描算子的实现可以存在多种，顺序扫描和索引扫描，如果还存在其他的就继续添加，整理框架不需要改变。
 class RecScan {
 public:
     virtual ~RecScan() = default;
@@ -66,6 +70,7 @@ public:
     virtual Rid rid() const = 0;
 };
 
+// 聚合函数的6中操作，如果还存在就继续添加。
 enum class AggregateType {
     NONE,
     COUNT,
@@ -75,6 +80,7 @@ enum class AggregateType {
     AVG
 };
 
+// 封装对bigint的赋值和比较，对于判断是否合法在lex分析语法中进行，可以明确的区分当前类型是否合法。
 class BigInt {
 public:
     long long value;
@@ -107,6 +113,7 @@ public:
     }
 };
 
+// 封装对datetime的赋值、判断、比较操作，由于我们一下子区分不出日期是否合法，所以我们可以先存储起来，然后自己进行判断。
 class DateTime {
 public:
     char* value;
@@ -181,7 +188,7 @@ public:
 
         return true;
     }
-    
+
     bool operator>(const DateTime& other) const {
         std::string this_value(value);
         std::string that_value(other.value);

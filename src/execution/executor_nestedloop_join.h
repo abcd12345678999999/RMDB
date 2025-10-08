@@ -26,8 +26,6 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     std::vector<std::unique_ptr<RmRecord>> cnt;
     int idx;
 
-    ConditionEvaluator Cal;
-
    public:
     NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left, std::unique_ptr<AbstractExecutor> right, 
                             std::vector<Condition> conds) {

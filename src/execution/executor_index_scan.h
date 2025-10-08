@@ -36,8 +36,6 @@ class IndexScanExecutor : public AbstractExecutor {
 
     SmManager* sm_manager_;
 
-    ConditionEvaluator Cal;
-
     // for index scan
     void write_sorted_results() {
         // 以期望格式写入 sorted_results.txt

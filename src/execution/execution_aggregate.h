@@ -37,7 +37,7 @@ class AggregateExecutor : public AbstractExecutor {
             }
             output_cols_.push_back(cols_.back());
         }
-        // 如果首位是COUNT
+        // 聚合函数聚合改变类型, 如果是count就必须是int, 所以这里需要单独判断.
         output_cols_.front().offset = 0;
         if (sel_cols[0].agg_type == ast::Aggregatetype::SV_TYPE_COUNT) {
             output_cols_.front().type = TYPE_INT;
@@ -61,6 +61,7 @@ class AggregateExecutor : public AbstractExecutor {
     }
     void beginTuple() override {
         prev_->beginTuple();
+        // 判断是否存在分组，如果存在那就需要将分组的所有记录进行聚合统计，否则就正常统计。
         aggregated_records_ = std::vector<std::unique_ptr<RmRecord>>();
         if (auto x = dynamic_cast<GroupExecutor*>(prev_.get())) {
             for (auto & [_, rec] : x->grouped_records) {
@@ -93,19 +94,20 @@ class AggregateExecutor : public AbstractExecutor {
 
     std::unique_ptr<RmRecord> aggregateGroup( // 将聚合函数这一条记录生成出来。
         const std::vector<std::unique_ptr<RmRecord>>& records) {
-        bool is_count = true;
+        bool is_count = true; // 判断是否全为count
         for (const auto& t : sel_cols_) {
             if (t.agg_type != ast::Aggregatetype::SV_TYPE_COUNT) {
                 is_count = false;
                 break;
             }
         }
-        // 如果没有记录，且不是count，返回空
-        if (records.empty() && !is_count) {
-            return nullptr;
-        }
-        // 如果没有记录，且是count，返回0
-        else if (records.empty() && is_count) {
+        // 如果没有记录，且不全是count，返回空表示不合法，否则全返回0.
+        // 这里还需要实现append函数,由于记录大小未知,相当于要实现一个尾差.
+        if (records.empty()) {
+            if (!is_count) {
+                return nullptr;
+            }
+
             auto result = std::make_unique<RmRecord>();
             for (int i = 0; i < (int)sel_cols_.size(); i++) {
                 auto count_value = Value();
@@ -117,7 +119,7 @@ class AggregateExecutor : public AbstractExecutor {
         }
         auto result = std::make_unique<RmRecord>();
         for (size_t i = 0; i < sel_cols_.size(); ++i) {
-            Value res = get_aggr_value(cols_, records, sel_cols_[i]);
+            Value res = Cal.get_aggr_value(cols_, records, sel_cols_[i]);
             res.init_raw();
             result->append(res.raw->data, res.raw->size);
         }

@@ -30,8 +30,6 @@ class SeqScanExecutor : public AbstractExecutor {
 
     SmManager *sm_manager_;
 
-    ConditionEvaluator Cal;
-
    public:
     SeqScanExecutor(SmManager *sm_manager, std::string tab_name, std::vector<Condition> conds, Context *context) {
         sm_manager_ = sm_manager;
