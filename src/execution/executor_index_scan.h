@@ -16,6 +16,8 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "system/sm.h"
 
+#define MAX_RECORD_SIZE 81920
+
 class IndexScanExecutor : public AbstractExecutor {
    private:
     std::string tab_name_;              // 表名称
@@ -36,10 +38,25 @@ class IndexScanExecutor : public AbstractExecutor {
 
     SmManager* sm_manager_;
 
-    // for index scan
+    size_t id_;
+    std::string filename_;
+    // 排序结果实际读取文件，二进制
+    std::fstream outfile_;
+    bool mergesort_;
+    bool is_end_;
+    std::unique_ptr<RmRecord> rm_record_;
+    std::deque<std::unique_ptr<RmRecord> > records_;
+
+    static std::size_t generateID() {
+        static size_t current_id = 0;
+        return ++current_id;
+    }
+
+   // for index scan
     void write_sorted_results() {
         // 以期望格式写入 sorted_results.txt
         auto out_expected_file = std::fstream("sorted_results.txt", std::ios::out | std::ios::app);
+        outfile_.open(filename_, std::ios::out);
 
         // 打印右表头
         out_expected_file << "|";
@@ -51,7 +68,9 @@ class IndexScanExecutor : public AbstractExecutor {
         // 右表先开始
         for (; !scan_->is_end(); scan_->next()) {
             // 打印记录
-            auto rm_record_ = fh_->get_record(scan_->rid(), context_);
+            rm_record_ = fh_->get_record(scan_->rid(), context_);
+            // 写入文件中
+            outfile_.write(rm_record_->data, rm_record_->size);
 
             std::vector<std::string> columns;
             columns.reserve(cols_.size());
@@ -77,6 +96,8 @@ class IndexScanExecutor : public AbstractExecutor {
             }
             out_expected_file << "\n";
         }
+
+        outfile_.close();
         out_expected_file.close();
     }
 
@@ -116,6 +137,10 @@ class IndexScanExecutor : public AbstractExecutor {
         fed_conds_ = conds_;
         context_->lock_mgr_->lock_shared_on_table(
             context_->txn_, sm_manager_->fhs_[tab_name_]->GetFd());
+
+        id_ = generateID();
+        filename_ = "sorted_results_index_" + std::to_string(id_) + ".txt";
+        mergesort_ = !conds_[0].is_rhs_val && conds_.size() == 1;
     }
 
     size_t tupleLen() const override {
@@ -126,6 +151,7 @@ class IndexScanExecutor : public AbstractExecutor {
         // 找到索引的最小和最大的范围。
         std::string ix_name = sm_manager_->get_ix_manager()->get_index_name(tab_name_, index_col_names_);
         RmRecord lower_record(index_meta_.col_tot_len), upper_record(index_meta_.col_tot_len);
+
         // 遍历选择的索引，构造需要查找的一段区间的记录,然后对这段区间进行扫描.
         int offset = 0;
         for (auto col : index_meta_.cols) {
@@ -145,49 +171,17 @@ class IndexScanExecutor : public AbstractExecutor {
             }
             min_value.init_raw(col.len);
             max_value.init_raw(col.len);
-            // 这里分为3种情况.等于,小于/小于等于.大于/大于等于.不等于我们不进行索引.
-            // 首先对于等于的情况,如果存在id = 2 or id = 3 or id = 5这种，找到最小和最大的区间[2,5]进行扫描。
-            // 如果是小于符号，比如id < 50 or id < 60. 那么我们只需要更新最大值就可以了，找到一个最大的。
-            // 如果是大于符号，比如id > 50 or id > 60. 那么对于这种情况，我们需要修改最小值即可。
-            // 但是本题这样写过不了，由于不存在or运算，如果只按照或运算进行的话太慢了，所以这里也要修复。
-            // 可以在where条件中判断是否为or，如果是的话就需要缩小，否则就扩大。
-            // for (const auto& cond : fed_conds_) {
-            //     if (cond.lhs_col.col_name == col.name && cond.is_rhs_val) {
-            //         if (cond.op == OP_EQ) {
-            //             if (!flag_l || check_cond(cond.rhs_val, min_value, OP_LT)) {
-            //                 min_value = cond.rhs_val;
-            //                 flag_l = 1;
-            //             }
-            //             if (!flag_r || check_cond(cond.rhs_val, max_value, OP_GT)) {
-            //                 max_value = cond.rhs_val;
-            //                 flag_r = 1;
-            //             }
-            //         } else if (cond.op == OP_LT || cond.op == OP_LE) {
-            //             if (!flag_r || check_cond(cond.rhs_val, max_value, OP_GT)) {
-            //                 max_value = cond.rhs_val;
-            //                 flag_r = 1;
-            //             }
-            //         } else if (cond.op == OP_GT || cond.op == OP_GE) {
-            //             if (!flag_l || check_cond(cond.rhs_val, min_value, OP_LT)) {
-            //                 min_value = cond.rhs_val;
-            //                 flag_l = 1;
-            //             }
-            //         }
-            //     }
-            // }
-
-            // 对于与运算操作就是都必须满足，那么最小值就是最大的一个，最大值就是最小的一个，实现就比较简单了。
-            // 后面可以单独判断是否为与运算和或运算，然后不断地修改区间的范围。
-            // 如果为等于情况就是单独更新，如果是小于符号就更新最大值为其中的最小值，如果是大于情况就更新最小值为其中的最大值。
-            for (const auto& cond : fed_conds_) {
-                if (cond.lhs_col.col_name == col.name && cond.is_rhs_val) {
-                    if (cond.op == OP_EQ) {
-                        max_value = cond.rhs_val;
-                        min_value = cond.rhs_val;
-                    } else if (cond.op == OP_LT || cond.op == OP_LE) {
-                        if (check_cond(cond.rhs_val, max_value, OP_LT)) max_value = cond.rhs_val;
-                    } else if (cond.op == OP_GT || cond.op == OP_GE) {
-                        if (check_cond(cond.rhs_val, min_value, OP_GT)) min_value = cond.rhs_val;
+            if (!mergesort_) {
+                for (const auto& cond : fed_conds_) {
+                    if (cond.lhs_col.col_name == col.name && cond.is_rhs_val) {
+                        if (cond.op == OP_EQ) {
+                            max_value = cond.rhs_val;
+                            min_value = cond.rhs_val;
+                        } else if (cond.op == OP_LT || cond.op == OP_LE) {
+                            if (check_cond(cond.rhs_val, max_value, OP_LT)) max_value = cond.rhs_val;
+                        } else if (cond.op == OP_GT || cond.op == OP_GE) {
+                            if (check_cond(cond.rhs_val, min_value, OP_GT)) min_value = cond.rhs_val;
+                        }
                     }
                 }
             }
@@ -195,45 +189,96 @@ class IndexScanExecutor : public AbstractExecutor {
             memcpy(lower_record.data + offset, min_value.raw->data, col.len);
             offset += col.len;
         }
+
         auto start = ih->lower_bound(lower_record.data);
         auto end = ih->upper_bound(upper_record.data);
-        scan_ = std::make_unique<IxScan>(ih, start, end, sm_manager_->get_bpm());
 
-        if (conds_.size() == 1 && !conds_[0].is_rhs_val) {
+        if (mergesort_) {
+            is_end_ = false;
+            scan_ = std::make_unique<IxScan>(ih, start, end, sm_manager_->get_bpm());
             write_sorted_results();
+
+            outfile_.open(filename_, std::ios::in);
+
+            // 缓存记录
+            do {
+                rm_record_ = std::make_unique<RmRecord>(len_);
+                outfile_.read(rm_record_->data, rm_record_->size);
+                if (outfile_.gcount() == 0) {
+                    break;
+                }
+                records_.emplace_back(std::move(rm_record_));
+            } while (records_.size() < MAX_RECORD_SIZE);
+
+            if (!records_.empty()) {
+                rm_record_ = std::move(records_.front());
+                records_.pop_front();
+            } else {
+                is_end_ = true;
+                rm_record_ = nullptr;
+                outfile_.close();
+            }
+            return;
         }
+        is_end_ = false;
         scan_ = std::make_unique<IxScan>(ih, start, end, sm_manager_->get_bpm());
         while (!is_end()) {
-            rid_ = scan_->rid();
-            auto rec = fh_->get_record(rid_, context_);
-            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rec.get())) {
+            rm_record_ = fh_->get_record(rid_, context_);
+            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rm_record_.get())) {
                 break;
             }
             scan_->next();
         }
+        is_end_ = true;
     }
 
     void nextTuple() override {
+        // sortmerge
+        if (mergesort_) {
+            // 缓存记录
+            if (!records_.empty()) {
+                rm_record_ = std::move(records_.front());
+                records_.pop_front();
+                return;
+            }
+            do {
+                rm_record_ = std::make_unique<RmRecord>(len_);
+                outfile_.read(rm_record_->data, rm_record_->size);
+                if (outfile_.gcount() == 0) {
+                    break;
+                }
+                records_.emplace_back(std::move(rm_record_));
+            } while (records_.size() < MAX_RECORD_SIZE);
+
+            if (!records_.empty()) {
+                rm_record_ = std::move(records_.front());
+                records_.pop_front();
+            } else {
+                is_end_ = true;
+                rm_record_ = nullptr;
+                outfile_.close();
+            }
+            return;
+        }
         if (!is_end()) {
             scan_->next();
         }
         while (!is_end()) {
-            rid_ = scan_->rid();
-            auto record = fh_->get_record(rid_, context_);
-            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, record.get())) {
+            rm_record_ = fh_->get_record(rid_, context_);
+            if (fed_conds_.empty() || eval_conds(cols_, fed_conds_, rm_record_.get())) {
                 break;
             }
             scan_->next();
         }
+        is_end_ = true;
     }
 
     std::unique_ptr<RmRecord> Next() override {
-        return fh_->get_record(rid_, context_);
+        return std::move(rm_record_);
     }
 
     bool is_end() const override {
-        if (scan_->is_end()) return true;
-        return false;
+        return is_end_;
     }
 
     const std::vector<ColMeta>& cols() const override { return cols_; }

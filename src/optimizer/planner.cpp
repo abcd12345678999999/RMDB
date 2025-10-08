@@ -26,21 +26,6 @@ See the Mulan PSL v2 for more details. */
 
 // 目前的索引匹配规则为：完全匹配索引字段，且全部为单点查询，不会自动调整where条件的顺序
 bool Planner::get_index_cols(std::string tab_name, std::vector<Condition> curr_conds, std::vector<std::string>& index_col_names) {
-    // index_col_names.clear();
-    // for(auto& cond: curr_conds) {
-    //     if(cond.is_rhs_val && cond.op == OP_EQ && cond.lhs_col.tab_name.compare(tab_name) == 0)
-    //         index_col_names.push_back(cond.lhs_col.col_name);
-    // }
-    // TabMeta& tab = sm_manager_->db_.get_table(tab_name);
-    // if(tab.is_index(index_col_names)) return true;
-    // return false;
-
-    // index_col_names.clear();
-    // for (auto &cond: curr_conds) {
-    //     if (cond.is_rhs_val && cond.op == OP_EQ && cond.lhs_col.tab_name == tab_name)
-    //         index_col_names.push_back(cond.lhs_col.col_name);
-    // }
-
     if (curr_conds.empty()) {
         return false;
     }
@@ -93,20 +78,6 @@ bool Planner::get_index_cols(std::string tab_name, std::vector<Condition> curr_c
                 for (int i = 0; i < index.cols.size(); ++i) {
                     index_col_names.emplace_back(index.cols[i].name);
                 }
-                // for (int i = 0; i < cur_len; ++i) {
-                //     index_col_names.emplace_back(index.cols[i].name);
-                // }
-                // = = >  等号优先   = > =     = =
-                // = > =           = = > _   = = _
-                // } else if(index_col_names.size() > index.cols.size()) {
-                //     // 选择最合适的，正好满足，这样减少索引查找的 memcpy
-                //     index_col_names.clear();
-                //     for (int i = 0; i < index.cols.size(); ++i) {
-                //         index_col_names.emplace_back(index.cols[i].name);
-                //     }
-                // = = >  等号优先   = > =     = =
-                // = > =           = = > _   = = _
-                // 谁等号多选谁，不管是否合适
             } else if (cur_equals > max_equals) {
                 max_equals = cur_equals;
                 // cur_len >= cur_equals;
@@ -114,9 +85,6 @@ bool Planner::get_index_cols(std::string tab_name, std::vector<Condition> curr_c
                 for (int i = 0; i < index.cols.size(); ++i) {
                     index_col_names.emplace_back(index.cols[i].name);
                 }
-                // for (int i = 0; i < cur_len; ++i) {
-                //     index_col_names.emplace_back(index.cols[i].name);
-                // }
             }
         }
     }
@@ -323,32 +291,32 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query)
             right = pop_scan(scantbl, it->rhs_col.tab_name, joined_tables, table_scan_executors);
             std::vector<Condition> join_conds{*it};
 
-            // auto left_plan = std::dynamic_pointer_cast<ScanPlan>(left);
-            // // TODO 这里是优化成index
-            // if (left_plan->tag != T_IndexScan) {
-            //     std::vector<std::string> index_col_names;
-            //     bool index_exist = get_index_cols(it->lhs_col.tab_name, join_conds, index_col_names);
-            //     if (index_exist) {
-            //         left_plan->tag = T_IndexScan;
-            //         left_plan->conds_ = join_conds;
-            //         left_plan->index_col_names_ = std::move(index_col_names);
-            //     }
-            //     index_col_names.clear();
-            // }
+            auto left_plan = std::dynamic_pointer_cast<ScanPlan>(left);
+            // TODO 这里是优化成index
+            if (left_plan->tag != T_IndexScan) {
+                std::vector<std::string> index_col_names;
+                bool index_exist = get_index_cols(it->lhs_col.tab_name, join_conds, index_col_names);
+                if (index_exist) {
+                    left_plan->tag = T_IndexScan;
+                    left_plan->conds_ = join_conds;
+                    left_plan->index_col_names_ = std::move(index_col_names);
+                }
+                index_col_names.clear();
+            }
 
-            // auto right_conds = join_conds;
-            // std::swap(right_conds[0].lhs_col, right_conds[0].rhs_col);
-            // auto right_plan = std::dynamic_pointer_cast<ScanPlan>(right);
-            // if (right_plan->tag != T_IndexScan) {
-            //     std::vector<std::string> index_col_names;
-            //     bool index_exist = get_index_cols(it->rhs_col.tab_name, right_conds, index_col_names);
-            //     if (index_exist) {
-            //         right_plan->tag = T_IndexScan;
-            //         right_plan->conds_ = std::move(right_conds);
-            //         right_plan->index_col_names_ = std::move(index_col_names);
-            //     }
-            //     index_col_names.clear();
-            // }
+            auto right_conds = join_conds;
+            std::swap(right_conds[0].lhs_col, right_conds[0].rhs_col);
+            auto right_plan = std::dynamic_pointer_cast<ScanPlan>(right);
+            if (right_plan->tag != T_IndexScan) {
+                std::vector<std::string> index_col_names;
+                bool index_exist = get_index_cols(it->rhs_col.tab_name, right_conds, index_col_names);
+                if (index_exist) {
+                    right_plan->tag = T_IndexScan;
+                    right_plan->conds_ = std::move(right_conds);
+                    right_plan->index_col_names_ = std::move(index_col_names);
+                }
+                index_col_names.clear();
+            }
 
             if (x->has_sort) {
                 if (left->tag != T_IndexScan && right->tag == T_IndexScan) {
