@@ -25,7 +25,7 @@ public:
         Value& rhsValue =
             getOperandValue(condition.rhs_col, cols, record, condition.rhs_val);
 
-
+        
         if (lhsValue.type != rhsValue.type) {
             if (lhsValue.type == TYPE_BIGINT && rhsValue.type == TYPE_INT) {
                 BigInt bigint(rhsValue.int_val);
@@ -38,6 +38,11 @@ public:
                        rhsValue.type == TYPE_DATETIME) {
                 std::string str = rhsValue.datetime_val.get_datetime();
                 rhsValue.set_str(str);
+            }
+        }
+        if (lhsValue.type == TYPE_STRING) {
+            while (rhsValue.str_val.size() < lhsValue.str_val.size()) {
+                rhsValue.str_val += char(0);
             }
         }
         switch (condition.op) {
@@ -53,6 +58,8 @@ public:
                 return isLessThanOrEqual(lhsValue, rhsValue);
             case OP_GE:
                 return isGreaterThanOrEqual(lhsValue, rhsValue);
+            case OP_IN:
+                return isIN(lhsValue, condition.rhs_vals);
             case OP_BETWEEN_AND:
                 return isBetWeenAnd(lhsValue, condition.rhs_between_val.first, condition.rhs_between_val.second);
             default:
@@ -77,6 +84,11 @@ public:
                 rhsValue.set_bigint(bigint);
             }
         }
+        if (lhsValue.type == TYPE_STRING) {
+            while (rhsValue.str_val.size() < lhsValue.str_val.size()) {
+                rhsValue.str_val += char(0);
+            }
+        }
         switch (condition.op) {
             case OP_EQ:
                 return isEqual(lhsValue, rhsValue);
@@ -90,6 +102,8 @@ public:
                 return isLessThanOrEqual(lhsValue, rhsValue);
             case OP_GE:
                 return isGreaterThanOrEqual(lhsValue, rhsValue);
+            case OP_IN:
+                return isIN(lhsValue, condition.rhs_vals);
             case OP_BETWEEN_AND:
                 return isBetWeenAnd(lhsValue, condition.rhs_between_val.first, condition.rhs_between_val.second);
             default:
@@ -114,6 +128,11 @@ public:
                        rhsValue.type == TYPE_BIGINT) {
                 BigInt bigint(rhsValue.int_val);
                 rhsValue.set_bigint(bigint);
+            }
+        }
+        if (lhsValue.type == TYPE_STRING) {
+            while (rhsValue.str_val.size() < lhsValue.str_val.size()) {
+                rhsValue.str_val += char(0);
             }
         }
         switch (op) {
@@ -165,7 +184,7 @@ public:
                     } else if (type == TYPE_STRING) {
                         char* charPointer3 =
                             reinterpret_cast<char*>(record.data + meta.offset);
-                        std::string str(charPointer3);
+                        std::string str(charPointer3, charPointer3 + meta.len);
                         value.set_str(str);
                         value.init_raw(meta.len);
                         return value;
@@ -262,6 +281,12 @@ public:
     static bool isBetWeenAnd(const Value& lhs, const Value& rhs1, const Value & rhs2) {
         return isGreaterThanOrEqual(lhs, rhs1) && isLessThanOrEqual(lhs, rhs2);
     }
+    static bool isIN(const Value& lhs, const std::vector<Value> rhs_vals) {
+        for (auto & rhs : rhs_vals) {
+            if (isEqual(lhs, rhs)) return true;
+        }
+        return false;
+    }
 };
 
 
@@ -305,61 +330,6 @@ class AbstractExecutor {
         }
         return pos;
     }
-
-    // bool check_cond(Value a, Value b, CompOp op) {
-    //     if (a.type != b.type) {
-    //         if (a.type == TYPE_STRING || b.type == TYPE_STRING) {
-    //             throw IncompatibleTypeError(coltype2str(a.type), coltype2str(b.type));
-    //         }
-    //         if (a.type == TYPE_INT) {
-    //             a.set_float((float)a.int_val);
-    //         }
-    //         if (b.type == TYPE_INT) {
-    //             b.set_float((float)b.int_val);
-    //         }
-    //     }
-    //     int cmp = 0;
-    //     switch (a.type) {
-    //         case TYPE_FLOAT: {
-    //             float va = a.float_val;
-    //             float vb = b.float_val;
-    //             cmp = (va < vb) ? -1 : ((va > vb) ? 1 : 0);
-    //             break;
-    //         }
-    //         case TYPE_INT: {
-    //             int va = a.int_val;
-    //             int vb = b.int_val;
-    //             cmp = (va < vb) ? -1 : ((va > vb) ? 1 : 0);
-    //             break;
-    //         }
-    //         case TYPE_STRING: {
-    //             auto same_size_str = b.str_val;
-    //             while (same_size_str.size() < a.str_val.size()) {
-    //                 same_size_str += char(0);
-    //             }
-    //             cmp = (a.str_val < same_size_str)
-    //                        ? -1
-    //                        : ((a.str_val > same_size_str) ? 1 : 0);
-    //             break;
-    //         }
-    //     }
-
-    //     if (op == OP_EQ) {
-    //         return cmp == 0;
-    //     }else if (op == OP_NE) {
-    //         return cmp != 0;
-    //     }else if (op == OP_LT) {
-    //         return cmp < 0;
-    //     }else if (op == OP_GT) {
-    //         return cmp > 0;
-    //     }else if (op == OP_LE) {
-    //         return cmp <= 0;
-    //     }else if (op == OP_GE) {
-    //         return cmp >= 0;
-    //     }else {
-    //         throw InternalError("not find op");
-    //     }
-    // }
 
     Value get_aggr_value(
         const std::vector<ColMeta>& rec_cols,
