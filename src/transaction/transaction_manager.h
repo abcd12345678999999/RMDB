@@ -63,6 +63,10 @@ public:
 
     void abort(Transaction* txn, LogManager* log_manager);
 
+    void delete_record_in_index(Transaction* transaction, const std::string& table_name, RmRecord* rec, Rid rid_);
+
+    void insert_record_in_index(Transaction* transaction, const std::string& table_name, RmRecord* rec, Rid rid_);
+
     ConcurrencyMode get_concurrency_mode() { return concurrency_mode_; }
 
     void set_concurrency_mode(ConcurrencyMode concurrency_mode) { concurrency_mode_ = concurrency_mode; }
