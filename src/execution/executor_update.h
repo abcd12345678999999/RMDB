@@ -54,9 +54,11 @@ class UpdateExecutor : public AbstractExecutor {
             for (const auto& i : set_clauses_) {
                 auto col = mp[i.lhs];
                 auto value = i.rhs;
-                if (value.type != col.type) {
-                    throw IncompatibleTypeError(coltype2str(col.type),
-                                                    coltype2str(value.type));
+                if (col.type != value.type) {
+                    if (col.type == TYPE_STRING || col.type == TYPE_INT || value.type == TYPE_STRING) {
+                        throw IncompatibleTypeError(coltype2str(col.type), coltype2str(value.type));
+                    }
+                    value.set_float((float)value.int_val);
                 }
                 // 初始化value中的记录数据，并赋值到rec中的对应位置。
                 value.init_raw(col.len);
