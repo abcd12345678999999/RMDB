@@ -27,7 +27,7 @@ class ProjectionExecutor : public AbstractExecutor {
     ProjectionExecutor(std::unique_ptr<AbstractExecutor> prev,
                        const std::vector<TabCol>& sel_cols) {
         prev_ = std::move(prev);
-
+        // 这里还是存在一个问题，就是sort和聚合一起用就会出问题，所以需要及时调整。
         if (prev_->getType() == "AggregateExecutor") {
             prev_is_aggr_ = true;
         }

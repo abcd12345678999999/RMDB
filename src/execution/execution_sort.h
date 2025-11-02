@@ -82,5 +82,5 @@ class SortExecutor : public AbstractExecutor {
 
     Rid &rid() override { return _abstract_rid; }
 
-    std::string getType() { return "AggregateExecutor"; };
+    // std::string getType() { return "AggregateExecutor"; };
 };

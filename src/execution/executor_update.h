@@ -45,10 +45,10 @@ class UpdateExecutor : public AbstractExecutor {
                 auto lhs = *get_col(tab_.cols, t.lhs);
                 auto value = t.rhs;
                 if (lhs.type != value.type) {
-                    if (lhs.type == TYPE_STRING || value.type == TYPE_STRING) {
+                    if (lhs.type == TYPE_STRING || lhs.type == TYPE_INT || value.type == TYPE_STRING) {
                         throw IncompatibleTypeError(coltype2str(lhs.type), coltype2str(value.type));
                     }
-                    value.type = TYPE_FLOAT;
+                    value.set_float((float)value.int_val);
                 }
                 value.init_raw(lhs.len);
                 memcpy(rec->data + lhs.offset, value.raw->data, lhs.len);    
