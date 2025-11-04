@@ -34,85 +34,6 @@ private:
     size_t rollback_cnts_; // 回滚后需要返回的元组数量
     std::shared_ptr<RmRecord> prev_rhs_rec_;
 
-    // for index scan
-    void write_sorted_results() {
-        // 以期望格式写入 sorted_results.txt
-        auto out_expected_file = std::fstream("sorted_results.txt", std::ios::out | std::ios::app);
-        
-        // 打印左表头
-        out_expected_file << "|";
-        for (auto &col_meta: left_->cols()) {
-            out_expected_file << " " << col_meta.name << " |";
-        }
-        out_expected_file << "\n";
-
-        // 左表
-        for (left_->beginTuple(); !left_->is_end(); left_->nextTuple()) {
-            lhs_rec_ = left_->Next();
-            // 打印记录
-            std::vector<std::string> columns;
-            columns.reserve(left_->cols().size());
-
-            for (auto &col: left_->cols()) {
-                std::string col_str;
-                char *rec_buf = lhs_rec_->data + col.offset;
-                if (col.type == TYPE_INT) {
-                    col_str = std::to_string(*(int *) rec_buf);
-                } else if (col.type == TYPE_FLOAT) {
-                    col_str = std::to_string(*(float *) rec_buf);
-                } else if (col.type == TYPE_STRING) {
-                    col_str = std::string((char *) rec_buf, col.len);
-                    col_str.resize(strlen(col_str.c_str()));
-                }
-                columns.emplace_back(col_str);
-            }
-
-            // 打印记录
-            out_expected_file << "|";
-            for (auto &col: columns) {
-                out_expected_file << " " << col << " |";
-            }
-            out_expected_file << "\n";
-        }
-
-        // 打印右表头
-        out_expected_file << "|";
-        for (auto &col_meta: right_->cols()) {
-            out_expected_file << " " << col_meta.name << " |";
-        }
-        out_expected_file << "\n";
-
-        // 右表
-        for (right_->beginTuple(); !right_->is_end(); right_->nextTuple()) {
-            rhs_rec_ = right_->Next();
-            // 打印记录
-            std::vector<std::string> columns;
-            columns.reserve(right_->cols().size());
-
-            for (auto &col: right_->cols()) {
-                std::string col_str;
-                char *rec_buf = rhs_rec_->data + col.offset;
-                if (col.type == TYPE_INT) {
-                    col_str = std::to_string(*(int *) rec_buf);
-                } else if (col.type == TYPE_FLOAT) {
-                    col_str = std::to_string(*(float *) rec_buf);
-                } else if (col.type == TYPE_STRING) {
-                    col_str = std::string((char *) rec_buf, col.len);
-                    col_str.resize(strlen(col_str.c_str()));
-                }
-                columns.emplace_back(col_str);
-            }
-
-            // 打印记录
-            out_expected_file << "|";
-            for (auto &col: columns) {
-                out_expected_file << " " << col << " |";
-            }
-            out_expected_file << "\n";
-        }
-        out_expected_file.close();
-    }
-
 public:
     SortMergeJoinExecutor(std::unique_ptr<AbstractExecutor> left, std::unique_ptr<AbstractExecutor> right,
                           std::vector<Condition> conds): left_(std::move(left)), right_(std::move(right)),
@@ -125,9 +46,6 @@ public:
         }
         cols_.insert(cols_.end(), right_cols.begin(), right_cols.end());
         last_cond_ = fed_conds_[0];
-        // 调用这个函数会直接给scan的记录全部扫描一遍，所以实现方面就没有做到。
-        // 但是题目说了不需要实现，只需要给结果打印出来即可。
-        write_sorted_results();
     }
 
     void beginTuple() override {
