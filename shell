@@ -2,7 +2,6 @@
 git init
 git add .
 git commit -m "索引部分"
-git branch -d merge_sortJoin
 git branch -d sort_mergeJoin
 git branch sort_mergeJoin
 git push origin sort_mergeJoin
