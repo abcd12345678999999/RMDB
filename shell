@@ -4,4 +4,4 @@ git add .
 git commit -m "索引部分"
 git branch -d test_rmdb
 git branch test_rmdb
-git push origin test_rmdb -f
+git push tbl test_rmdb -f
