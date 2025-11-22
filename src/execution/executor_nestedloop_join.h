@@ -25,6 +25,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     std::vector<Condition> fed_conds_;  // join条件
     bool is_end_; // 判断两表连接是否结束。
 
+    ConditionEvaluator Cal;
+
    public:
     NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left,
                            std::unique_ptr<AbstractExecutor> right,
@@ -102,7 +104,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
             memcpy(record->data + left_->tupleLen(), right_record->data,
                    right_->tupleLen());
             if (fed_conds_.empty() ||
-                eval_conds(cols_, fed_conds_, record.get())) {
+                Cal.eval_conds(fed_conds_, cols_, *record.get())) {
                 return;
             }
             left_->nextTuple();

@@ -39,6 +39,8 @@ class IndexScanExecutor : public AbstractExecutor {
 
     SmManager* sm_manager_;
 
+    ConditionEvaluator Cal;
+
    public:
     IndexScanExecutor(SmManager* sm_manager, std::string tab_name,
                       std::vector<Condition> conds,
@@ -104,26 +106,26 @@ class IndexScanExecutor : public AbstractExecutor {
             for (const auto& cond : fed_conds_) {
                 if (cond.lhs_col.col_name == col.name && cond.is_rhs_val) {
                     if (cond.op == OP_EQ) {
-                        if (check_cond(cond.rhs_val, min_value, OP_GT)) {
+                        if (Cal.check_cond(cond.rhs_val, min_value, OP_GT)) {
                             min_value = cond.rhs_val;
                         }
-                        if (check_cond(cond.rhs_val, max_value, OP_LT)) {
+                        if (Cal.check_cond(cond.rhs_val, max_value, OP_LT)) {
                             max_value = cond.rhs_val;
                         }
                     } else if (cond.op == OP_LT) {
-                        if (check_cond(cond.rhs_val, max_value, OP_LT)) {
+                        if (Cal.check_cond(cond.rhs_val, max_value, OP_LT)) {
                             max_value = cond.rhs_val;
                         }
                     } else if (cond.op == OP_LE) {
-                        if (check_cond(cond.rhs_val, max_value, OP_LT)) {
+                        if (Cal.check_cond(cond.rhs_val, max_value, OP_LT)) {
                             max_value = cond.rhs_val;
                         }
                     } else if (cond.op == OP_GT) {
-                        if (check_cond(cond.rhs_val, min_value, OP_GT)) {
+                        if (Cal.check_cond(cond.rhs_val, min_value, OP_GT)) {
                             min_value = cond.rhs_val;
                         }
                     } else if (cond.op == OP_GE) {
-                        if (check_cond(cond.rhs_val, min_value, OP_GT)) {
+                        if (Cal.check_cond(cond.rhs_val, min_value, OP_GT)) {
                             min_value = cond.rhs_val;
                         }
                     } else if (cond.op == OP_NE) {
@@ -163,7 +165,7 @@ class IndexScanExecutor : public AbstractExecutor {
             rid_ = scan_->rid();
             auto rec = fh_->get_record(rid_, context_);
             if (fed_conds_.empty() ||
-                eval_conds(cols_, fed_conds_, rec.get())) {
+                Cal.eval_conds(fed_conds_, cols_, *rec.get())) {
                 break;
             }
             scan_->next();
@@ -180,7 +182,7 @@ class IndexScanExecutor : public AbstractExecutor {
             try {
                 auto record = fh_->get_record(rid_, context_);
                 if (fed_conds_.empty() ||
-                    eval_conds(cols_, fed_conds_, record.get())) {
+                    Cal.eval_conds(fed_conds_, cols_, *record.get())) {
                     break;
                 }
             } catch (RecordNotFoundError& e) {

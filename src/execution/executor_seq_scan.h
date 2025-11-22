@@ -30,6 +30,8 @@ class SeqScanExecutor : public AbstractExecutor {
 
     SmManager* sm_manager_;
 
+    ConditionEvaluator Cal;
+
    public:
     SeqScanExecutor(SmManager* sm_manager, std::string tab_name,
                     std::vector<Condition> conds, Context* context) {
@@ -59,7 +61,7 @@ class SeqScanExecutor : public AbstractExecutor {
             auto rec = fh_->get_record(rid_, context_);
             // 如果fed为空（表示不存在where条件）或者eval_conds成立（当前记录符合where条件），说明找到了第一个有效位，直接返回。
             if (fed_conds_.empty() ||
-                eval_conds(cols_, fed_conds_, rec.get())) {
+                Cal.eval_conds(fed_conds_, cols_, *rec.get())) {
                 break;
             }
             // 否则就前往下一个有效的记录位进行查找。
@@ -79,7 +81,7 @@ class SeqScanExecutor : public AbstractExecutor {
             rid_ = scan_->rid();
             auto rec = fh_->get_record(rid_, context_);
             if (fed_conds_.empty() ||
-                eval_conds(cols_, fed_conds_, rec.get())) {
+                Cal.eval_conds(fed_conds_, cols_, *rec.get())) {
                 break;
             }
             scan_->next();

@@ -22,6 +22,10 @@ enum SvType {
     SV_TYPE_INT, SV_TYPE_FLOAT, SV_TYPE_STRING, SV_TYPE_BOOL
 };
 
+enum Aggregatetype {
+    SV_TYPE_NONE, SV_TYPE_COUNT, SV_TYPE_SUM, SV_TYPE_MIN, SV_TYPE_MAX, SV_TYPE_AVG
+};
+
 enum SvCompOp {
     SV_OP_EQ, SV_OP_NE, SV_OP_LT, SV_OP_GT, SV_OP_LE, SV_OP_GE
 };

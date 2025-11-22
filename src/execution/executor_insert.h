@@ -24,6 +24,8 @@ class InsertExecutor : public AbstractExecutor {
     Rid rid_;  // 插入的位置，由于系统默认插入时不指定位置，因此当前rid_在插入后才赋值
     SmManager* sm_manager_;
 
+    ConditionEvaluator Cal;
+
    public:
     InsertExecutor(SmManager* sm_manager, const std::string& tab_name,
                    std::vector<Value> values, Context* context) {
@@ -49,7 +51,7 @@ class InsertExecutor : public AbstractExecutor {
             auto& val = values_[i];
             if (val.type != col.type) {
                 Value b = {.type = col.type};
-                convert(val, b);
+                Cal.convert(val, b);
                 if (val.type != col.type) {
                     throw IncompatibleTypeError(coltype2str(col.type),
                                                 coltype2str(val.type));
